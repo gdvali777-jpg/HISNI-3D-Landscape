@@ -1334,7 +1334,18 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   function requestPaint() { needs = true; }
   let shadowNeeds = true; function shadowsDirty() { shadowNeeds = true; }
   controls.addEventListener('change', () => { clampTarget(); request(); });
-  function clampTarget() { const t = controls.target; const r = Math.hypot(t.x, t.z); if (r > 520) { t.x *= 520 / r; t.z *= 520 / r; } t.y = THREE.MathUtils.clamp(t.y, 0, 150); }
+  function clampTarget() {
+    const t = controls.target;
+    const r = Math.hypot(t.x, t.z);
+    if (r > 520) { t.x *= 520 / r; t.z *= 520 / r; }
+    t.y = THREE.MathUtils.clamp(t.y, 0, 150);
+    const offset = camera.position.clone().sub(t);
+    const dist = offset.length() || 1;
+    const max = controls.maxDistance;
+    const min = controls.minDistance;
+    if (dist > max) camera.position.copy(t).addScaledVector(offset, max / dist);
+    else if (dist < min) camera.position.copy(t).addScaledVector(offset, min / dist);
+  }
   const clock = new THREE.Clock();
   function loop() {
     requestAnimationFrame(loop);
