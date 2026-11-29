@@ -349,6 +349,14 @@ async function startGoogle() {
   tiles.registerPlugin(new ReorientationPlugin({ lat, lon, height: 0, azimuth: Math.PI, recenter: true }));
   sceneApi.camera.far = 8000;
   sceneApi.camera.updateProjectionMatrix();
+  // The wide north-east home angle never keeps a tile on screen. The south-west
+  // aerial, already used for portrait, is the one that shows the photogrammetry.
+  if (sceneApi.camera.aspect >= 0.8) {
+    sceneApi.camera.position.set(-330 * 1.75, 260 * 1.75, 420 * 1.75);
+    sceneApi.controls.target.set(0, 45, 10);
+    sceneApi.controls.update();
+    tiles.errorTarget = 28;
+  }
   world.add(tiles.group);
   tiles.addEventListener('load-model', () => {
     if (stats.mode !== 'google') return;
