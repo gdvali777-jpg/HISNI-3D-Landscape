@@ -1235,6 +1235,8 @@ function makeLabels(S) {
   renderLabels();
   syncPoi();
   markTowerBadges();
+  // Scene labels sit before the header in the DOM. Keep them out of the first Tab pass.
+  root.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
 }
 function focusPoi(p) {
   state.hotPoi = p.id;
