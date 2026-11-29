@@ -322,8 +322,18 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   const floorGroup = new THREE.Group(); floorGroup.visible = false; layers.project.add(floorGroup);
   let aptMeshes = []; let activeTower = null;
 
+  function disposeFloor() {
+    floorGroup.traverse((child) => {
+      if (child.geometry) child.geometry.dispose();
+      const mats = child.material ? [].concat(child.material) : [];
+      // Status textures are cached and reused. Disposing the material must not free them.
+      for (const mat of mats) { mat.map = null; mat.dispose(); }
+    });
+    floorGroup.clear();
+    aptMeshes = [];
+  }
   function buildFloor(towerId, floor, apts, colorFor) {
-    floorGroup.clear(); aptMeshes = [];
+    disposeFloor();
     const tw = towers.get(towerId); const { T } = tw; floorGroup.position.copy(tw.group.position); floorGroup.rotation.copy(tw.group.rotation);
     const y0 = (floor - 1) * FLOOR_H;
     const slab = new THREE.Mesh(flatShapeGeo(offsetPts(tw.outline, 0.2), y0 + 0.02), new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.9 })); slab.receiveShadow = true; floorGroup.add(slab);
@@ -351,7 +361,8 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     return new THREE.Vector3(T.x, y0, T.z);
   }
   function clearFloor() {
-    floorGroup.visible = false; floorGroup.clear(); aptMeshes = []; activeTower = null;
+    disposeFloor();
+    floorGroup.visible = false; activeTower = null;
     towers.forEach((tw) => { tw.clip.constant = 1e5; tw.gclip.constant = -1e5; tw.ghost.visible = false; tw.roofG.visible = true; }); shadowsDirty();
   }
   function recolorApts(colorFor, selectedId, dimIds) {
