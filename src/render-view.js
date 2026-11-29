@@ -204,6 +204,18 @@ export async function createRenderView(opts) {
     stage.style.height = `${h}px`;
     stage.style.transform = `translate(${left}px, ${top}px)`;
   }
+  function pictureSize() {
+    const frame = frames[index];
+    const box = root.getBoundingClientRect();
+    if (!frame || !box.height) return { box, w: 0, h: 0 };
+    const fit = frameBase(frame, box) * viewZoom * (zoom?.scale || 1);
+    return { box, w: frame.w * fit, h: frame.h * fit };
+  }
+  // The phone block zoom makes the still taller than the screen while viewZoom stays at 1.
+  function canPanY() {
+    const { box, h } = pictureSize();
+    return viewZoom > 1 || h > box.height + 1;
+  }
   function setZoom(next) {
     viewZoom = Math.min(3, Math.max(1, next));
     if (viewZoom <= 1.001) { viewZoom = 1; panX = 0; panY = 0; }
@@ -439,6 +451,8 @@ export async function createRenderView(opts) {
   let dragX = 0; let dragY = 0; let dragAt = 0; let dragged = false; let pinchDist = 0; let suppressClick = false;
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.render-panel, .render-spin, .render-places, .tools, a, input, button')) return;
+    // A new press is a new gesture. The previous drag must not swallow this tap.
+    suppressClick = false;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     // No pointer capture on press: Chromium sends the click to the capturing element,
     // so a captured press never reached the tower and floor polygons. Capture once a drag starts.
@@ -468,9 +482,10 @@ export async function createRenderView(opts) {
     if (!dragged && Math.hypot(dx, dy) > 12) { dragged = true; try { stage.setPointerCapture?.(e.pointerId); } catch { /* pointer already gone */ } }
     if (!dragged) return;
     // A sideways drag on a phone moves the covered picture. A tap still reaches the tower polygons.
+    // Vertical drag also scrolls a tower that is taller than the screen, even at the default zoom.
     if (viewZoom > 1 || narrowScreen()) {
       panX += e.clientX - prev.x;
-      if (viewZoom > 1) panY += e.clientY - prev.y;
+      if (canPanY()) panY += e.clientY - prev.y;
       layout();
       return;
     }
@@ -503,6 +518,14 @@ export async function createRenderView(opts) {
     if (e.target.closest('#render-filters-open')) { setQuick(true); return; }
     if (e.target.closest('[data-rf-list]')) opts.showList();
   });
+  root.addEventListener('wheel', (e) => {
+    if (root.hidden || !canPanY()) return;
+    if (e.target.closest('input, textarea, .render-filters, .render-panel')) return;
+    e.preventDefault();
+    panY -= e.deltaY;
+    panX -= e.deltaX;
+    layout();
+  }, { passive: false });
   root.addEventListener('input', (e) => {
     if (!e.target.closest('#render-filters')) return;
     const fd = new FormData(document.querySelector('#render-filters'));
