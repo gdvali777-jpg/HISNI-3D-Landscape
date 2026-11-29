@@ -530,6 +530,7 @@ document.addEventListener('click', (e) => {
 });
 function setView(v, opts = {}) {
   const keepSheet = !!opts.keepSheet;
+  const enteringFloor = v === 'floor' && state.view !== 'floor';
   const next = { ...opts };
   delete next.keepSheet;
   expandSheet();
@@ -574,6 +575,8 @@ function setView(v, opts = {}) {
   showOnly(v === 'intro' ? 'intro' : 'explorer');
   renderCrumbs(); renderExplorer();
   const body = $('#explorer-body'); if (body) body.scrollTop = 0;
+  // On a phone the open floor sheet covers the 3D plan. Start it peeked so the plan is visible.
+  if (!renderMode && v === 'floor' && (enteringFloor || fromPop) && matchMedia('(max-width: 819px)').matches) collapseSheet();
   syncHistory();
   blockMenu?.refresh();
   markTowerBadges();
