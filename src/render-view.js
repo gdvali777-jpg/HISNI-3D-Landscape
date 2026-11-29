@@ -242,20 +242,25 @@ export async function createRenderView(opts) {
     if (r.bottom < box.top + 2 || r.top > box.bottom - 2) return null;
     return r;
   }
-  function obstructionTop() {
+  function hitsTowerX(r, tower) {
+    if (!tower) return true;
+    return r.right > tower.left + 1 && r.left < tower.right - 1;
+  }
+  function obstructionTop(tower) {
     const box = root.getBoundingClientRect();
     let y = 0;
     for (const el of [document.querySelector('.header'), document.querySelector('#crumbs')]) {
       const r = chromeBox(el, box);
-      if (r) y = Math.max(y, r.bottom - box.top);
+      // A crumb row on the left does not cover a tower in the middle of the frame.
+      if (r && hitsTowerX(r, tower)) y = Math.max(y, r.bottom - box.top);
     }
     return Math.max(0, y);
   }
-  function obstructionBottom() {
+  function obstructionBottom(tower) {
     const box = root.getBoundingClientRect();
     let y = box.height;
     const r = chromeBox(root.querySelector('.render-spin'), box);
-    if (r) y = Math.min(y, r.top - box.top);
+    if (r && hitsTowerX(r, tower)) y = Math.min(y, r.top - box.top);
     return y;
   }
   // Vertical pan only when some of the tower is outside the clear area,
@@ -265,16 +270,23 @@ export async function createRenderView(opts) {
     // Zoomed overview used to pan vertically. A fitted tower at the default zoom still does not.
     if (viewZoom > 1.001) return true;
     if (!selected) return false;
-    if (Math.abs(panY) > 0.5) return true;
     const hi = root.querySelector('[data-floor="36"]');
     const lo = root.querySelector('[data-floor="6"]');
-    if (!hi || !lo) return false;
-    const box = root.getBoundingClientRect();
+    if (!hi || !lo) return Math.abs(panY) > 0.5;
     const top = hi.getBoundingClientRect();
     const bot = lo.getBoundingClientRect();
-    const safeTop = box.top + obstructionTop();
-    const safeBot = box.top + obstructionBottom();
-    return bot.bottom > safeBot - 4 || top.top < safeTop + 4;
+    const tower = {
+      left: Math.min(top.left, bot.left),
+      right: Math.max(top.right, bot.right),
+    };
+    const box = root.getBoundingClientRect();
+    const safeTop = box.top + obstructionTop(tower);
+    const safeBot = box.top + obstructionBottom(tower);
+    const needsRoom = bot.bottom > safeBot - 4 || top.top < safeTop + 4;
+    // Desktop lock first. A stored pan from the clamp must not unlock a tower that fits.
+    if (!narrowScreen() && !needsRoom) return false;
+    if (Math.abs(panY) > 0.5) return true;
+    return needsRoom;
   }
   function setZoom(next) {
     viewZoom = Math.min(3, Math.max(1, next));
