@@ -547,6 +547,11 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .crumbs { top: var(--top-stage); left: var(--edge); right: var(--edge); }
   .explorer, .place-card, .sheet { left: var(--edge); right: var(--sheet-right); width: auto; top: auto; bottom: var(--bottom-stage); }
   .explorer { max-height: min(60dvh, calc(100dvh - var(--top-stage) - var(--control-h) - var(--space-3) - var(--bottom-stage))); }
+  /* Day/night and the home indicator sit on the sheet's bottom edge. This padding lets the last apartment scroll fully clear of them. */
+  #app.is-render .explorer-body {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+    scroll-padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
   .sheet { max-height: min(70dvh, calc(100dvh - var(--top-stage) - var(--bottom-stage))); border-radius: var(--radius-lg); padding: 10px var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); animation: up .28s ease-out; }
   .apt-card .plan { max-height: 22dvh; aspect-ratio: auto; }
   .apt-card .cta-row { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
