@@ -1576,12 +1576,34 @@ async function leaveRender() {
   app.classList.remove('is-render');
   app.classList.add('render-armed');
   document.documentElement.classList.remove('boot-render');
+  const carried = renderApi?.block() || state.tower || null;
+  const keptFloor = state.floor;
+  const keptApt = state.apt && aptById(state.apt) ? state.apt : null;
   renderApi?.hide();
   paintViewToggle();
   paintPlaceCards();
-  const carried = renderApi?.block() || null;
-  if (carried) { state.view = 'block'; state.tower = carried; state.floor = null; state.apt = null; }
-  else { state.view = 'intro'; state.tower = null; state.floor = null; state.apt = null; }
+  if (keptApt && carried) {
+    const a = aptById(keptApt);
+    state.view = 'floor';
+    state.tower = a.block;
+    state.floor = a.floor;
+    state.apt = keptApt;
+  } else if (carried && state.view === 'floor' && keptFloor != null) {
+    state.view = 'floor';
+    state.tower = carried;
+    state.floor = keptFloor;
+    state.apt = null;
+  } else if (carried) {
+    state.view = 'block';
+    state.tower = carried;
+    state.floor = null;
+    state.apt = null;
+  } else {
+    state.view = 'intro';
+    state.tower = null;
+    state.floor = null;
+    state.apt = null;
+  }
   document.documentElement.dataset.view = state.view;
   const hadScene = !!state.scene;
   if (!state.scene) {
@@ -1592,7 +1614,9 @@ async function leaveRender() {
     }
   }
   showOnly(state.view === 'intro' ? 'intro' : 'explorer');
-  if (hadScene && state.view === 'block') setView('block', { tower: state.tower });
+  if (hadScene && state.apt) { setView('floor', { tower: state.tower, floor: state.floor, apt: state.apt }); renderCard(); }
+  else if (hadScene && state.view === 'floor') setView('floor', { tower: state.tower, floor: state.floor });
+  else if (hadScene && state.view === 'block') setView('block', { tower: state.tower });
   else if (hadScene && state.view === 'intro') setView('intro', { tower: null, floor: null });
   blockMenu?.refresh();
   syncHistory();
