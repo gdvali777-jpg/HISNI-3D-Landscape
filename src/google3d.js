@@ -29,10 +29,7 @@ const attrib = document.querySelector('#attrib');
 const attribLogo = document.querySelector('#attrib-logo');
 const attribText = document.querySelector('#attrib-text');
 
-const stats = {
-  rootRequests: 0, bytes: 0, errorStatus: 0, errorText: '', fps: 0, mode: 'osm',
-  settled: false, hits: 0, visible: 0, pitch: 0, height: 0,
-};
+const stats = { rootRequests: 0, bytes: 0, errorStatus: 0, errorText: '', fps: 0, mode: 'osm', settled: false, hits: 0, visible: 0 };
 let frames = 0;
 setInterval(() => { stats.fps = frames; frames = 0; }, 1000);
 window.__hisniGoogle3d = stats;
@@ -140,12 +137,6 @@ let started = false;
 let attribTimer = 0;
 let attribOn = false;
 let settled = false;
-let userMoved = false;
-let dronePlaced = false;
-let shadowFrames = 0;
-let siteRing = [];
-let towerPoints = [];
-const contacts = [];
 const hidden = [];
 const raycaster = new THREE.Raycaster();
 const rayOrigin = new THREE.Vector3(0, 3000, 0);
@@ -173,18 +164,6 @@ function showOsm() {
   hidden.length = 0;
 }
 
-function insideSite(x, z) {
-  const ring = siteRing;
-  if (ring.length < 3) return Math.hypot(x, z) < 95;
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i, i += 1) {
-    const [xi, zi] = ring[i];
-    const [xj, zj] = ring[j];
-    if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
 function maskSite() {
   if (!tiles) return;
   tiles.group.updateWorldMatrix(true, true);
@@ -194,51 +173,35 @@ function maskSite() {
     const sphere = obj.geometry.boundingSphere;
     if (!sphere) return;
     const center = sphere.center.clone().applyMatrix4(obj.matrixWorld);
-    // Drop photogrammetry buildings and the old plot inside our footprint.
-    // Large terrain sheets stay, so the streets around the towers remain.
-    if (insideSite(center.x, center.z) && center.y > 4 && sphere.radius < 90) obj.visible = false;
-  });
-}
-
-function groundHits() {
-  const points = towerPoints.length ? [...towerPoints] : [[0, 0]];
-  points.push([7, 12], [24, -8], [-16, -24], [48, 18], [-58, 8], [0, 40]);
-  const ys = [];
-  raycaster.near = 0;
-  raycaster.far = 2000;
-  for (const [x, z] of points) {
-    rayOrigin.set(x, 600, z);
-    raycaster.set(rayOrigin, rayDown);
-    const hit = raycaster.intersectObject(tiles.group, true)[0];
-    if (hit) ys.push(hit.point.y);
-  }
-  return ys;
-}
-
-function liftTowers(groundY) {
-  world.traverse((obj) => {
-    if (obj.userData?.kind === 'tower') obj.position.y += groundY;
+    if (Math.hypot(center.x, center.z) < 95 && center.y > 6 && sphere.radius < 120) obj.visible = false;
   });
 }
 
 function settle() {
-  if (!tiles || settled) return;
-  const samples = groundHits();
+  if (settled || !tiles) return;
+  raycaster.near = 0;
+  raycaster.far = 8000;
+  const samples = [];
+  for (const radius of [0, 30, 80, 150]) {
+    const steps = radius === 0 ? 1 : 8;
+    for (let i = 0; i < steps; i += 1) {
+      const angle = (i / steps) * Math.PI * 2;
+      rayOrigin.set(Math.cos(angle) * radius, 2500, Math.sin(angle) * radius);
+      raycaster.set(rayOrigin, rayDown);
+      const hit = raycaster.intersectObject(tiles.group, true)[0];
+      if (hit) samples.push(hit.point.y);
+    }
+  }
   stats.hits = samples.length;
-  if (samples.length < 4) return;
+  if (!samples.length) return;
   samples.sort((a, b) => a - b);
-  // Leave the photogrammetry where Google placed it. Raise our towers to that ground.
-  const groundY = samples[Math.floor(samples.length * 0.35)];
-  liftTowers(groundY);
+  const groundY = samples[Math.floor(samples.length / 2)];
+  tiles.group.position.y -= groundY;
+  tiles.group.updateWorldMatrix(true, true);
   settled = true;
   stats.settled = true;
-  stats.ground = Math.round(groundY);
   hideOsm();
   maskSite();
-  placeDrone(groundY);
-  // A sudden drop to 4–6 hid the parent tiles. 10 is sharper than the old aerial and stays drawn.
-  tiles.errorTarget = window.innerWidth >= 1100 ? 10 : 14;
-  dronePlaced = true;
 }
 
 function googleMessage(event) {
@@ -252,111 +215,6 @@ function googleMessage(event) {
   return redact(event?.error?.message || 'Google tiles failed');
 }
 
-function presentPhoto(root) {
-  root.traverse((obj) => {
-    if (!obj.isMesh || !obj.material) return;
-    for (const m of [].concat(obj.material)) {
-      if (!m || m.userData.photo) continue;
-      m.toneMapped = false;
-      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-      if (m.envMapIntensity != null) m.envMapIntensity = 0;
-      m.userData.photo = true;
-      m.needsUpdate = true;
-    }
-  });
-}
-
-function droneSpec() {
-  const w = window.innerWidth;
-  // Height above the plot, look height, and horizontal distance from the towers.
-  // The camera sits south-west of the site.
-  if (w < 700) return { y: 240, lookY: 30, horiz: 350 };
-  if (w < 1100) return { y: 250, lookY: 32, horiz: 370 };
-  return { y: 280, lookY: 36, horiz: 390 };
-}
-
-function placeDrone(groundY) {
-  const v = droneSpec();
-  const look = new THREE.Vector3(7, groundY + v.lookY, 12);
-  const { camera, controls } = sceneApi;
-  camera.position.set(look.x - 0.62 * v.horiz, groundY + v.y, look.z + 0.78 * v.horiz);
-  controls.target.copy(look);
-  controls.minDistance = 90;
-  controls.maxDistance = 720;
-  controls.minPolarAngle = 0.28;
-  controls.maxPolarAngle = 1.25;
-  controls.update();
-  stats.height = v.y;
-  stats.ground = Math.round(groundY);
-  stats.pitch = Math.round(Math.atan2(v.y - v.lookY, v.horiz) * 180 / Math.PI * 10) / 10;
-}
-
-function clampCamera() {
-  const { camera, controls } = sceneApi;
-  if (camera.position.y < 18) camera.position.y = 18;
-  const dist = camera.position.distanceTo(controls.target);
-  if (dist > controls.maxDistance) {
-    camera.position.lerpVectors(controls.target, camera.position, controls.maxDistance / dist);
-  }
-}
-
-function applyGrade() {
-  const { renderer } = sceneApi;
-  world.background = new THREE.Color(0x9eb4c4);
-  // The day preset fades to white from 900 m, which washes the photo out.
-  // Keep only a faint horizon fade well beyond the drone view.
-  world.fog = new THREE.Fog(0xb7c6d0, 2200, 7000);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1;
-  if (!world.environment) world.environment = skyEnv(renderer);
-  world.traverse((obj) => {
-    if (obj.isDirectionalLight) obj.intensity = 1.35;
-    if (obj.isHemisphereLight) obj.intensity = 0.45;
-    if (obj.userData?.kind !== 'tower' || !obj.material?.isMeshStandardMaterial) return;
-    obj.material.envMapIntensity = 0.42;
-    obj.material.roughness = Math.min(obj.material.roughness ?? 0.6, 0.5);
-    obj.material.metalness = Math.max(obj.material.metalness ?? 0, 0.06);
-    obj.material.needsUpdate = true;
-  });
-}
-
-function skyEnv(renderer) {
-  const room = new THREE.Scene();
-  const sky = new THREE.Mesh(
-    new THREE.SphereGeometry(20, 20, 12),
-    new THREE.MeshBasicMaterial({ color: 0xa9c0d0, side: THREE.BackSide }),
-  );
-  const ground = new THREE.Mesh(
-    new THREE.CircleGeometry(20, 20).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: 0x6e655c }),
-  );
-  ground.position.y = -1;
-  room.add(sky, ground, new THREE.HemisphereLight(0xd5e4ef, 0x8d7b68, 1));
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const tex = pmrem.fromScene(room, 0.04).texture;
-  pmrem.dispose();
-  return tex;
-}
-
-function addContactShadows() {
-  if (contacts.length || !towerPoints.length) return;
-  const geo = new THREE.CircleGeometry(1, 28);
-  const mat = new THREE.MeshBasicMaterial({
-    color: 0x1a1814, transparent: true, opacity: 0.22, depthWrite: false, toneMapped: false,
-  });
-  for (const [x, z] of towerPoints) {
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.35, z);
-    mesh.scale.setScalar(34);
-    mesh.userData.kind = 'tower';
-    mesh.renderOrder = 2;
-    world.add(mesh);
-    contacts.push(mesh);
-  }
-}
-
 function fallback(message) {
   clearInterval(attribTimer);
   attribOn = false;
@@ -365,10 +223,7 @@ function fallback(message) {
     tiles.dispose();
     tiles = null;
   }
-  contacts.forEach((mesh) => mesh.removeFromParent());
-  contacts.length = 0;
   showOsm();
-  sceneApi?.setLight('day');
   attrib.hidden = true;
   stats.mode = 'fallback';
   showNote(message);
@@ -407,8 +262,6 @@ function openTower(id) {
 
 async function boot() {
   const ctx = await (await fetch('/data/context.json')).json();
-  siteRing = ctx.site?.boundary || [];
-  towerPoints = (ctx.towers || []).map((T) => [T.x, T.z]);
   try { apartments = (await loadApartments('/')).apartments || []; } catch { apartments = []; }
   const narrow = matchMedia('(max-width: 700px)').matches;
   sceneApi = await createScene(view, ctx, {
@@ -424,8 +277,6 @@ async function boot() {
     },
   });
   sceneApi.setLight('day');
-  sceneApi.controls.addEventListener('start', () => { userMoved = true; });
-  window.addEventListener('resize', () => { if (tiles && dronePlaced && !userMoved) placeDrone(stats.ground || 0); });
   const renderer = sceneApi.renderer;
   const render = renderer.render.bind(renderer);
   renderer.render = (scene, camera) => {
@@ -437,12 +288,7 @@ async function boot() {
         tiles.setResolutionFromRenderer(camera, renderer);
         tiles.update();
         stats.visible = tiles.visibleTiles ? tiles.visibleTiles.size : 0;
-        settle();
-        clampCamera();
-        if (shadowFrames < 40) {
-          renderer.shadowMap.needsUpdate = true;
-          shadowFrames += 1;
-        }
+        if (!settled) settle();
       } catch (error) {
         fallback(redact(error?.message || 'Google tiles failed'));
       }
@@ -501,36 +347,22 @@ async function startGoogle() {
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco, ktxLoader: ktx2, meshoptDecoder: MeshoptDecoder }));
   // Our scene is +X east, +Z south. The plugin's default frame is +X west, +Z north.
   tiles.registerPlugin(new ReorientationPlugin({ lat, lon, height: 0, azimuth: Math.PI, recenter: true }));
-  const sharp = window.innerWidth >= 1100;
-  // Stay coarse until the plot is seated. A fine error target from the first frame
-  // drops the parent tiles before the drone camera can see them.
-  tiles.errorTarget = 16;
-  tiles.maxDepth = Infinity;
-  const cache = tiles.lruCache;
-  const gb = 1024 ** 3;
-  if (sharp) {
-    cache.minBytesSize = 0.6 * gb;
-    cache.maxBytesSize = 1.2 * gb;
-    cache.maxSize = 12000;
-  } else {
-    cache.minBytesSize = 0.22 * gb;
-    cache.maxBytesSize = 0.5 * gb;
-    cache.maxSize = 5000;
-  }
   sceneApi.camera.far = 8000;
   sceneApi.camera.updateProjectionMatrix();
-  // High enough to see the tiles before they are dropped onto the plot.
-  sceneApi.camera.position.set(-330 * 1.75, 260 * 1.75, 420 * 1.75);
-  sceneApi.controls.target.set(0, 45, 10);
-  sceneApi.controls.update();
-  applyGrade();
-  addContactShadows();
-  if (sharp) sceneApi.renderer.shadowMap.enabled = true;
+  // The wide north-east home angle never keeps a tile on screen. The south-west
+  // aerial, already used for portrait, is the one that shows the photogrammetry.
+  if (sceneApi.camera.aspect >= 0.8) {
+    sceneApi.camera.position.set(-330 * 1.75, 260 * 1.75, 420 * 1.75);
+    sceneApi.controls.target.set(0, 45, 10);
+    sceneApi.controls.update();
+    tiles.errorTarget = 28;
+  }
   world.add(tiles.group);
-  tiles.addEventListener('load-model', ({ scene }) => {
-    if (stats.mode !== 'google' || !scene) return;
-    presentPhoto(scene);
+  tiles.addEventListener('load-model', () => {
+    if (stats.mode !== 'google') return;
+    hideOsm();
     settle();
+    maskSite();
   });
   tiles.addEventListener('load-error', (event) => {
     const status = stats.errorStatus;
