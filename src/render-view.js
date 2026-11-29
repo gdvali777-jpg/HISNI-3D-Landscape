@@ -82,13 +82,6 @@ function floorEdges(poly, floorMin, floorMax, k = 0.32) {
   return bands;
 }
 
-function bbox(poly) {
-  const xs = poly.map((p) => p[0]);
-  const ys = poly.map((p) => p[1]);
-  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-  return { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
-}
-
 export async function createRenderView(opts) {
   const root = document.querySelector('#render-view');
   const stage = document.querySelector('#render-stage');
@@ -212,7 +205,8 @@ export async function createRenderView(opts) {
     if (h >= box.height) top = Math.min(0, Math.max(box.height - h, top));
     else top = (box.height - h) / 2;
     const edges = towerEdges();
-    if (edges) {
+    // Only a manual zoom may shift the picture. Selecting a block stays on the overview.
+    if (edges && (viewZoom > 1.001 || zoom)) {
       // Safe area: under the crumbs, above the frame-arrows bar.
       // Floor 36 stops at the crumbs; floor 6 stops above the bar.
       // The unpanned view stays inside the range, so a reverse gesture can always return.
@@ -457,29 +451,15 @@ export async function createRenderView(opts) {
     if (!id) selected = null;
     else if (toggle && selected === id) selected = null;
     else selected = id;
-    if (selected) zoom = zoomFor(frames[index].blocks[selected]);
-    else zoom = null;
+    // A chosen block is highlighted in place. It does not zoom or pan the picture.
+    zoom = null;
+    if (!(viewZoom > 1.001)) { panX = 0; panY = 0; }
     animLayout = true;
     draw();
     animLayout = false;
     if (notify) opts.onBlock?.(selected);
     // Filter and header picks apply the block even when it has no inventory. The polygon tap still explains that.
     if (soon && selected && !opts.block(selected)?.has_data) opts.onSoon(selected);
-  }
-
-  // Frame the whole facade. A fixed 1.75 cropped tall towers. Phones used to zoom
-  // until each floor was 24px (#62); that hid most of the tower. The hit shape
-  // is what makes a short band tappable, so this scale stays the fit of the facade.
-  function zoomFor(poly) {
-    const frame = frames[index];
-    const b = bbox(poly);
-    const box = root.getBoundingClientRect();
-    let scale = 1.75;
-    if (box.width && box.height && b.w && b.h) {
-      const base = frameBase(frame, box);
-      scale = Math.max(1, Math.min(1.75, (box.height * 0.78) / (b.h * base), (box.width * 0.5) / (b.w * base)));
-    }
-    return { x: b.cx, y: b.cy, scale };
   }
 
   function hoverTip(el, ev) {
