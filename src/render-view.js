@@ -358,16 +358,31 @@ export async function createRenderView(opts) {
   }
 
   // Zoom on a block so its whole facade stays inside the screen. A fixed 1.75 cropped tall towers on wide stills.
+  // On a phone, 31 floors in that frame are only ~10px tall. Zoom until each band is at least 24px
+  // and put the top floors in view. Lower floors stay reachable by panning. Bands stay adjacent, so the hit areas do not overlap.
   function zoomFor(poly) {
     const frame = frames[index];
     const b = bbox(poly);
     const box = root.getBoundingClientRect();
     let scale = 1.75;
+    let y = b.cy;
     if (box.width && box.height && b.w && b.h) {
       const base = frameBase(frame, box);
       scale = Math.max(1, Math.min(1.75, (box.height * 0.78) / (b.h * base), (box.width * 0.5) / (b.w * base)));
+      if (narrowScreen()) {
+        const floors = Math.max(1, (cfg.floorMax ?? 36) - (cfg.floorMin ?? 6) + 1);
+        const slices = floorEdges(poly, cfg.floorMin ?? 6, cfg.floorMax ?? 36, frame.floorK ?? 0.32);
+        let minH = b.h / floors;
+        for (const slice of slices) {
+          const ys = slice.poly.map((p) => p[1]);
+          minH = Math.min(minH, Math.max(...ys) - Math.min(...ys));
+        }
+        const band = minH * base;
+        if (band > 0) scale = Math.min(6, Math.max(scale, 24 / band));
+        y = b.cy - b.h / 2 + minH * 3;
+      }
     }
-    return { x: b.cx, y: b.cy, scale };
+    return { x: b.cx, y, scale };
   }
 
   function hoverTip(el, ev) {
@@ -399,7 +414,8 @@ export async function createRenderView(opts) {
       const r = el.getBoundingClientRect();
       if (x < r.left - 12 || x > r.right + 12) continue;
       const d = Math.abs(y - (r.top + r.height / 2));
-      const reach = Math.max(14, r.height / 2 + 2);
+      // Stay inside this band. A larger reach would steal the neighbour's tap.
+      const reach = r.height / 2 + 0.5;
       if (d <= reach && d < bestD) { best = el; bestD = d; }
     }
     return best;
