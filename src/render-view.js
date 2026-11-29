@@ -262,6 +262,8 @@ export async function createRenderView(opts) {
   // or the picture has already left the default so the user can come back.
   // On a desktop the whole facade fits, so the wheel must not move it.
   function canPanY() {
+    // Zoomed overview used to pan vertically. A fitted tower at the default zoom still does not.
+    if (viewZoom > 1.001) return true;
     if (!selected) return false;
     if (Math.abs(panY) > 0.5) return true;
     const hi = root.querySelector('[data-floor="36"]');
