@@ -20,6 +20,15 @@ export function floorIsGreen(apartments, blockId, floor) {
   return freeOnFloor(apartments, blockId, floor).length > 0;
 }
 
+// Readable, but the facade photo shows through. Reserved, queue, not-for-sale
+// and sold are not free, so a floor with only those statuses is red.
+export const FLOOR_BAND_GREEN = 'rgba(32, 168, 74, 0.58)';
+export const FLOOR_BAND_RED = 'rgba(210, 42, 36, 0.58)';
+
+export function floorBandFill(apartments, blockId, floor) {
+  return floorIsGreen(apartments, blockId, floor) ? FLOOR_BAND_GREEN : FLOOR_BAND_RED;
+}
+
 /** What the floor panel lists. An empty status set means every apartment on the floor. */
 export function listedOnFloor(apartments, blockId, floor, statuses) {
   const rows = apartmentsOnFloor(apartments, blockId, floor);

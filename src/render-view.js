@@ -1,7 +1,7 @@
 // Frame-sequence spinner. Frames and polygons come from public/data/render-frames.json.
 // Floor bands are clipped out of each block silhouette so a later mask pass can replace them.
 
-import { apartmentsOnFloor, freeOnFloor } from './floor-match.js';
+import { floorBandFill, floorIsGreen } from './floor-match.js';
 
 const BASE = import.meta.env.BASE_URL;
 const GREEN = '#8A9B48';
@@ -344,18 +344,9 @@ export async function createRenderView(opts) {
   }
 
   function bandFill(block, floor) {
-    const rows = apartmentsOnFloor(opts.apartments(), block, floor);
-    const statuses = opts.filters().statuses;
-    // With no chip, opening the floor shows its free apartments, so that is the highlighted set.
-    const shown = statuses.size
-      ? rows.filter((a) => statuses.has(a.status))
-      : (freeOnFloor(opts.apartments(), block, floor).length ? freeOnFloor(opts.apartments(), block, floor) : rows);
-    if (!shown.length) return 'rgba(28,19,34,0.5)';
-    if (shown.some((a) => a.status === 'available')) return 'rgba(138,155,72,0.88)';
-    if (shown.some((a) => a.status === 'reserved')) return 'rgba(226,165,75,0.8)';
-    if (shown.some((a) => a.status === 'queue')) return 'rgba(79,111,168,0.8)';
-    if (shown.some((a) => a.status === 'sold')) return 'rgba(181,82,74,0.78)';
-    return 'rgba(154,154,154,0.6)';
+    // Green when the floor still has a free apartment. Anything else — sold,
+    // reserved, queue, or not for sale — is red, because nothing on it is free.
+    return floorBandFill(opts.apartments(), block, floor);
   }
 
   function chipText(id, compact) {
@@ -387,6 +378,15 @@ export async function createRenderView(opts) {
     }
     if (label) label.textContent = frame.label?.[opts.lang()] || '';
     if (ph) { ph.hidden = !frame.placeholder; ph.textContent = opts.t('placeholderFrame'); }
+    const legend = document.querySelector('#floor-legend');
+    if (legend) {
+      const on = !!(selected && opts.block(selected)?.has_data);
+      legend.hidden = !on;
+      const green = legend.querySelector('[data-lg]');
+      const red = legend.querySelector('[data-lr]');
+      if (green) green.textContent = opts.t('floorLegendGreen');
+      if (red) red.textContent = opts.t('floorLegendRed');
+    }
     paintQuick();
     const form = document.querySelector('#render-filters');
     if (form && document.activeElement && form.contains(document.activeElement)) { paintCount(); return; }
@@ -455,14 +455,16 @@ export async function createRenderView(opts) {
         const roof = roofPoly(poly, fit);
         const slices = roof ? belowRoof(floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32), roof) : floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32);
         for (const band of slices) {
-          const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}`;
+          const free = floorIsGreen(opts.apartments(), id, band.floor);
+          const tone = free ? 'is-free' : 'is-sold';
+          const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}, ${opts.t(free ? 'floorLegendGreen' : 'floorSold')}`;
           const fill = bandFill(id, band.floor);
           const grown = expandBand(band.poly, fit)?.map(([x, y]) => [x, Math.max(y, roof.yCut)]);
           if (!grown) {
-            parts.push(`<polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/>`);
+            parts.push(`<polygon class="floor-band ${tone}" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/>`);
           } else {
             // The painted slice stays the measured edge for pan. The clear shape on top is the 24px target.
-            parts.push(`<g class="floor-row"><polygon class="floor-paint" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/><polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(grown)}" fill="transparent" aria-hidden="true"/></g>`);
+            parts.push(`<g class="floor-row"><polygon class="floor-paint ${tone}" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/><polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(grown)}" fill="transparent" aria-hidden="true"/></g>`);
           }
         }
         if (roof) parts.push(`<polygon class="tower-roof" data-block="${id}" data-roof="1" points="${pts(roof.poly)}" tabindex="-1" role="button" aria-label="${opts.t('roofTypes')}"/>`);
@@ -516,7 +518,11 @@ export async function createRenderView(opts) {
     if (el.dataset.roof) tip.textContent = opts.t('roofTypes');
     else if (floor) {
       const n = opts.floorCount(id, +floor);
-      tip.textContent = `${opts.t('floor')} ${floor} · ${opts.floorCountLabel(n)}`;
+      const statuses = opts.filters().statuses;
+      const freeView = !statuses.size || (statuses.size === 1 && statuses.has('available'));
+      tip.textContent = freeView && n === 0
+        ? `${opts.t('floor')} ${floor} · ${opts.t('floorSold')}`
+        : `${opts.t('floor')} ${floor} · ${opts.floorCountLabel(n)}`;
     } else tip.textContent = chipText(id);
     const box = root.getBoundingClientRect();
     const x = Math.min(box.width - 160, Math.max(8, (ev?.clientX || 0) - box.left + 12));

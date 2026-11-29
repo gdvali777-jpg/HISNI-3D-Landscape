@@ -432,8 +432,18 @@ dialog::backdrop { background: rgba(28, 19, 34, .5); }
 #render-svg .tower-roof { fill: rgba(255, 255, 255, 0.42); stroke: rgba(255, 255, 255, 0.9); stroke-width: 2; cursor: pointer; }
 #render-svg .tower-roof:hover, #render-svg .tower-roof:focus-visible { fill: rgba(255, 255, 255, 0.62); outline: none; }
 #render-svg .floor-row .floor-band, #render-svg .floor-row .floor-band:hover { fill: transparent; stroke: none; filter: none; }
+#render-svg .floor-paint.is-free, #render-svg .floor-band.is-free { stroke: rgba(255, 255, 255, 0.72); }
+#render-svg .floor-paint.is-sold, #render-svg .floor-band.is-sold { stroke: rgba(255, 255, 255, 0.72); }
 #render-svg .floor-band:hover, #render-svg .floor-band:focus-visible,
 #render-svg .floor-row:hover .floor-paint, #render-svg .floor-paint:focus-visible { stroke: var(--secondary); stroke-width: 2; filter: brightness(1.15); outline: none; }
+.floor-legend { position: absolute; z-index: 4; top: calc(var(--top-stage) + 8px); right: calc(var(--rail-right) + 8px); display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 7px 10px; border-radius: 10px; background: rgba(28, 19, 34, 0.62); color: var(--cream); font-size: 12px; line-height: 1.25; font-weight: 600; pointer-events: none; max-width: min(250px, 72vw); }
+#app.is-render:has(#crumbs:not([hidden])) .floor-legend { top: calc(var(--top-stage) + var(--control-h) + var(--space-2) + 8px); }
+.floor-legend[hidden] { display: none !important; }
+.floor-legend > span { display: flex; align-items: center; gap: 6px; }
+.floor-legend i { width: 14px; height: 10px; border-radius: 2px; flex: none; border: 1px solid rgba(255, 255, 255, 0.7); }
+.floor-legend i.is-free { background: rgba(32, 168, 74, 0.9); }
+.floor-legend i.is-sold { background: rgba(210, 42, 36, 0.9); }
+.floor-sold { margin: 8px 0 12px; padding: 14px 12px; border-radius: 12px; background: rgba(210, 42, 36, 0.12); border: 1px solid #d22a24; color: #8d221c; font-weight: 700; font-size: 20px; line-height: 1.2; text-align: center; }
 .render-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 2; background: linear-gradient(to top, rgba(28, 19, 34, .22), transparent 18%); }
 .render-ph { position: absolute; top: var(--top-stage); right: var(--space-4); z-index: 4; margin: 0; padding: 6px 10px; border-radius: var(--radius-pill); background: #fff6d6; color: #6b5310; font-size: var(--font-xs); }
 .render-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--navy); color: var(--cream); padding: 6px 10px; border-radius: var(--radius-sm); font-size: var(--font-sm); }
@@ -611,6 +621,7 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
     bottom: 0;
     height: auto;
   }
+  #app.is-render:has(#crumbs:not([hidden])) .floor-legend { top: 8px; right: 8px; }
   /* The apartment card used to cover the crumb row, so the crumbs showed but did not receive taps. */
   .sheet {
     top: calc(var(--top-stage) + var(--control-h) + var(--space-2));

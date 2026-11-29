@@ -552,6 +552,9 @@ function setView(v, opts = {}) {
   Object.assign(state, { view: v }, next);
   state.filters.block = (v === 'block' || v === 'floor') ? (state.tower || null) : null;
   if (v === 'floor') applyFloorStatusDefault();
+  if (v === 'floor' && state.doc && freeOnFloor(state.doc.apartments, state.tower, state.floor).length === 0) {
+    announce(`${t('floor')} ${state.floor}. ${t('floorSold')}`);
+  }
   document.documentElement.dataset.view = v;
   const S = state.scene;
   if (S) {
@@ -690,9 +693,14 @@ function renderExplorer() {
     const all = floorApts();
     const listed = listedOnFloor(state.doc.apartments, state.tower, state.floor, statusFilterOn() ? state.filters.statuses : null);
     const totalLine = listed.length !== all.length ? `<p class="floor-total">${esc(t('floorAll'))} ${all.length} ${esc(t('apartments'))}</p>` : '';
+    const freeHere = freeOnFloor(state.doc.apartments, state.tower, state.floor).length;
+    const showingFree = !statusFilterOn() || (state.filters.statuses.size === 1 && state.filters.statuses.has('available'));
+    const soldOut = freeHere === 0 && showingFree;
     const list = listed.length
       ? `<ul class="apt-list">${listed.map((a) => `<li><button data-apt="${a.id}" ${a.id === state.apt ? 'aria-current="true"' : ''} style="${filtersActive() && !matches(a) ? 'opacity:.45' : ''}"><i class="dot ${a.status}"></i><span><b>№ ${a.number}</b> · ${kindLabel(a.type.kind)}<br/><span class="meta">${a.area} ${m2()} · ${statusLabel(a.status)}</span></span>${showsPrice(a) ? `<span class="pr">${priceOf(a)}</span>` : ''}</button></li>`).join('')}</ul>`
-      : `<p class="floor-empty">${esc(t('floorNone'))}</p>`;
+      : (soldOut
+        ? `<p class="floor-sold" role="status">${esc(t('floorSold'))}</p>`
+        : `<p class="floor-empty">${esc(t('floorNone'))}</p>`);
     el.innerHTML = `<p class="eyebrow">${esc(towerName(state.tower))} · ${esc(t('floor'))} ${esc(state.floor)}</p><h2>${esc(floorHeading(listed.length))}</h2>${totalLine}<p>${renderMode ? t('selectAptList') : t('selectApt')}</p>${legend(state.tower)}
       ${list}
       <div class="floor-grid" style="margin-top:10px;grid-template-columns:repeat(2,1fr)">${state.floor < 36 ? `<button data-floor="${state.floor + 1}">↑ ${state.floor + 1}</button>` : '<span></span>'}${state.floor > 6 ? `<button data-floor="${state.floor - 1}">↓ ${state.floor - 1}</button>` : ''}</div>
@@ -748,7 +756,12 @@ $('#explorer').addEventListener('click', (e) => {
   if (rk) { state.roofKind = rk.dataset.roofKind; renderExplorer(); const body = $('#explorer-body'); if (body) body.scrollTop = 0; return; }
   const sb = e.target.closest('[data-status]'); if (sb) { toggleStatus(sb.dataset.status); return; }
   const tb = e.target.closest('[data-tower]'); if (tb) return setView('block', { tower: tb.dataset.tower });
-  const fb = e.target.closest('[data-floor]'); if (fb) { setView('floor', { floor: +fb.dataset.floor }); announce(`${t('floor')} ${fb.dataset.floor}`); return; }
+  const fb = e.target.closest('[data-floor]');
+  if (fb) {
+    setView('floor', { floor: +fb.dataset.floor });
+    if (freeOnFloor(state.doc.apartments, state.tower, state.floor).length > 0) announce(`${t('floor')} ${fb.dataset.floor}`);
+    return;
+  }
   const ab = e.target.closest('[data-apt]'); if (ab) selectApt(ab.dataset.apt);
 });
 
