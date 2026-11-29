@@ -215,24 +215,29 @@ function groundHits() {
   return ys;
 }
 
+function liftTowers(groundY) {
+  world.traverse((obj) => {
+    if (obj.userData?.kind === 'tower') obj.position.y += groundY;
+  });
+}
+
 function settle() {
   if (!tiles || settled) return;
   const samples = groundHits();
   stats.hits = samples.length;
   if (samples.length < 4) return;
   samples.sort((a, b) => a - b);
-  // One correction. Repeating it walks the plot down onto the next roof.
+  // Leave the photogrammetry where Google placed it. Raise our towers to that ground.
   const groundY = samples[Math.floor(samples.length * 0.35)];
-  tiles.group.position.y -= groundY;
-  tiles.group.updateWorldMatrix(true, true);
+  liftTowers(groundY);
   settled = true;
   stats.settled = true;
+  stats.ground = Math.round(groundY);
   hideOsm();
   maskSite();
-  placeDrone();
-  // 4–6 unloaded the parent tiles before the finer ones were ready and left an empty sky.
-  // 8 on a wide screen is the sharpest step that still keeps a complete picture.
-  tiles.errorTarget = window.innerWidth >= 1100 ? 8 : 12;
+  placeDrone(groundY);
+  // A sudden drop to 4–6 hid the parent tiles. 10 is sharper than the old aerial and stays drawn.
+  tiles.errorTarget = window.innerWidth >= 1100 ? 10 : 14;
   dronePlaced = true;
 }
 
@@ -270,11 +275,11 @@ function droneSpec() {
   return { y: 280, lookY: 36, horiz: 390 };
 }
 
-function placeDrone() {
+function placeDrone(groundY) {
   const v = droneSpec();
-  const look = new THREE.Vector3(7, v.lookY, 12);
+  const look = new THREE.Vector3(7, groundY + v.lookY, 12);
   const { camera, controls } = sceneApi;
-  camera.position.set(look.x - 0.62 * v.horiz, v.y, look.z + 0.78 * v.horiz);
+  camera.position.set(look.x - 0.62 * v.horiz, groundY + v.y, look.z + 0.78 * v.horiz);
   controls.target.copy(look);
   controls.minDistance = 90;
   controls.maxDistance = 720;
@@ -282,6 +287,7 @@ function placeDrone() {
   controls.maxPolarAngle = 1.25;
   controls.update();
   stats.height = v.y;
+  stats.ground = Math.round(groundY);
   stats.pitch = Math.round(Math.atan2(v.y - v.lookY, v.horiz) * 180 / Math.PI * 10) / 10;
 }
 
@@ -419,7 +425,7 @@ async function boot() {
   });
   sceneApi.setLight('day');
   sceneApi.controls.addEventListener('start', () => { userMoved = true; });
-  window.addEventListener('resize', () => { if (tiles && dronePlaced && !userMoved) placeDrone(); });
+  window.addEventListener('resize', () => { if (tiles && dronePlaced && !userMoved) placeDrone(stats.ground || 0); });
   const renderer = sceneApi.renderer;
   const render = renderer.render.bind(renderer);
   renderer.render = (scene, camera) => {
