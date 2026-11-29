@@ -493,7 +493,7 @@ export async function createRenderView(opts) {
     return best;
   }
   svg.addEventListener('click', (e) => {
-    if (suppressClick) { suppressClick = false; return; }
+    if (performance.now() < suppressUntil) return;
     const floor = e.target.closest?.('[data-floor]') || floorAtPoint(e.clientX, e.clientY);
     if (floor) { opts.onFloor(floor.dataset.block, +floor.dataset.floor); return; }
     const block = e.target.closest?.('[data-block]');
@@ -508,11 +508,11 @@ export async function createRenderView(opts) {
   });
 
   const pointers = new Map();
-  let dragX = 0; let dragY = 0; let dragAt = 0; let dragged = false; let pinchDist = 0; let suppressClick = false;
+  let dragX = 0; let dragY = 0; let dragAt = 0; let dragged = false; let pinchDist = 0; let suppressUntil = 0;
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('.render-panel, .render-spin, .render-places, .tools, a, input, button')) return;
     // A new press is a new gesture. The previous drag must not swallow this tap.
-    suppressClick = false;
+    suppressUntil = 0;
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     // No pointer capture on press: Chromium sends the click to the capturing element,
     // so a captured press never reached the tower and floor polygons. Capture once a drag starts.
@@ -558,7 +558,8 @@ export async function createRenderView(opts) {
     if (!pointers.has(e.pointerId)) return;
     pointers.delete(e.pointerId);
     pinchDist = 0;
-    if (dragged) suppressClick = true;
+    // Only the click that ends a real drag is ignored, and only for a moment.
+    if (dragged) suppressUntil = performance.now() + 250;
     dragged = false;
   }
   stage.addEventListener('pointerup', endDrag);
