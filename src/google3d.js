@@ -224,10 +224,15 @@ function fallback(message) {
 }
 
 function paintAttributions() {
-  if (!tiles) return;
+  if (!tiles || stats.mode !== 'google') return;
   const list = [];
   tiles.getAttributions(list);
   const text = list.filter((item) => item.type !== 'image').map((item) => item.value).filter(Boolean).join(' · ');
+  const showing = tiles.visibleTiles && tiles.visibleTiles.size > 0;
+  if (!showing && !text) {
+    attrib.hidden = true;
+    return;
+  }
   attribText.textContent = text || '© Google';
   attribLogo.src = LOGO;
   attribLogo.alt = 'Google';
@@ -274,13 +279,22 @@ async function boot() {
     world = scene;
     frames += 1;
     if (tiles) {
-      tiles.setCamera(camera);
-      tiles.setResolutionFromRenderer(camera, renderer);
-      tiles.update();
-      if (!settled) settle();
+      try {
+        tiles.setCamera(camera);
+        tiles.setResolutionFromRenderer(camera, renderer);
+        tiles.update();
+        if (!settled) settle();
+      } catch (error) {
+        fallback(redact(error?.message || 'Google tiles failed'));
+      }
     }
     render(scene, camera);
   };
+  // The main scene draws only while the camera moves. Tile streaming needs a frame every tick.
+  (function pump() {
+    requestAnimationFrame(pump);
+    if (tiles) sceneApi.request();
+  }());
 }
 
 async function startGoogle() {
@@ -336,7 +350,7 @@ async function startGoogle() {
     if (rootFailed || status === 401 || status === 403 || status === 429) fallback(googleMessage(event));
   });
   stats.mode = 'google';
-  paintAttributions();
+  sceneApi.request();
   attribTimer = setInterval(() => { if (tiles && stats.mode === 'google') paintAttributions(); }, 1000);
 }
 
