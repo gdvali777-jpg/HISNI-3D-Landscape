@@ -140,7 +140,6 @@ let started = false;
 let attribTimer = 0;
 let attribOn = false;
 let settled = false;
-let settleUntil = 0;
 let userMoved = false;
 let dronePlaced = false;
 let shadowFrames = 0;
@@ -217,26 +216,24 @@ function groundHits() {
 }
 
 function settle() {
-  if (!tiles) return;
-  if (settled && performance.now() > settleUntil) return;
+  if (!tiles || settled) return;
   const samples = groundHits();
   stats.hits = samples.length;
-  if (samples.length < 3) return;
+  if (samples.length < 4) return;
   samples.sort((a, b) => a - b);
-  // Low side of the samples, so a neighbouring roof does not lift the plot.
-  const groundY = samples[Math.min(samples.length - 1, Math.floor(samples.length * 0.35))];
+  // One correction. Repeating it walks the plot down onto the next roof.
+  const groundY = samples[Math.floor(samples.length * 0.35)];
   tiles.group.position.y -= groundY;
   tiles.group.updateWorldMatrix(true, true);
   settled = true;
-  settleUntil = performance.now() + 9000;
   stats.settled = true;
   hideOsm();
   maskSite();
-  if (!dronePlaced) {
-    placeDrone();
-    tiles.errorTarget = window.innerWidth >= 1100 ? 6 : 8;
-    dronePlaced = true;
-  }
+  placeDrone();
+  // 4–6 unloaded the parent tiles before the finer ones were ready and left an empty sky.
+  // 8 on a wide screen is the sharpest step that still keeps a complete picture.
+  tiles.errorTarget = window.innerWidth >= 1100 ? 8 : 12;
+  dronePlaced = true;
 }
 
 function googleMessage(event) {
