@@ -1637,8 +1637,12 @@ async function leaveRender() {
     }
   }
   showOnly(state.view === 'intro' ? 'intro' : 'explorer');
-  if (hadScene && state.apt) { setView('floor', { tower: state.tower, floor: state.floor, apt: state.apt }); renderCard(); }
-  else if (hadScene && state.view === 'floor') setView('floor', { tower: state.tower, floor: state.floor });
+  // The first 3D build already focuses the floor, then the line above hides the card.
+  // Open it again. A scene that was already running still needs setView to aim the camera.
+  if (state.apt) {
+    if (hadScene) setView('floor', { tower: state.tower, floor: state.floor, apt: state.apt });
+    renderCard();
+  } else if (hadScene && state.view === 'floor') setView('floor', { tower: state.tower, floor: state.floor });
   else if (hadScene && state.view === 'block') setView('block', { tower: state.tower });
   else if (hadScene && state.view === 'intro') setView('intro', { tower: null, floor: null });
   blockMenu?.refresh();
