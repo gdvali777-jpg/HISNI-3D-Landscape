@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "build:google3d": "vite build --config vite.google3d.config.js",
+    "build:real360": "vite build --config vite.real360.config.js",
     "preview": "vite preview --port 4173",
     "test": "playwright test",
     "test:ui": "playwright test",
