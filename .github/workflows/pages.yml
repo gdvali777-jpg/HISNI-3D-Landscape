@@ -38,6 +38,9 @@ jobs:
         env:
           VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
 
+      - name: Build drone 360 test page
+        run: npm run build:real360
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
