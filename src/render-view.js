@@ -9,8 +9,9 @@ const CLAY = '#E78E75';
 
 function pts(poly) { return poly.map((p) => p.join(',')).join(' '); }
 
-// A desktop band can be ~16px. Grow the hit shape to 24px around the same centre.
-// The painted slice stays put, so the facade still fits and the wheel stays locked.
+// A band can be ~10px on a phone and ~16px on a desktop. Grow the hit shape to 24px
+// around the same centre. The painted slice stays put, so selecting a block does not
+// zoom and a tower that already fits does not start panning.
 function expandBand(poly, fit) {
   if (!(fit > 0)) return null;
   const ys = poly.map((p) => p[1]);
@@ -417,7 +418,7 @@ export async function createRenderView(opts) {
         for (const band of floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32)) {
           const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}`;
           const fill = bandFill(id, band.floor);
-          const grown = narrowScreen() ? null : expandBand(band.poly, fit);
+          const grown = expandBand(band.poly, fit);
           if (!grown) {
             parts.push(`<polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/>`);
           } else {
@@ -466,32 +467,19 @@ export async function createRenderView(opts) {
     if (soon && selected && !opts.block(selected)?.has_data) opts.onSoon(selected);
   }
 
-  // Zoom on a block so its whole facade stays inside the screen. A fixed 1.75 cropped tall towers on wide stills.
-  // On a phone, 31 floors in that frame are only ~10px tall. Zoom until each band is at least 24px
-  // and put the top floors in view. Lower floors stay reachable by panning. Bands stay adjacent, so the hit areas do not overlap.
+  // Frame the whole facade. A fixed 1.75 cropped tall towers. Phones used to zoom
+  // until each floor was 24px (#62); that hid most of the tower. The hit shape
+  // is what makes a short band tappable, so this scale stays the fit of the facade.
   function zoomFor(poly) {
     const frame = frames[index];
     const b = bbox(poly);
     const box = root.getBoundingClientRect();
     let scale = 1.75;
-    let y = b.cy;
     if (box.width && box.height && b.w && b.h) {
       const base = frameBase(frame, box);
       scale = Math.max(1, Math.min(1.75, (box.height * 0.78) / (b.h * base), (box.width * 0.5) / (b.w * base)));
-      if (narrowScreen()) {
-        const floors = Math.max(1, (cfg.floorMax ?? 36) - (cfg.floorMin ?? 6) + 1);
-        const slices = floorEdges(poly, cfg.floorMin ?? 6, cfg.floorMax ?? 36, frame.floorK ?? 0.32);
-        let minH = b.h / floors;
-        for (const slice of slices) {
-          const ys = slice.poly.map((p) => p[1]);
-          minH = Math.min(minH, Math.max(...ys) - Math.min(...ys));
-        }
-        const band = minH * base;
-        if (band > 0) scale = Math.min(6, Math.max(scale, 24 / band));
-        y = b.cy - b.h / 2 + minH * 3;
-      }
     }
-    return { x: b.cx, y, scale };
+    return { x: b.cx, y: b.cy, scale };
   }
 
   function hoverTip(el, ev) {
@@ -516,6 +504,9 @@ export async function createRenderView(opts) {
   });
   svg.addEventListener('pointerleave', () => { tip.hidden = true; });
   function floorAtPoint(x, y) {
+    // The painted stripe is the floor the user can see. It wins over a neighbour's taller hit shape.
+    const paint = document.elementsFromPoint(x, y).find((el) => el.classList?.contains('floor-paint'));
+    if (paint) return paint;
     const bands = [...svg.querySelectorAll('.floor-band')];
     let best = null;
     let bestD = Infinity;
@@ -523,7 +514,6 @@ export async function createRenderView(opts) {
       const r = el.getBoundingClientRect();
       if (x < r.left - 12 || x > r.right + 12) continue;
       const d = Math.abs(y - (r.top + r.height / 2));
-      // Stay inside this band. A larger reach would steal the neighbour's tap.
       const reach = r.height / 2 + 0.5;
       if (d <= reach && d < bestD) { best = el; bestD = d; }
     }
