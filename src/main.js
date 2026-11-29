@@ -4,7 +4,7 @@ import { loadApartments, CONTACT } from './data/adapter.js';
 import { track } from './analytics.js';
 import { mountBlockMenu } from './block-menu.js';
 import { apartmentsOnFloor, freeOnFloor, listedOnFloor } from './floor-match.js';
-import { validAptId, validBlock, validFloor, validLight, validView } from './params.js';
+import { validAptId, validBlock, validFloor, validLight, validQuality, validView } from './params.js';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (s, r = document) => r.querySelector(s);
@@ -81,7 +81,7 @@ function wants3D(p) {
   const v = p.get('view');
   if (v === 'block' || v === 'floor' || v === 'towers' || v === 'neighborhood') return true;
   if (p.get('bg') === 'real' || p.get('webgl') === '0' || p.get('filters') === '1') return true;
-  if (p.get('quality') || p.get('light')) return true;
+  if (validQuality(p.get('quality')) || validLight(p.get('light'))) return true;
   return false;
 }
 const defaultFilters = () => ({ block: null, kinds: new Set(), statuses: new Set(), areaMin: '', areaMax: '', floorMin: '', floorMax: '', priceMin: '', priceMax: '' });
@@ -292,7 +292,7 @@ function urlForState() {
   if (getLang() === 'en' || getLang() === 'ru') p.set('lang', getLang());
   if (bootQuery.get('webgl') === '0') p.set('webgl', '0');
   if (bootQuery.get('bg') === 'real') p.set('bg', 'real');
-  const quality = bootQuery.get('quality'); if (quality) p.set('quality', quality);
+  const quality = validQuality(bootQuery.get('quality')); if (quality) p.set('quality', quality);
   const light = validLight(bootQuery.get('light')); if (light) p.set('light', light);
   if (!$('#filters').hidden && !skipFiltersParam) p.set('filters', '1');
   // A bare render landing needs no mode flag. Add it only when another param would open 3D on reload.
@@ -1691,7 +1691,8 @@ function startFallback() {
     $('#explorer-body').insertAdjacentHTML('afterbegin', `<p class="placeholder">${t('webglOff')}</p><img class="fallback-plan" src="${BASE}plans/block3-typical-floor.webp" alt="${t('typeL')}" width="600" height="760"/>`);
 }
 async function start3D(params, ctxP) {
-  const weak = params.get('quality') === 'low' || (params.get('quality') !== 'high' && (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4));
+  const quality = validQuality(params.get('quality'));
+  const weak = quality === 'low' || (quality !== 'high' && (matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4));
   $('#loading').classList.add('mini');
   // The aerial render fills the screen while the model builds. The 3D home view opens on the same angle.
   const poster = $('#poster-3d');
