@@ -705,11 +705,14 @@ function collapseSheet() {
 }
 function closeApt() {
   if (!state.apt && $('#apt-card').hidden) return;
+  const id = state.apt;
   state.apt = null;
   renderCard();
   renderExplorer();
   recolor();
   syncHistory();
+  // Hiding the focused card moves focus to the body on the next frame. Put it back after that.
+  if (id) requestAnimationFrame(() => document.querySelector(`#explorer [data-apt="${CSS.escape(id)}"]`)?.focus());
 }
 function stepBack() {
   if (!$('#apt-card').hidden) { closeApt(); return; }
@@ -749,6 +752,8 @@ function selectApt(id, { fromList } = {}) {
   const a = aptById(id); if (!a) return;
   if (state.view !== 'floor' || state.floor !== a.floor || state.tower !== a.block) { state.apt = null; state.tower = a.block; setView('floor', { floor: a.floor }); }
   state.apt = id; renderCard(); renderExplorer(); recolor(); syncHistory(); announce(`№ ${a.number}`);
+  const card = $('#apt-card');
+  if (!card.hidden) { card.tabIndex = -1; card.focus(); }
   track('apartment_open', { apartment_id: id });
 }
 
