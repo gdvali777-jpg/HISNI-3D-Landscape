@@ -18,6 +18,10 @@ export function validLight(value) {
   return value === 'day' || value === 'golden' || value === 'night' ? value : null;
 }
 
+export function validQuality(value) {
+  return value === 'low' || value === 'high' ? value : null;
+}
+
 export function validView(value) {
   return VIEWS.has(value) ? value : null;
 }

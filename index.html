@@ -45,7 +45,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         || /(?:^|[?&])bg=real(?:&|$)/.test(q)
         || /(?:^|[?&])filters=1(?:&|$)/.test(q)
         || /(?:^|[?&])webgl=0(?:&|$)/.test(q)
-        || /(?:^|[?&])(?:quality|light)=[^&]/.test(q);
+        || /(?:^|[?&])quality=(?:low|high)(?:&|$)/.test(q)
+        || /(?:^|[?&])light=[^&]/.test(q);
       if (!explicitRender && deep3d) {
         document.documentElement.classList.add('boot-3d');
         return;
