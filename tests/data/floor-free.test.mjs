@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { freeOnFloor, floorIsGreen, listedOnFloor } from '../../src/floor-match.js';
+import { freeOnFloor, floorIsGreen, floorBandFill, FLOOR_BAND_GREEN, FLOOR_BAND_RED, listedOnFloor } from '../../src/floor-match.js';
 
 const doc = JSON.parse(readFileSync(new URL('../../public/data/apartments.json', import.meta.url), 'utf8'));
 const FREE = new Set(['available']);
@@ -17,6 +17,7 @@ test('green floors and the free list are the same predicate', () => {
       const isGreen = floorIsGreen(doc.apartments, block, floor);
       const listed = listedOnFloor(doc.apartments, block, floor, FREE);
       assert.equal(isGreen, free.length > 0, `${block} floor ${floor} highlight`);
+      assert.equal(floorBandFill(doc.apartments, block, floor), isGreen ? FLOOR_BAND_GREEN : FLOOR_BAND_RED);
       assert.equal(listed.length, free.length, `${block} floor ${floor} list`);
       if (isGreen) {
         assert.ok(listed.length >= 1, `${block} floor ${floor} green but empty`);
@@ -36,4 +37,18 @@ test('green floors and the free list are the same predicate', () => {
     III: { greenFloors: 28, freeApartments: 293 },
   });
   console.log(JSON.stringify(report));
+});
+
+test('a floor with no free apartment is red, including a reserved-only floor', () => {
+  const reservedOnly = [
+    { block: 'I', floor: 9, status: 'reserved' },
+    { block: 'I', floor: 9, status: 'queue' },
+    { block: 'I', floor: 9, status: 'nfs' },
+  ];
+  assert.equal(floorIsGreen(reservedOnly, 'I', 9), false);
+  assert.equal(floorBandFill(reservedOnly, 'I', 9), FLOOR_BAND_RED);
+  const sold = [{ block: 'II', floor: 12, status: 'sold' }];
+  assert.equal(floorBandFill(sold, 'II', 12), FLOOR_BAND_RED);
+  const oneFree = [...reservedOnly, { block: 'I', floor: 9, status: 'available' }];
+  assert.equal(floorBandFill(oneFree, 'I', 9), FLOOR_BAND_GREEN);
 });
