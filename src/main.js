@@ -114,6 +114,10 @@ function applyI18n() {
   $('#explorer-close').title = t('close');
   $('#explorer-handle').setAttribute('aria-label', t(collapsed ? 'sheetExpand' : 'sheetCollapse'));
   document.documentElement.lang = getLang();
+  $('#explorer')?.setAttribute('aria-label', t('list'));
+  $('#apt-card')?.setAttribute('aria-label', t('apartment'));
+  $('#filters')?.setAttribute('aria-label', t('filters'));
+  $('#place-card')?.setAttribute('aria-label', t('places'));
   document.querySelectorAll('[data-call]').forEach(paintCallLink);
   paintIntro();
   renderCrumbs();
