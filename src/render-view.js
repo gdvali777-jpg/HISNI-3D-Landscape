@@ -195,26 +195,37 @@ export async function createRenderView(opts) {
     else left = (box.width - w) / 2;
     if (h >= box.height) top = Math.min(0, Math.max(box.height - h, top));
     else top = (box.height - h) / 2;
-    if (phone) {
-      panX = left - (box.width * 0.5 - fx * w);
-      panY = top - (box.height * anchorY - fy * h);
-    }
+    // Store the clamped pan. A desktop wheel used to keep scrolling past this
+    // and the first scroll back did nothing.
+    panX = left - (box.width * 0.5 - fx * w);
+    panY = top - (box.height * anchorY - fy * h);
     stage.classList.add('fitted');
     stage.style.width = `${w}px`;
     stage.style.height = `${h}px`;
     stage.style.transform = `translate(${left}px, ${top}px)`;
   }
-  function pictureSize() {
+  function towerScreenHeight() {
+    if (!selected) return 0;
     const frame = frames[index];
+    const poly = frame?.blocks?.[selected];
+    if (!poly?.length) return 0;
+    const slices = floorEdges(poly, cfg.floorMin ?? 6, cfg.floorMax ?? 36, frame.floorK ?? 0.32);
+    if (!slices.length) return 0;
+    let y0 = Infinity;
+    let y1 = -Infinity;
+    for (const slice of slices) {
+      for (const p of slice.poly) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+    }
     const box = root.getBoundingClientRect();
-    if (!frame || !box.height) return { box, w: 0, h: 0 };
+    if (!box.height) return 0;
     const fit = frameBase(frame, box) * viewZoom * (zoom?.scale || 1);
-    return { box, w: frame.w * fit, h: frame.h * fit };
+    return (y1 - y0) * fit;
   }
-  // The phone block zoom makes the still taller than the screen while viewZoom stays at 1.
+  // Vertical pan only when the tower itself is taller than the screen.
+  // On a desktop the facade fits, so the wheel must not move it.
   function canPanY() {
-    const { box, h } = pictureSize();
-    return viewZoom > 1 || h > box.height + 1;
+    const box = root.getBoundingClientRect();
+    return towerScreenHeight() > box.height + 1;
   }
   function setZoom(next) {
     viewZoom = Math.min(3, Math.max(1, next));
