@@ -142,6 +142,7 @@ let attribOn = false;
 let settled = false;
 let settleUntil = 0;
 let userMoved = false;
+let dronePlaced = false;
 let shadowFrames = 0;
 let siteRing = [];
 let towerPoints = [];
@@ -231,6 +232,11 @@ function settle() {
   stats.settled = true;
   hideOsm();
   maskSite();
+  if (!dronePlaced) {
+    placeDrone();
+    tiles.errorTarget = window.innerWidth >= 1100 ? 6 : 8;
+    dronePlaced = true;
+  }
 }
 
 function googleMessage(event) {
@@ -244,30 +250,17 @@ function googleMessage(event) {
   return redact(event?.error?.message || 'Google tiles failed');
 }
 
-function photoMaterial(source) {
-  const map = source.map || source.emissiveMap || null;
-  if (map) map.colorSpace = THREE.SRGBColorSpace;
-  const basic = new THREE.MeshBasicMaterial({
-    map,
-    color: 0xffffff,
-    toneMapped: false,
-    side: source.side,
-    transparent: source.transparent,
-    opacity: source.opacity,
-    depthWrite: source.depthWrite,
-  });
-  basic.userData.photo = true;
-  return basic;
-}
-
 function presentPhoto(root) {
   root.traverse((obj) => {
     if (!obj.isMesh || !obj.material) return;
-    const list = [].concat(obj.material);
-    if (list.some((m) => m?.userData?.photo)) return;
-    const next = list.map((m) => (m ? photoMaterial(m) : m));
-    obj.material = next.length === 1 ? next[0] : next;
-    list.forEach((m) => { if (m && !m.userData?.photo) m.dispose(); });
+    for (const m of [].concat(obj.material)) {
+      if (!m || m.userData.photo) continue;
+      m.toneMapped = false;
+      if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
+      if (m.envMapIntensity != null) m.envMapIntensity = 0;
+      m.userData.photo = true;
+      m.needsUpdate = true;
+    }
   });
 }
 
@@ -315,6 +308,8 @@ function applyGrade() {
   renderer.toneMappingExposure = 1;
   if (!world.environment) world.environment = skyEnv(renderer);
   world.traverse((obj) => {
+    if (obj.isDirectionalLight) obj.intensity = 1.35;
+    if (obj.isHemisphereLight) obj.intensity = 0.45;
     if (obj.userData?.kind !== 'tower' || !obj.material?.isMeshStandardMaterial) return;
     obj.material.envMapIntensity = 0.42;
     obj.material.roughness = Math.min(obj.material.roughness ?? 0.6, 0.5);
@@ -427,7 +422,7 @@ async function boot() {
   });
   sceneApi.setLight('day');
   sceneApi.controls.addEventListener('start', () => { userMoved = true; });
-  window.addEventListener('resize', () => { if (tiles && !userMoved) placeDrone(); });
+  window.addEventListener('resize', () => { if (tiles && dronePlaced && !userMoved) placeDrone(); });
   const renderer = sceneApi.renderer;
   const render = renderer.render.bind(renderer);
   renderer.render = (scene, camera) => {
@@ -504,9 +499,9 @@ async function startGoogle() {
   // Our scene is +X east, +Z south. The plugin's default frame is +X west, +Z north.
   tiles.registerPlugin(new ReorientationPlugin({ lat, lon, height: 0, azimuth: Math.PI, recenter: true }));
   const sharp = window.innerWidth >= 1100;
-  // Plugin init sets 20. Lower means a finer screen-space error, so the site refines further.
-  tiles.errorTarget = sharp ? 4 : 6;
-  // The renderer default is already unlimited. Keep it so the finest site tiles are not cut off.
+  // Stay coarse until the plot is seated. A fine error target from the first frame
+  // drops the parent tiles before the drone camera can see them.
+  tiles.errorTarget = 16;
   tiles.maxDepth = Infinity;
   const cache = tiles.lruCache;
   const gb = 1024 ** 3;
@@ -521,7 +516,10 @@ async function startGoogle() {
   }
   sceneApi.camera.far = 8000;
   sceneApi.camera.updateProjectionMatrix();
-  placeDrone();
+  // High enough to see the tiles before they are dropped onto the plot.
+  sceneApi.camera.position.set(-330 * 1.75, 260 * 1.75, 420 * 1.75);
+  sceneApi.controls.target.set(0, 45, 10);
+  sceneApi.controls.update();
   applyGrade();
   addContactShadows();
   if (sharp) sceneApi.renderer.shadowMap.enabled = true;
@@ -529,9 +527,7 @@ async function startGoogle() {
   tiles.addEventListener('load-model', ({ scene }) => {
     if (stats.mode !== 'google' || !scene) return;
     presentPhoto(scene);
-    hideOsm();
     settle();
-    maskSite();
   });
   tiles.addEventListener('load-error', (event) => {
     const status = stats.errorStatus;
