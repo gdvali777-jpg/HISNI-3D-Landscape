@@ -244,7 +244,8 @@ function floorCountLabel(n) {
 // A green floor (it has a free apartment) opens on free apartments until the user picks other chips.
 function applyFloorStatusDefault() {
   if (state.view !== 'floor' || statusFilterOn() || !state.doc) return;
-  if (freeOnFloor(state.doc.apartments, state.tower, state.floor).length) state.filters.statuses = new Set(['available']);
+  // A floor opened from the picture lists its free apartments, including when none are free.
+  state.filters.statuses = new Set(['available']);
 }
 function floorHeading(shown) {
   const sts = STATUSES.filter((s) => state.filters.statuses.has(s));
