@@ -4,19 +4,23 @@ import { GroundedSkybox } from 'three/examples/jsm/objects/GroundedSkybox.js';
 import { createScene } from './scene.js';
 import { loadApartments } from './data/adapter.js';
 
-// Unlinked test page. The drone hovered over the construction pit, about 110 m
-// up (neighbouring roofs sit just under the horizon). The towers keep their
-// real height, 36 floors × 3.45 m plus the crown. Each view's yaw and position
-// are the fit that puts those footprints on the concrete in that photo.
-// View 2 looks across the pit toward blocks III and IV. The other heading
-// faces block II from about 35 m and the tower fills the lens.
+// Unlinked test page. The camera is the main site's wide 3D home view: far
+// enough back that all four towers and the city around them fit, at the same
+// angle. The drone photo stays locked on the plot (its nadir is the site
+// center) and is turned so the towers stand on that photo's construction pit.
+// Tower height stays 36 × 3.45 m plus the crown. Portrait frames keep that
+// sightline and open the field so the complex is not cropped.
 
 const PODIUM_H = 13.8;
+const HOME_POS = [261, 410, -338];
+const HOME_LOOK = [0, 45, 10];
+const HOME_FOV = 38;
 
+const DRONE_H = 180;
 const VIEWS = {
-  1: { pos: [50, 110, 0], yaw: 1.59, az: -40, el: -28, dist: 130, fov: 120, fovPhone: 135, sunEl: 35, sunAz: -129 },
-  2: { pos: [10, 110, 50], yaw: 4.76, az: -116, el: -26, dist: 140, fov: 110, fovPhone: 130, sunEl: 32, sunAz: -100 },
-  3: { pos: [-20, 110, -20], yaw: 2.65, az: -5, el: -28, dist: 120, fov: 112, fovPhone: 130, sunEl: 38, sunAz: -145 },
+  1: { yaw: 0, sunEl: 35, sunAz: -129 },
+  2: { yaw: 2.2, sunEl: 32, sunAz: -100 },
+  3: { yaw: 0, sunEl: 38, sunAz: -145 },
 };
 
 const viewEl = document.querySelector('#view');
@@ -43,6 +47,7 @@ let world = null;
 let apartments = [];
 let current = 0;
 let ourSky = null;
+let groundClip = null;
 let panoTex = null;
 let panoToken = 0;
 let forceUntil = 0;
@@ -68,17 +73,20 @@ function narrow() {
   return window.innerWidth < 700;
 }
 
-function poseOf(spec) {
-  const az = THREE.MathUtils.degToRad(spec.az);
-  const el = THREE.MathUtils.degToRad(spec.el);
-  const horiz = spec.dist * Math.cos(el);
-  const pos = new THREE.Vector3(spec.pos[0], spec.pos[1], spec.pos[2]);
-  const target = new THREE.Vector3(
-    pos.x + Math.sin(az) * horiz,
-    pos.y + Math.sin(el) * spec.dist,
-    pos.z + Math.cos(az) * horiz,
-  );
-  return { pos, target, fov: narrow() ? spec.fovPhone : spec.fov };
+function portrait() {
+  const w = viewEl.clientWidth || window.innerWidth;
+  const h = viewEl.clientHeight || window.innerHeight;
+  return w / Math.max(1, h) < 0.8;
+}
+
+function poseOf() {
+  // Same position and aim as scene.js HOME_WIDE. A phone keeps the sightline
+  // that seats the towers, and uses a wider field so all four fit.
+  return {
+    pos: new THREE.Vector3(...HOME_POS),
+    target: new THREE.Vector3(...HOME_LOOK),
+    fov: portrait() ? 78 : HOME_FOV,
+  };
 }
 
 function prepTex(tex) {
@@ -106,7 +114,7 @@ function ensureSky(spec) {
   const tex = panoTex;
   if (!tex) return false;
   const res = narrow() ? 48 : 80;
-  const height = spec.pos[1];
+  const height = DRONE_H;
   if (!(height > 0)) return false;
   if (!ourSky || ourSky.material.map !== tex || ourSky.userData.height !== height) {
     if (ourSky) {
@@ -114,7 +122,7 @@ function ensureSky(spec) {
       ourSky.geometry.dispose();
       ourSky.material.dispose();
     }
-    ourSky = new GroundedSkybox(tex, height, 2200, res);
+    ourSky = new GroundedSkybox(tex, height, 3600, res);
     ourSky.material.fog = false;
     ourSky.material.toneMapped = false;
     ourSky.material.depthWrite = false;
@@ -124,7 +132,8 @@ function ensureSky(spec) {
     ourSky.userData.height = height;
     world.add(ourSky);
   }
-  ourSky.position.set(spec.pos[0], height, spec.pos[2]);
+  // The photo stays on the plot. The camera is the distant 3D home view.
+  ourSky.position.set(0, height, 0);
   ourSky.rotation.y = spec.yaw;
   ourSky.visible = true;
   return true;
@@ -134,12 +143,12 @@ function applyLimits(pose) {
   const { controls } = sceneApi;
   const offset = pose.pos.clone().sub(pose.target);
   const sph = new THREE.Spherical().setFromVector3(offset);
-  controls.minDistance = sph.radius * 0.94;
-  controls.maxDistance = sph.radius * 1.08;
-  controls.minPolarAngle = Math.max(0.2, sph.phi - 0.2);
-  controls.maxPolarAngle = Math.min(1.45, sph.phi + 0.16);
-  controls.minAzimuthAngle = sph.theta - 0.28;
-  controls.maxAzimuthAngle = sph.theta + 0.28;
+  controls.minDistance = sph.radius * 0.72;
+  controls.maxDistance = sph.radius * 1.35;
+  controls.minPolarAngle = Math.max(0.35, sph.phi - 0.18);
+  controls.maxPolarAngle = Math.min(1.25, sph.phi + 0.12);
+  controls.minAzimuthAngle = sph.theta - 0.45;
+  controls.maxAzimuthAngle = sph.theta + 0.45;
 }
 
 function grade(spec) {
@@ -183,10 +192,24 @@ function isInside(obj, root) {
   return false;
 }
 
+function ensureClip() {
+  if (groundClip || !world) return;
+  groundClip = new THREE.Mesh(
+    new THREE.PlaneGeometry(2400, 2400),
+    new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, side: THREE.DoubleSide }),
+  );
+  groundClip.rotation.x = -Math.PI / 2;
+  groundClip.position.y = 0.4;
+  groundClip.renderOrder = -0.5;
+  groundClip.frustumCulled = false;
+  groundClip.raycast = () => {};
+  world.add(groundClip);
+}
+
 function hideContext() {
   const project = projectRoot();
   world.traverse((obj) => {
-    if (obj === ourSky) return;
+    if (obj === ourSky || obj === groundClip) return;
     if (project && isInside(obj, project)) {
       const kind = obj.userData?.kind;
       if (kind === 'tower' || kind === 'apt' || kind === 'real-base' || kind === 'real-shadow') obj.visible = true;
@@ -233,7 +256,7 @@ function seatBases() {
     if (!prev || h > prev.h) chosen.set(group, { body, h, bb });
   }
   if (!chosen.size) return;
-  const mat = new THREE.MeshStandardMaterial({ color: 0xd5d0c2, roughness: 0.92, metalness: 0 });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xd5d0c2 });
   const map = shadowTexture();
   for (const [group, { body, bb }] of chosen) {
     const rx = Math.max(6, (bb.max.x - bb.min.x) / 2) * 1.04;
@@ -251,7 +274,7 @@ function seatBases() {
       new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, color: 0x000000, toneMapped: false }),
     );
     disc.rotation.x = -Math.PI / 2;
-    disc.position.y = 0.25;
+    disc.position.y = 0.55;
     disc.renderOrder = 2;
     disc.raycast = () => {};
     disc.userData = { kind: 'real-shadow' };
@@ -264,9 +287,10 @@ function seatBases() {
 function hold(spec) {
   if (!world) return;
   seatBases();
+  ensureClip();
   hideContext();
   const ready = ensureSky(spec);
-  const pose = poseOf(spec);
+  const pose = poseOf();
   const { camera, controls } = sceneApi;
   camera.fov = pose.fov;
   camera.position.copy(pose.pos);
@@ -289,18 +313,25 @@ function showView(n) {
   note.textContent = 'იტვირთება…';
   buttons.forEach((btn) => btn.setAttribute('aria-pressed', String(btn.dataset.view === id)));
   active = VIEWS[id];
+  layoutKey = layoutNow();
   forceUntil = performance.now() + 800;
   loadPano(id);
   hold(active);
 }
 
 buttons.forEach((btn) => btn.addEventListener('click', () => showView(btn.dataset.view)));
+let layoutKey = '';
+function layoutNow() {
+  return `${portrait() ? 'p' : 'w'}${narrow() ? 'n' : 'd'}`;
+}
 window.addEventListener('resize', () => {
-  if (active && sceneApi && performance.now() >= forceUntil) {
-    const { camera } = sceneApi;
-    camera.fov = narrow() ? active.fovPhone : active.fov;
-    camera.updateProjectionMatrix();
-  }
+  if (!active || !sceneApi) return;
+  const key = layoutNow();
+  if (key === layoutKey) return;
+  const texChanged = layoutKey && key.endsWith('n') !== layoutKey.endsWith('n');
+  layoutKey = key;
+  if (texChanged) loadPano(current);
+  hold(active);
 });
 
 async function boot() {
