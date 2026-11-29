@@ -176,23 +176,117 @@ export const STRINGS = {
     poiCat: { metro: 'Metro', school: 'School', bus: 'Bus stop', health: 'Clinic', bank: 'Bank', shop: 'Supermarket', pharmacy: 'Pharmacy', kinder: 'Kindergarten' },
   },
   ru: {
+    brandGroup: 'Биографи Ливинг',
+    eyebrow: 'пр. Царицы Кетеван, 69, Исани, Тбилиси',
+    title: 'Хисни',
+    titleSub: '15-минутный город',
+    introCopy: 'Многофункциональный жилой комплекс напротив метро «Исани».',
+    statTowers: 'башни', statFloors: 'этажей', statMall: 'кв.м торгового центра', statGreen: 'кв.м зоны отдыха',
+    explore: 'Выбрать квартиру', about: 'О проекте', aboutRenders: 'О проекте и рендеры', layers: 'Слои карты', lightTitle: 'Освещение',
+    tour: 'Вид 360°', tourView: 'Вид 360°', tourScene: 'Вид',
+    tourFail: 'Тур 360° не загрузился. Попробуйте ещё раз.', tourLoading: 'Загрузка…',
+    day: 'День', golden: 'Закат', night: 'Ночь',
+    lBuildings: 'Окружающие здания', lTrees: 'Деревья и озеленение', lLabels: 'Места',
+    neighborhood: 'Район', towers: 'Башни', block: 'Блок', blocks: 'Блоки', blockChosen: 'Блоки, выбран {id}', allBlocks: 'Все блоки', floor: 'Этаж', apartment: 'Квартира',
     navLabel: 'Навигация', backList: '← Список квартир', backListHref: 'https://biograpi.ge/ru/hi1/apartments?view=grid',
-    call: 'Позвонить', whatsapp: 'WhatsApp',
-    neighborhood: 'Район', towers: 'Башни', block: 'Блок', floor: 'Этаж', close: 'Закрыть',
+    chooseTower: 'Выберите башню', chooseTowerHint: 'Нажмите на башню или выберите из списка.',
+    chooseFloor: 'Выберите этаж', residentialFloors: 'Жилые этажи 6–36',
+    noData: 'Данные квартир этого блока ещё не загружены.',
+    noDataHint: 'Данные квартир блока IV ещё не загружены.',
+    updated: 'Обновлено',
+    priceUpdated: 'Цена и статус обновлены',
+    similarFree: 'Похожие свободные квартиры', similarShort: 'Похожие', notifyMe: 'Сообщите мне', notifyShort: 'Уведомить', showMore: 'Показать ещё',
+    soon: 'Скоро', labelKey: 'Зелёная метка — данные загружены. Тёмная — скоро.',
+    planError: 'План не загрузился. Попробуйте ещё раз или позвоните нам.',
+    copyLink: 'Скопировать ссылку', linkCopied: 'Ссылка скопирована',
+    freeApts: 'свободных квартир',
+    listPrice: 'Указаны каталожные цены.', listPriceShort: 'каталожная цена',
+    avail: 'Свободна', reserved: 'Забронирована', sold: 'Продана', nfs: 'Не продаётся', queue: 'Очередь',
+    soldPrice: 'Продана', reservedPrice: 'Забронирована',
+    availableShort: 'своб.', onFloor: 'На этом этаже', allApts: 'Все квартиры',
+    floorAll: 'Всего', floorNone: 'На этом этаже нет квартир с выбранным статусом.',
+    selectApt: 'Нажмите на квартиру на плане или выберите из списка.',
     selectAptList: 'Выберите из списка.',
+    area: 'Площадь', rooms: 'Тип', orientation: 'Сторона', status: 'Статус', price: 'Цена', floorL: 'Этаж', typeL: 'План',
+    studio: 'Студия', '1br': '1 спальня', '2br': '2 спальни',
+    sample: 'Пример', sampleNote: 'Статус и цена здесь примерные.',
+    schematicNote: 'Положение квартиры на этаже схематичное и будет уточнено.',
+    cta: 'Отправить заявку', ctaShort: 'Заявка', call: 'Позвонить', whatsapp: 'WhatsApp', plan2d: 'План 2D', plan3d: 'План 3D',
+    filters: 'Фильтр', quickFilter: 'Быстрый фильтр', placesCardsHide: 'Скрыть карточки', results: 'результат', reset: 'Сбросить', any: 'Все',
+    areaRange: 'Площадь, м²', floorRange: 'Этаж', priceRange: 'Цена, $', showList: 'Смотреть', apartments: 'квартир',
+    back: '← Назад', resetView: 'Общий вид', zoomIn: 'Приблизить', zoomOut: 'Отдалить', rotate: 'Автоповорот',
+    hint: 'Ведите пальцем, чтобы повернуть · двумя пальцами — масштаб · нажмите на башню',
+    hintMouse: 'Тяните, чтобы повернуть · колесо — масштаб · нажмите на башню',
+    hintOk: 'Понятно',
+    bgStandard: 'Стандарт', bgReal: 'Реальное окружение',
+    renderView: 'Рендер', view3d: '3D',
+    places: 'Места', placesAll: 'Все', placesList: 'Список', placesHide: 'Скрыть список',
+    docTitle: 'Хисни · Hisni by Biograpi — 3D',
+    docDesc: 'Хисни — многофункциональный жилой комплекс Biograpi Living в Исани, напротив метро «Исани». Четыре башни по 36 этажей.',
+    viewportAria: '3D-вид. Тяните, чтобы повернуть, двумя пальцами или колесом — масштаб.',
+    langToEn: 'Переключить на английский',
+    langToKa: 'Переключить на грузинский',
+    projectName: 'Хисни',
+    minShort: 'мин',
+    spinPrev: 'Предыдущий кадр', spinNext: 'Следующий кадр',
+    placeholderFrame: 'Заглушка',
+    spinHint: 'Тяните в сторону, чтобы повернуть вид',
+    loading: 'Открываем Исани…',
+    formTitle: 'Отправить заявку', formName: 'Имя', formPhone: 'Телефон', formApt: 'Квартира', formSubmit: 'Отправить',
     formSending: 'Отправляем заявку…',
     formSentToast: 'Заявка отправлена. Консультант скоро свяжется с вами.',
-    avail: 'Свободна', reserved: 'Забронирована', sold: 'Продана', nfs: 'Не продаётся', queue: 'Очередь',
-    onFloor: 'На этом этаже', apartments: 'квартир',
-    floorAll: 'Всего', floorNone: 'На этом этаже нет квартир с выбранным статусом.',
+    formThanks: 'Спасибо. Это демонстрация — ничего не отправлено.',
+    formSentTitle: 'Заявка принята',
+    formSent: 'Спасибо. Если мы не перезвоним, пожалуйста, позвоните нам.',
+    formPhoneInvalid: 'Введите номер телефона.',
+    close: 'Закрыть', walk: 'мин пешком', approx: 'примерно',
+    sheetCollapse: 'Свернуть панель', sheetExpand: 'Развернуть панель',
+    introCollapse: 'Свернуть', introExpand: 'Развернуть',
+    aboutTitle: 'О проекте',
+    aboutOffer: 'без первоначального взноса, от $465 в месяц',
+    aboutBody: [
+      'Хисни — многофункциональный жилой комплекс Biograpi Living по принципу 15-минутного города. Он стоит в Исани, на проспекте Царицы Кетеван, 69, напротив метро «Исани». Четыре башни по 36 этажей объединяют жильё, отдых и повседневные услуги.',
+      'В инфраструктуре — торговый центр 40 000 кв.м, 8 000 кв.м зоны отдыха, бассейн 25 м, фитнес, падел, баскетбольная и футбольная площадки, кафе и рестораны.',
+      'Фасад облицован терракотой и фиброцементом. Терракота устойчива к перепадам температуры и ультрафиолету, фиброцемент — экологичный и энергоэффективный материал.',
+      'Общие инвестиции 241 млн долларов, включая 100,5 млн финансирования Банка Грузии.',
+    ],
+    aboutSchedule: 'Башни I и II будут готовы в сентябре 2028 года, строит Element Construction.',
+    investSrc: 'Источник: biograpi.ge, 9 ноября 2025',
+    investSrcUrl: 'https://biograpi.ge/ka/news/Hisnientersactivephase',
+    gallery: 'Рендеры', method: 'Как читать эту карту',
+    methodBody: 'Окружающие улицы, здания и зелень взяты из OpenStreetMap. Если высота не указана, она оценена. Объём комплекса построен по генплану и типовому этажу и носит иллюстративный характер.',
+    address: 'пр. Царицы Кетеван, 69, Исани, Тбилиси',
+    centerCat: 'Проект', exploreTower: 'Смотреть квартиры', list: 'Список квартир', noResults: 'Нет подходящих квартир.',
+    attribution: 'Иллюстративный 3D-вид', lang: 'KA', webglOff: '3D недоступен на этом устройстве — используйте список и планы.',
+    siteData: 'данные biograpi.ge', siteSrc: 'Статус и цена: данные biograpi.ge', '3br': '3 спальни', penthouse: 'Пентхаус',
+    typeCode: 'Планировка', floorsN: 'этажей', min: 'мин.', max: 'макс.', statSrc: 'Источник: biograpi.ge, 3 ноября 2026', statSrcUrl: 'https://biograpi.ge/ka/news/hisni-presale-start',
+    dirs: { N: 'Север', NE: 'Северо-восток', E: 'Восток', SE: 'Юго-восток', S: 'Юг', SW: 'Юго-запад', W: 'Запад', NW: 'Северо-запад' },
+    poiCat: { metro: 'Метро', school: 'Школа', bus: 'Остановка', health: 'Клиника', bank: 'Банк', shop: 'Супермаркет', pharmacy: 'Аптека', kinder: 'Детский сад' },
   },
 };
-let lang = typeof window === 'undefined' ? 'ka' : (['en', 'ru'].includes(new URLSearchParams(location.search).get('lang') || localStorage.getItem('hisni-lang')) ? (new URLSearchParams(location.search).get('lang') || localStorage.getItem('hisni-lang')) : 'ka');
+const LANGS = ['ka', 'en', 'ru'];
+function storedLang() {
+  try { return localStorage.getItem('hisni-lang'); } catch { return null; }
+}
+function initialLang() {
+  if (typeof window === 'undefined') return 'ka';
+  const fromUrl = new URLSearchParams(location.search).get('lang');
+  const saved = storedLang();
+  if (saved && !LANGS.includes(saved)) { try { localStorage.removeItem('hisni-lang'); } catch { /* private mode */ } }
+  const pick = LANGS.includes(fromUrl) ? fromUrl : (LANGS.includes(saved) ? saved : 'ka');
+  return pick;
+}
+let lang = initialLang();
 export const getLang = () => lang;
-export const setLang = (l) => { lang = l; localStorage.setItem('hisni-lang', l); document.documentElement.lang = l; };
+export const setLang = (l) => {
+  lang = LANGS.includes(l) ? l : 'ka';
+  try { localStorage.setItem('hisni-lang', lang); } catch { /* private mode */ }
+  document.documentElement.lang = lang;
+};
 export const t = (k) => {
   const cur = STRINGS[lang]?.[k];
   if (cur != null) return cur;
+  if (lang === 'ru') return STRINGS.en[k] ?? STRINGS.ka[k] ?? k;
   if (lang === 'en') return STRINGS.en[k] ?? k;
   return STRINGS.ka[k] ?? k;
 };

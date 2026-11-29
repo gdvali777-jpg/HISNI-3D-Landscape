@@ -10,7 +10,7 @@ const BASE = import.meta.env.BASE_URL;
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const fmtNum = (n) => n.toLocaleString('en-US');
-const m2 = () => (getLang() === 'en' ? 'm²' : 'მ²');
+const m2 = () => (getLang() === 'en' ? 'm²' : getLang() === 'ru' ? 'м²' : 'მ²');
 const typeCode = (ty) => ty.code;
 const srcBadge = (a) => (a.sample ? `<span class="sample-badge">${t('sample')}</span>` : '');
 const snapDate = () => { const d = state.doc?.meta.site_snapshot?.date; return d ? d.split('-').reverse().join('.') : ''; };
@@ -30,14 +30,14 @@ const POI_ICON = {
   bank: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8A9B48"/><path fill="#fff" d="M14 7 7 11v1.4h14V11L14 7zm-5.2 4.2V18H11v-6.8H8.8zm4.1 0V18h2.2v-6.8h-2.2zm4.2 0V18H19v-6.8h-2zm-9 7.2h12.2V20H8.1v-1.6z"/></svg>',
 };
 const POIS = [
-  { id: 'metro', cat: 'metro', icon: 'M', x: 151, z: -82, ka: 'მეტროსადგური „ისანი“', en: 'Isani metro station', short: { ka: 'მეტრო ისანი', en: 'Isani metro' }, ska: 'მეტრო', sen: 'Metro', min: 2, src: 'client' },
-  { id: 'school', cat: 'school', icon: '87', x: -120, z: -140, ka: 'ვაჟა-ფშაველას სახ. №87 საჯარო სკოლა', en: 'Public School No. 87 (Vazha-Pshavela)', short: { ka: 'სკოლა №87', en: 'School No. 87' }, ska: 'სკოლა', sen: 'School', min: 2, src: 'client' },
-  { id: 'bus', cat: 'bus', icon: 'B', x: 154, z: -66, ka: 'ავტობუსის გაჩერება „მ/ს ისანი“', en: 'Bus stop “M/S Isani”', short: { ka: 'გაჩერება ისანი', en: 'Isani bus stop' }, ska: 'ავტობუსი', sen: 'Bus stop', m: 167 },
-  { id: 'evex', cat: 'health', icon: '+', x: -172, z: -13, ka: 'პოლიკლინიკა „ევექსი“', en: 'Evex Polyclinic', short: { ka: 'ევექსი', en: 'Evex' }, m: 173 },
-  { id: 'aversi', cat: 'health', icon: '+', x: 164, z: 134, ka: 'ავერსის კლინიკა', en: 'Aversi Clinic', short: { ka: 'ავერსი', en: 'Aversi' }, m: 212 },
-  { id: 'bog', cat: 'bank', icon: '₾', x: 245, z: -76, ka: 'საქართველოს ბანკი', en: 'Bank of Georgia', short: { ka: 'საქ. ბანკი', en: 'Bank of Georgia' }, m: 256 },
-  { id: 'carrefour', cat: 'shop', icon: 'S', x: 249, z: 330, ka: 'კარფური მარკეტი', en: 'Carrefour Market', short: { ka: 'კარფური', en: 'Carrefour' }, m: 413 },
-  { id: 'kinder', cat: 'kinder', icon: 'K', x: 323, z: 618, ka: 'ბაგა-ბაღი №30', en: 'Kindergarten No. 30', short: { ka: 'ბაღი №30', en: 'Kinder. No. 30' }, m: 698 },
+  { id: 'metro', cat: 'metro', icon: 'M', x: 151, z: -82, ka: 'მეტროსადგური „ისანი“', en: 'Isani metro station', ru: 'Станция метро «Исани»', short: { ka: 'მეტრო ისანი', en: 'Isani metro', ru: 'Метро Исани' }, ska: 'მეტრო', sen: 'Metro', min: 2, src: 'client' },
+  { id: 'school', cat: 'school', icon: '87', x: -120, z: -140, ka: 'ვაჟა-ფშაველას სახ. №87 საჯარო სკოლა', en: 'Public School No. 87 (Vazha-Pshavela)', ru: 'Публичная школа №87 им. Важи-Пшавелы', short: { ka: 'სკოლა №87', en: 'School No. 87', ru: 'Школа №87' }, ska: 'სკოლა', sen: 'School', min: 2, src: 'client' },
+  { id: 'bus', cat: 'bus', icon: 'B', x: 154, z: -66, ka: 'ავტობუსის გაჩერება „მ/ს ისანი“', en: 'Bus stop “M/S Isani”', ru: 'Остановка «м. Исани»', short: { ka: 'გაჩერება ისანი', en: 'Isani bus stop', ru: 'Остановка Исани' }, ska: 'ავტობუსი', sen: 'Bus stop', m: 167 },
+  { id: 'evex', cat: 'health', icon: '+', x: -172, z: -13, ka: 'პოლიკლინიკა „ევექსი“', en: 'Evex Polyclinic', ru: 'Поликлиника Evex', short: { ka: 'ევექსი', en: 'Evex', ru: 'Evex' }, m: 173 },
+  { id: 'aversi', cat: 'health', icon: '+', x: 164, z: 134, ka: 'ავერსის კლინიკა', en: 'Aversi Clinic', ru: 'Клиника Aversi', short: { ka: 'ავერსი', en: 'Aversi', ru: 'Aversi' }, m: 212 },
+  { id: 'bog', cat: 'bank', icon: '₾', x: 245, z: -76, ka: 'საქართველოს ბანკი', en: 'Bank of Georgia', ru: 'Банк Грузии', short: { ka: 'საქ. ბანკი', en: 'Bank of Georgia', ru: 'Банк Грузии' }, m: 256 },
+  { id: 'carrefour', cat: 'shop', icon: 'S', x: 249, z: 330, ka: 'კარფური მარკეტი', en: 'Carrefour Market', ru: 'Carrefour Market', short: { ka: 'კარფური', en: 'Carrefour', ru: 'Carrefour' }, m: 413 },
+  { id: 'kinder', cat: 'kinder', icon: 'K', x: 323, z: 618, ka: 'ბაგა-ბაღი №30', en: 'Kindergarten No. 30', ru: 'Детский сад №30', short: { ka: 'ბაღი №30', en: 'Kinder. No. 30', ru: 'Сад №30' }, m: 698 },
 ];
 POIS.forEach((p) => { if (p.min == null) p.min = Math.max(1, Math.round((p.m * 1.3) / 80)); });
 
@@ -1185,7 +1185,7 @@ function renderLabels() {
   const L = getLang();
   labelEls.forEach(({ el, poi, tower }) => {
     if (poi) {
-      const shown = poi.short?.[L] || poi[L];
+      const shown = poi.short?.[L] || poi[L] || poi.short?.en || poi.en || poi.ka || '';
       el.dataset.len = String(shown.length);
       el.querySelector('.poi-name').textContent = shown;
       el.querySelector('.poi-min').textContent = `${poi.min} ${t('walk')}`;
