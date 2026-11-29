@@ -1322,14 +1322,9 @@ function showHint() {
     state.scene?.request();
     document.removeEventListener('pointerdown', onDoc, true);
   };
-  // Swallow the whole gesture on the strip so it cannot fall through to a tower label.
-  ['pointerdown', 'pointerup', 'click', 'touchend'].forEach((type) => {
-    h.addEventListener(type, (e) => {
-      e.stopPropagation();
-      if (type !== 'pointerdown') requestAnimationFrame(done);
-    }, true);
-  });
-  const onDoc = (e) => { if (!h.contains(e.target)) done(); };
+  // Only the close button takes the tap. The rest of the hint lets the click through.
+  $('#hint-ok')?.addEventListener('click', (e) => { e.stopPropagation(); done(); });
+  const onDoc = (e) => { if (e.target.closest?.('#hint-ok')) return; done(); };
   document.addEventListener('pointerdown', onDoc, true);
 }
 
