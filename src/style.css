@@ -428,6 +428,8 @@ dialog::backdrop { background: rgba(28, 19, 34, .5); }
 #render-svg .block-hit { fill: rgba(138, 155, 72, 0.08); stroke: transparent; stroke-width: 3; cursor: pointer; }
 #render-svg .block-hit:hover, #render-svg .block-hit:focus-visible, #render-svg .block-hit.is-on { fill: rgba(138, 155, 72, 0.38); stroke: var(--secondary); outline: none; }
 #render-svg .floor-band, #render-svg .floor-paint { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; cursor: pointer; }
+#render-svg .tower-roof { fill: rgba(255, 255, 255, 0.42); stroke: rgba(255, 255, 255, 0.9); stroke-width: 2; cursor: pointer; }
+#render-svg .tower-roof:hover, #render-svg .tower-roof:focus-visible { fill: rgba(255, 255, 255, 0.62); outline: none; }
 #render-svg .floor-row .floor-band, #render-svg .floor-row .floor-band:hover { fill: transparent; stroke: none; filter: none; }
 #render-svg .floor-band:hover, #render-svg .floor-band:focus-visible,
 #render-svg .floor-row:hover .floor-paint, #render-svg .floor-paint:focus-visible { stroke: var(--secondary); stroke-width: 2; filter: brightness(1.15); outline: none; }

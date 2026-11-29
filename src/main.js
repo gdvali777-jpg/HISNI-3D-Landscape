@@ -41,7 +41,7 @@ const POIS = [
 ];
 POIS.forEach((p) => { if (p.min == null) p.min = Math.max(1, Math.round((p.m * 1.3) / 80)); });
 
-const state = { view: 'intro', tower: null, floor: null, apt: null, light: 'day', filters: null, scene: null, doc: null, planTab: '2d', place: null };
+const state = { view: 'intro', tower: null, floor: null, apt: null, roof: false, roofKind: null, light: 'day', filters: null, scene: null, doc: null, planTab: '2d', place: null };
 let renderMode = false;
 let renderApi = null;
 let renderLoader = null;
@@ -542,6 +542,8 @@ document.addEventListener('click', (e) => {
   openTour(b.dataset.tourView);
 });
 function setView(v, opts = {}) {
+  state.roof = false;
+  state.roofKind = null;
   const keepSheet = !!opts.keepSheet;
   const enteringFloor = v === 'floor' && state.view !== 'floor';
   const next = { ...opts };
@@ -667,6 +669,8 @@ function renderExplorer() {
     el.innerHTML = `<p class="eyebrow">${t('towers')}</p><h2>${t('chooseTower')}</h2><p>${t('chooseTowerHint')}</p>
       <div class="tower-list">${state.doc.blocks.map((b) => `<button data-tower="${b.id}" class="${b.has_data ? 'has-data' : 'is-soon'}"><strong>${b.id}</strong><small>${b.has_data ? `${freeCount(b.id)}<br>${t('avail')}` : t('soon')}</small></button>`).join('')}</div>
       <p class="note">${t('labelKey')}</p>`;
+  } else if (state.view === 'block' && state.roof) {
+    el.innerHTML = roofPanel();
   } else if (state.view === 'block') {
     const b = state.doc.blocks.find((x) => x.id === state.tower);
     if (!b.has_data) { el.innerHTML = `<p class="eyebrow">${towerName(b.id)}</p><h2>${towerName(b.id)} · ${b.floors} ${t('floorsN')}</h2><p>${t('noData')}</p><button class="primary small" data-tower="III">${towerName('III')} →</button>`; return; }
@@ -695,8 +699,53 @@ function renderExplorer() {
       <p class="note">${t('schematicNote')} ${sourceNote(state.tower)}</p>`;
   }
 }
+const ROOF_KINDS = ['studio', '1br', '2br', '3br', 'penthouse'];
+function roofApts(blockId, kind) {
+  return (state.doc?.apartments || []).filter((a) => a.block === blockId && (!kind || a.type?.kind === kind));
+}
+function roofPanel() {
+  const id = state.tower;
+  const all = roofApts(id);
+  if (!all.length) return `<p class="eyebrow">${esc(towerName(id))}</p><h2>${esc(t('roofTypes'))}</h2><p>${t('noData')}</p>`;
+  if (!state.roofKind) {
+    const present = ROOF_KINDS.filter((k) => all.some((a) => a.type?.kind === k));
+    const rows = present.map((k) => {
+      const free = all.filter((a) => a.type?.kind === k && a.status === 'available').length;
+      return `<li><button type="button" data-roof-kind="${k}"><span><b>${esc(kindLabel(k))}</b><br/><span class="meta">${free} ${esc(t('avail'))}</span></span></button></li>`;
+    }).join('');
+    return `<p class="eyebrow">${esc(towerName(id))}</p><h2>${esc(t('roofTypes'))}</h2><p>${esc(t('roofHint'))}</p><ul class="apt-list">${rows}</ul>`;
+  }
+  const kind = state.roofKind;
+  const listed = all.filter((a) => a.type?.kind === kind && a.status === 'available');
+  const list = listed.length
+    ? `<ul class="apt-list">${listed.map((a) => `<li><button data-apt="${a.id}"><i class="dot ${a.status}"></i><span><b>№ ${a.number}</b> · ${esc(t('floor'))} ${a.floor}<br/><span class="meta">${a.area} ${m2()} · ${statusLabel(a.status)}</span></span>${showsPrice(a) ? `<span class="pr">${priceOf(a)}</span>` : ''}</button></li>`).join('')}</ul>`
+    : `<p class="floor-empty">${esc(t('floorNone'))}</p>`;
+  return `<button type="button" class="back" data-roof-back>${esc(t('roofBack'))}</button><p class="eyebrow">${esc(towerName(id))}</p><h2>${esc(kindLabel(kind))}</h2><p>${esc(t('avail'))}: ${listed.length}</p>${list}`;
+}
+function openRoof(id) {
+  if (!id) return;
+  state.roof = true;
+  state.roofKind = null;
+  state.view = 'block';
+  state.tower = id;
+  state.floor = null;
+  state.apt = null;
+  state.filters.block = id;
+  state.filters.statuses = new Set(['available']);
+  state.filters.kinds = new Set();
+  document.documentElement.dataset.view = 'block';
+  showOnly('explorer');
+  renderCrumbs();
+  renderExplorer();
+  const body = $('#explorer-body'); if (body) body.scrollTop = 0;
+  syncHistory();
+  blockMenu?.refresh();
+}
 $('#explorer').addEventListener('click', (e) => {
   if (e.target.closest('#explorer-bar, #explorer-handle, #explorer-close')) return;
+  if (e.target.closest('[data-roof-back]')) { state.roofKind = null; renderExplorer(); return; }
+  const rk = e.target.closest('[data-roof-kind]');
+  if (rk) { state.roofKind = rk.dataset.roofKind; renderExplorer(); const body = $('#explorer-body'); if (body) body.scrollTop = 0; return; }
   const sb = e.target.closest('[data-status]'); if (sb) { toggleStatus(sb.dataset.status); return; }
   const tb = e.target.closest('[data-tower]'); if (tb) return setView('block', { tower: tb.dataset.tower });
   const fb = e.target.closest('[data-floor]'); if (fb) { setView('floor', { floor: +fb.dataset.floor }); announce(`${t('floor')} ${fb.dataset.floor}`); return; }
@@ -763,6 +812,7 @@ $('#explorer-close').addEventListener('click', (e) => { e.stopPropagation(); ste
 
 function selectApt(id, { fromList } = {}) {
   const a = aptById(id); if (!a) return;
+  if (state.roof) { state.apt = id; state.tower = a.block; renderCard(); syncHistory(); announce(`№ ${a.number}`); const card = $('#apt-card'); if (!card.hidden) { card.tabIndex = -1; card.focus(); } track('apartment_open', { apartment_id: id }); return; }
   if (state.view !== 'floor' || state.floor !== a.floor || state.tower !== a.block) { state.apt = null; state.tower = a.block; setView('floor', { floor: a.floor }); }
   state.apt = id; renderCard(); renderExplorer(); recolor(); syncHistory(); announce(`№ ${a.number}`);
   const card = $('#apt-card');
@@ -1556,6 +1606,7 @@ function renderHooks() {
     },
     resetFilters() { state.filters = defaultFilters(); renderExplorer(); recolor(); if (!$('#filters').hidden) renderFilters(); },
     onFloor(id, floor) { setView('floor', { tower: id, floor }); },
+    onRoof(id) { openRoof(id); },
     onSoon(id) { setView('block', { tower: id }); },
     onBlock(id) {
       rememberBlock(id);
