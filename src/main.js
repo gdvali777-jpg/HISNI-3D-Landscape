@@ -263,6 +263,14 @@ function showOnly(panel) {
   state.scene?.request();
 }
 let fromPop = false, seeded = false, pushed = 0, histDepth = 0, seedDepth = 0, histBlock = '';
+let lastViewKey = '';
+function viewKey() { return `${state.view}|${state.tower || ''}|${state.floor ?? ''}`; }
+function trackViewChange() {
+  const key = viewKey();
+  if (fromPop || key === lastViewKey) { lastViewKey = key; return; }
+  lastViewKey = key;
+  track('view_change', { view: state.view, tower: state.tower || '', floor: state.floor ?? '' });
+}
 let skipFiltersParam = false;
 let blockSwallow = false;
 let bootQuery = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
@@ -556,7 +564,7 @@ function setView(v, opts = {}) {
     syncHistory();
     blockMenu?.refresh();
     markTowerBadges();
-    track('view_change', { view: state.view, tower: state.tower || '', floor: state.floor ?? '' });
+    trackViewChange();
     return;
   }
   if (keepSheet && !$('#filters').hidden) {
@@ -569,7 +577,7 @@ function setView(v, opts = {}) {
     renderFilters();
     recolor();
     renderApi?.refresh();
-    track('view_change', { view: state.view, tower: state.tower || '', floor: state.floor ?? '' });
+    trackViewChange();
     return;
   }
   showOnly(v === 'intro' ? 'intro' : 'explorer');
@@ -580,7 +588,7 @@ function setView(v, opts = {}) {
   syncHistory();
   blockMenu?.refresh();
   markTowerBadges();
-  track('view_change', { view: state.view, tower: state.tower || '', floor: state.floor ?? '' });
+  trackViewChange();
 }
 const floorApts = () => apartmentsOnFloor(state.doc?.apartments || [], state.tower, state.floor);
 function recolor() {
@@ -1661,6 +1669,7 @@ async function boot() {
   }
   window.__hisni = window.__hisni || { state };
   track('page_view', { view: renderMode ? 'render' : state.view, lang: getLang() });
+  lastViewKey = viewKey();
   if (renderMode) { await openRender(); return; }
   const webgl = hasWebGL() && params.get('webgl') !== '0';
   if (!webgl) return startFallback();
