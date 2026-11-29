@@ -9,6 +9,20 @@ const CLAY = '#E78E75';
 
 function pts(poly) { return poly.map((p) => p.join(',')).join(' '); }
 
+function blockBadge(id, poly, fit, hasData) {
+  const xs = poly.map((p) => p[0]);
+  const ys = poly.map((p) => p[1]);
+  const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const y0 = Math.min(...ys);
+  const y1 = Math.max(...ys);
+  const cy = y0 + (y1 - y0) * 0.36;
+  const r = fit > 0 ? Math.min((y1 - y0) * 0.11, Math.max(16, 17 / fit)) : 22;
+  const fill = hasData ? '#8a9b48' : '#1c1322';
+  const color = hasData ? '#1c1322' : '#efebd4';
+  const sw = Math.max(1.2, r * 0.08);
+  return `<g class="block-num" pointer-events="none" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="rgba(255,255,255,.92)" stroke-width="${sw}"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="${(r * 0.92).toFixed(1)}" font-weight="700" font-family="PingL, Effra, system-ui, sans-serif">${id}</text></g>`;
+}
+
 function roofPoly(poly, fit) {
   const xs = poly.map((p) => p[0]);
   const ys = poly.map((p) => p[1]);
@@ -426,10 +440,14 @@ export async function createRenderView(opts) {
     const frame = frames[index];
     svg.setAttribute('viewBox', `0 0 ${frame.w} ${frame.h}`);
     const parts = [];
+    const badges = [];
     const order = Object.keys(frame.blocks || {});
+    const boxNow = root.getBoundingClientRect();
+    const fitNow = boxNow.width ? frameBase(frame, boxNow) * viewZoom * (zoom?.scale || 1) : 0;
     for (const id of order) {
       const poly = frame.blocks[id];
       if (!poly) continue;
+      badges.push(blockBadge(id, poly, fitNow, !!opts.block(id)?.has_data));
       const active = selected === id;
       if (active && opts.block(id)?.has_data) {
         const box = root.getBoundingClientRect();
@@ -452,7 +470,7 @@ export async function createRenderView(opts) {
         parts.push(`<polygon class="block-hit ${active ? 'is-on' : ''}" data-block="${id}" points="${pts(poly)}" tabindex="-1" role="button" aria-label="${chipText(id)}"/>`);
       }
     }
-    svg.innerHTML = parts.join('');
+    svg.innerHTML = parts.join('') + badges.join('');
     paintChrome();
     layout();
   }
