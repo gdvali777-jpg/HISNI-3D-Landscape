@@ -29,7 +29,7 @@ const attrib = document.querySelector('#attrib');
 const attribLogo = document.querySelector('#attrib-logo');
 const attribText = document.querySelector('#attrib-text');
 
-const stats = { rootRequests: 0, bytes: 0, errorStatus: 0, errorText: '', fps: 0, mode: 'osm' };
+const stats = { rootRequests: 0, bytes: 0, errorStatus: 0, errorText: '', fps: 0, mode: 'osm', settled: false, hits: 0, visible: 0 };
 let frames = 0;
 setInterval(() => { stats.fps = frames; frames = 0; }, 1000);
 window.__hisniGoogle3d = stats;
@@ -135,6 +135,7 @@ let world = null;
 let tiles = null;
 let started = false;
 let attribTimer = 0;
+let attribOn = false;
 let settled = false;
 const hidden = [];
 const raycaster = new THREE.Raycaster();
@@ -179,21 +180,26 @@ function maskSite() {
 function settle() {
   if (settled || !tiles) return;
   raycaster.near = 0;
-  raycaster.far = 5000;
+  raycaster.far = 8000;
   const samples = [];
-  for (let i = 0; i < 8; i += 1) {
-    const angle = (i / 8) * Math.PI * 2;
-    rayOrigin.set(Math.cos(angle) * 70, 3000, Math.sin(angle) * 70);
-    raycaster.set(rayOrigin, rayDown);
-    const hit = raycaster.intersectObject(tiles.group, true)[0];
-    if (hit) samples.push(hit.point.y);
+  for (const radius of [0, 30, 80, 150]) {
+    const steps = radius === 0 ? 1 : 8;
+    for (let i = 0; i < steps; i += 1) {
+      const angle = (i / steps) * Math.PI * 2;
+      rayOrigin.set(Math.cos(angle) * radius, 2500, Math.sin(angle) * radius);
+      raycaster.set(rayOrigin, rayDown);
+      const hit = raycaster.intersectObject(tiles.group, true)[0];
+      if (hit) samples.push(hit.point.y);
+    }
   }
-  if (samples.length < 3) return;
+  stats.hits = samples.length;
+  if (!samples.length) return;
   samples.sort((a, b) => a - b);
   const groundY = samples[Math.floor(samples.length / 2)];
   tiles.group.position.y -= groundY;
   tiles.group.updateWorldMatrix(true, true);
   settled = true;
+  stats.settled = true;
   hideOsm();
   maskSite();
 }
@@ -211,6 +217,7 @@ function googleMessage(event) {
 
 function fallback(message) {
   clearInterval(attribTimer);
+  attribOn = false;
   if (tiles) {
     world?.remove(tiles.group);
     tiles.dispose();
@@ -228,11 +235,8 @@ function paintAttributions() {
   const list = [];
   tiles.getAttributions(list);
   const text = list.filter((item) => item.type !== 'image').map((item) => item.value).filter(Boolean).join(' · ');
-  const showing = tiles.visibleTiles && tiles.visibleTiles.size > 0;
-  if (!showing && !text) {
-    attrib.hidden = true;
-    return;
-  }
+  if (text || (tiles.visibleTiles && tiles.visibleTiles.size > 0)) attribOn = true;
+  if (!attribOn) return;
   attribText.textContent = text || '© Google';
   attribLogo.src = LOGO;
   attribLogo.alt = 'Google';
@@ -283,6 +287,7 @@ async function boot() {
         tiles.setCamera(camera);
         tiles.setResolutionFromRenderer(camera, renderer);
         tiles.update();
+        stats.visible = tiles.visibleTiles ? tiles.visibleTiles.size : 0;
         if (!settled) settle();
       } catch (error) {
         fallback(redact(error?.message || 'Google tiles failed'));
@@ -342,8 +347,15 @@ async function startGoogle() {
   tiles.registerPlugin(new GLTFExtensionsPlugin({ dracoLoader: draco, ktxLoader: ktx2, meshoptDecoder: MeshoptDecoder }));
   // Our scene is +X east, +Z south. The plugin's default frame is +X west, +Z north.
   tiles.registerPlugin(new ReorientationPlugin({ lat, lon, height: 0, azimuth: Math.PI, recenter: true }));
-  tiles.errorTarget = 16;
+  sceneApi.camera.far = 8000;
+  sceneApi.camera.updateProjectionMatrix();
   world.add(tiles.group);
+  tiles.addEventListener('load-model', () => {
+    if (stats.mode !== 'google') return;
+    hideOsm();
+    settle();
+    maskSite();
+  });
   tiles.addEventListener('load-error', (event) => {
     const status = stats.errorStatus;
     const rootFailed = !event.tile;
