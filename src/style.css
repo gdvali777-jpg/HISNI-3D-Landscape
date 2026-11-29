@@ -602,6 +602,12 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
     bottom: 0;
     height: auto;
   }
+  /* The apartment card used to cover the crumb row, so the crumbs showed but did not receive taps. */
+  .sheet {
+    top: calc(var(--top-stage) + var(--control-h) + var(--space-2));
+    bottom: var(--bottom-stage);
+    max-height: none;
+  }
 }
 @media (max-width: 819px) and (min-height: 521px) and (max-width: 380px) {
   .header-right .chip:not(.lang):not(.icon-i) { padding: 0 10px; }
