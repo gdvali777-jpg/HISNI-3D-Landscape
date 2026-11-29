@@ -33,6 +33,11 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build Google 3D prototype
+        run: npm run build:google3d
+        env:
+          VITE_GOOGLE_MAPS_KEY: ${{ secrets.VITE_GOOGLE_MAPS_KEY }}
+
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
