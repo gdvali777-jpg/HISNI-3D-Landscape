@@ -547,7 +547,8 @@ export async function createRenderView(opts) {
     }
     const dx = e.clientX - dragX;
     const dy = e.clientY - dragY;
-    if (!dragged && Math.hypot(dx, dy) > 12) { dragged = true; try { stage.setPointerCapture?.(e.pointerId); } catch { /* pointer already gone */ } }
+    // A finger tap jitters. Only a clearer slide is a drag, so the click still opens the floor.
+    if (!dragged && Math.hypot(dx, dy) > 24) { dragged = true; try { stage.setPointerCapture?.(e.pointerId); } catch { /* pointer already gone */ } }
     if (!dragged) return;
     // A sideways drag on a phone moves the covered picture. A tap still reaches the tower polygons.
     // Vertical drag also scrolls a tower that is taller than the screen, even at the default zoom.
