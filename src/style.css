@@ -146,7 +146,7 @@ button { cursor: pointer; }
 .crumbs::-webkit-scrollbar { display: none; }
 .crumbs button { min-height: var(--control-h); flex: 0 0 auto; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--surface); padding: 0 14px; font-size: var(--font-sm); box-shadow: var(--elev-1); touch-action: manipulation; }
 .crumbs button[aria-current] { background: var(--navy); color: var(--cream); border-color: var(--navy); }
-#render-svg .floor-band:focus-visible, #render-svg .block-hit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+#render-svg .floor-band:focus-visible, #render-svg .floor-paint:focus-visible, #render-svg .block-hit:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 button:focus-visible, a:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }
 .crumbs .crumb-x { width: var(--control-h); padding: 0; font-size: 20px; }
 
@@ -428,8 +428,10 @@ dialog::backdrop { background: rgba(28, 19, 34, .5); }
 #render-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 #render-svg .block-hit { fill: rgba(138, 155, 72, 0.08); stroke: transparent; stroke-width: 3; cursor: pointer; }
 #render-svg .block-hit:hover, #render-svg .block-hit:focus-visible, #render-svg .block-hit.is-on { fill: rgba(138, 155, 72, 0.38); stroke: var(--secondary); outline: none; }
-#render-svg .floor-band { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; cursor: pointer; }
-#render-svg .floor-band:hover, #render-svg .floor-band:focus-visible { stroke: var(--secondary); stroke-width: 2; filter: brightness(1.15); outline: none; }
+#render-svg .floor-band, #render-svg .floor-paint { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; cursor: pointer; }
+#render-svg .floor-row .floor-band, #render-svg .floor-row .floor-band:hover { fill: transparent; stroke: none; filter: none; }
+#render-svg .floor-band:hover, #render-svg .floor-band:focus-visible,
+#render-svg .floor-row:hover .floor-paint, #render-svg .floor-paint:focus-visible { stroke: var(--secondary); stroke-width: 2; filter: brightness(1.15); outline: none; }
 .render-vignette { position: absolute; inset: 0; pointer-events: none; z-index: 2; background: linear-gradient(to top, rgba(28, 19, 34, .22), transparent 18%); }
 .render-ph { position: absolute; top: var(--top-stage); right: var(--space-4); z-index: 4; margin: 0; padding: 6px 10px; border-radius: var(--radius-pill); background: #fff6d6; color: #6b5310; font-size: var(--font-xs); }
 .render-tip { position: absolute; z-index: 5; pointer-events: none; background: var(--navy); color: var(--cream); padding: 6px 10px; border-radius: var(--radius-sm); font-size: var(--font-sm); }

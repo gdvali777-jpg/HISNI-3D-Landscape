@@ -9,6 +9,21 @@ const CLAY = '#E78E75';
 
 function pts(poly) { return poly.map((p) => p.join(',')).join(' '); }
 
+// A desktop band can be ~16px. Grow the hit shape to 24px around the same centre.
+// The painted slice stays put, so the facade still fits and the wheel stays locked.
+function expandBand(poly, fit) {
+  if (!(fit > 0)) return null;
+  const ys = poly.map((p) => p[1]);
+  const y0 = Math.min(...ys);
+  const y1 = Math.max(...ys);
+  const h = y1 - y0;
+  if (h <= 0 || h * fit >= 24) return null;
+  const mid = (y0 + y1) / 2;
+  const half = h / 2;
+  const want = 24 / fit / 2;
+  return poly.map(([x, y]) => [x, mid + ((y - mid) / half) * want]);
+}
+
 function clipHalf(poly, keep, cut) {
   if (!poly.length) return [];
   const out = [];
@@ -397,8 +412,18 @@ export async function createRenderView(opts) {
       if (!poly) continue;
       const active = selected === id;
       if (active && opts.block(id)?.has_data) {
+        const box = root.getBoundingClientRect();
+        const fit = box.width ? frameBase(frame, box) * viewZoom * (zoom?.scale || 1) : 0;
         for (const band of floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32)) {
-          parts.push(`<polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${bandFill(id, band.floor)}" tabindex="-1" role="button" aria-label="${opts.towerName(id)} ${opts.t('floor')} ${band.floor}"/>`);
+          const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}`;
+          const fill = bandFill(id, band.floor);
+          const grown = narrowScreen() ? null : expandBand(band.poly, fit);
+          if (!grown) {
+            parts.push(`<polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/>`);
+          } else {
+            // The painted slice stays the measured edge for pan. The clear shape on top is the 24px target.
+            parts.push(`<g class="floor-row"><polygon class="floor-paint" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/><polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(grown)}" fill="transparent" aria-hidden="true"/></g>`);
+          }
         }
       } else {
         parts.push(`<polygon class="block-hit ${active ? 'is-on' : ''}" data-block="${id}" points="${pts(poly)}" tabindex="-1" role="button" aria-label="${chipText(id)}"/>`);
@@ -486,7 +511,7 @@ export async function createRenderView(opts) {
   }
 
   svg.addEventListener('pointermove', (e) => {
-    const el = e.target.closest?.('[data-block]');
+    const el = floorAtPoint(e.clientX, e.clientY) || e.target.closest?.('[data-block]');
     hoverTip(el, e);
   });
   svg.addEventListener('pointerleave', () => { tip.hidden = true; });
@@ -506,7 +531,8 @@ export async function createRenderView(opts) {
   }
   svg.addEventListener('click', (e) => {
     if (performance.now() < suppressUntil) return;
-    const floor = e.target.closest?.('[data-floor]') || floorAtPoint(e.clientX, e.clientY);
+    // Overlapping 24px targets: the nearer band centre wins, including when a neighbour is painted on top.
+    const floor = floorAtPoint(e.clientX, e.clientY) || e.target.closest?.('[data-floor]');
     if (floor) { opts.onFloor(floor.dataset.block, +floor.dataset.floor); return; }
     const block = e.target.closest?.('[data-block]');
     if (block) selectBlock(block.dataset.block, { toggle: true, notify: true });
