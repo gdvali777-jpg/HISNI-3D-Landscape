@@ -242,7 +242,7 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 .floor-grid.count-mixed button small { color: var(--text); } .floor-grid.count-mixed button small::before { background: var(--text); }
 .call-pair { display: flex; gap: 8px; flex-wrap: wrap; width: 100%; }
 .call-pair .call-btn { flex: 1 1 140px; text-align: center; }
-.call-pair .wa { background: #1f8a4c; color: #fff; border-color: #1f8a4c; }
+.call-pair .wa { background: #0e6a38; color: #fff; border-color: #0e6a38; }
 .legend { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; font-size: var(--font-sm); margin: var(--space-2) 0 10px; color: var(--text-muted); }
 .legend-chip { min-height: var(--control-h); min-width: var(--control-h); flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 14px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: #fff; color: var(--text); font-size: var(--font-sm); line-height: 1.15; }
 .legend-chip .dot { margin: 0; flex: none; }
