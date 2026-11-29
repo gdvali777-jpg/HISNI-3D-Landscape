@@ -195,8 +195,19 @@ export async function createRenderView(opts) {
     else left = (box.width - w) / 2;
     if (h >= box.height) top = Math.min(0, Math.max(box.height - h, top));
     else top = (box.height - h) / 2;
-    // Store the clamped pan. A desktop wheel used to keep scrolling past this
-    // and the first scroll back did nothing.
+    const edges = towerEdges();
+    if (edges) {
+      // Stop at the tower, not the photograph. Floor 36 cannot rise into the
+      // header, and floor 6 cannot be pushed up under it either.
+      const limit = obstructionTop() + 8;
+      const restTop = box.height * anchorY - fy * h;
+      const floor36AtLimit = limit - edges.y36 * fit;
+      const floor6AtLimit = limit - edges.y6 * fit;
+      const maxTop = Math.max(restTop, floor36AtLimit);
+      const minTop = Math.min(maxTop, floor6AtLimit);
+      top = Math.min(maxTop, Math.max(minTop, top));
+    }
+    // Store the clamped pan so a reverse drag or wheel moves on the first pixel.
     panX = left - (box.width * 0.5 - fx * w);
     panY = top - (box.height * anchorY - fy * h);
     stage.classList.add('fitted');
@@ -204,28 +215,47 @@ export async function createRenderView(opts) {
     stage.style.height = `${h}px`;
     stage.style.transform = `translate(${left}px, ${top}px)`;
   }
-  function towerScreenHeight() {
-    if (!selected) return 0;
+  function towerEdges() {
+    if (!selected) return null;
     const frame = frames[index];
     const poly = frame?.blocks?.[selected];
-    if (!poly?.length) return 0;
+    if (!poly?.length) return null;
     const slices = floorEdges(poly, cfg.floorMin ?? 6, cfg.floorMax ?? 36, frame.floorK ?? 0.32);
-    if (!slices.length) return 0;
-    let y0 = Infinity;
-    let y1 = -Infinity;
-    for (const slice of slices) {
-      for (const p of slice.poly) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
-    }
-    const box = root.getBoundingClientRect();
-    if (!box.height) return 0;
-    const fit = frameBase(frame, box) * viewZoom * (zoom?.scale || 1);
-    return (y1 - y0) * fit;
+    const topSlice = slices.find((s) => s.floor === (cfg.floorMax ?? 36));
+    const botSlice = slices.find((s) => s.floor === (cfg.floorMin ?? 6));
+    if (!topSlice || !botSlice) return null;
+    return {
+      y36: Math.min(...topSlice.poly.map((p) => p[1])),
+      y6: Math.min(...botSlice.poly.map((p) => p[1])),
+    };
   }
-  // Vertical pan only when the tower itself is taller than the screen.
-  // On a desktop the facade fits, so the wheel must not move it.
-  function canPanY() {
+  function obstructionTop() {
     const box = root.getBoundingClientRect();
-    return towerScreenHeight() > box.height + 1;
+    let y = 0;
+    for (const el of [document.querySelector('.header'), document.querySelector('#crumbs')]) {
+      if (!el || el.hidden) continue;
+      const cs = getComputedStyle(el);
+      if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) continue;
+      if (r.right < box.left + 8 || r.left > box.right - 8) continue;
+      y = Math.max(y, r.bottom - box.top);
+    }
+    return Math.max(0, y);
+  }
+  // Vertical pan only when some of the tower is outside the clear area.
+  // On a desktop the whole facade fits, so the wheel must not move it.
+  function canPanY() {
+    if (!selected) return false;
+    const hi = root.querySelector('[data-floor="36"]');
+    const lo = root.querySelector('[data-floor="6"]');
+    if (!hi || !lo) return false;
+    const box = root.getBoundingClientRect();
+    const top = hi.getBoundingClientRect();
+    const bot = lo.getBoundingClientRect();
+    // A fitted desktop tower stays put. Pan when the lowest floor is below
+    // the screen, or the highest floor has left the top of the view.
+    return bot.bottom > box.bottom + 4 || top.bottom < box.top + 4;
   }
   function setZoom(next) {
     viewZoom = Math.min(3, Math.max(1, next));
