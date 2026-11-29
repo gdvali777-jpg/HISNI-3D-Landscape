@@ -20,9 +20,10 @@ export function floorIsGreen(apartments, blockId, floor) {
   return freeOnFloor(apartments, blockId, floor).length > 0;
 }
 
-// Readable, but the facade photo shows through. Reserved, queue, not-for-sale
-// and sold are not free, so a floor with only those statuses is red.
-export const FLOOR_BAND_GREEN = 'rgba(32, 168, 74, 0.58)';
+// Green is the header logo fill. public/brand/hisni-dark.png ("HISNI BY BIOGRAPI")
+// is #8B9B46 on 75,361 pixels. The same RGB stays at 0.58 so the facade shows through.
+// Red is unchanged. Reserved, queue, not-for-sale and sold are not free.
+export const FLOOR_BAND_GREEN = 'rgba(139, 155, 70, 0.58)';
 export const FLOOR_BAND_RED = 'rgba(210, 42, 36, 0.58)';
 
 export function floorBandFill(apartments, blockId, floor) {
