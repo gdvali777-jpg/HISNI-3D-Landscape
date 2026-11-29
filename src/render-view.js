@@ -9,6 +9,31 @@ const CLAY = '#E78E75';
 
 function pts(poly) { return poly.map((p) => p.join(',')).join(' '); }
 
+function roofPoly(poly, fit) {
+  const xs = poly.map((p) => p[0]);
+  const ys = poly.map((p) => p[1]);
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const y0 = Math.min(...ys);
+  const y1 = Math.max(...ys);
+  const span = y1 - y0;
+  if (!(span > 0)) return null;
+  const cap = span * 0.09;
+  const gap = fit > 0 ? 6 / fit : 3;
+  const bot = Math.max(y0 + span * 0.04, y0 + cap - gap);
+  return { poly: [[x0, y0], [x1, y0], [x1, bot], [x0, bot]], y0, y1, yCut: y0 + cap };
+}
+
+function belowRoof(bands, roof) {
+  const span = roof.y1 - roof.y0;
+  const dest = roof.y1 - roof.yCut;
+  if (!(span > 0) || !(dest > 0)) return bands;
+  return bands.map((band) => ({
+    ...band,
+    poly: band.poly.map(([x, y]) => [x, roof.yCut + ((y - roof.y0) / span) * dest]),
+  }));
+}
+
 // A band can be ~10px on a phone and ~16px on a desktop. Grow the hit shape to 24px
 // around the same centre. The painted slice stays put, so selecting a block does not
 // zoom and a tower that already fits does not start panning.
@@ -409,10 +434,12 @@ export async function createRenderView(opts) {
       if (active && opts.block(id)?.has_data) {
         const box = root.getBoundingClientRect();
         const fit = box.width ? frameBase(frame, box) * viewZoom * (zoom?.scale || 1) : 0;
-        for (const band of floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32)) {
+        const roof = roofPoly(poly, fit);
+        const slices = roof ? belowRoof(floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32), roof) : floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32);
+        for (const band of slices) {
           const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}`;
           const fill = bandFill(id, band.floor);
-          const grown = expandBand(band.poly, fit);
+          const grown = expandBand(band.poly, fit)?.map(([x, y]) => [x, Math.max(y, roof.yCut)]);
           if (!grown) {
             parts.push(`<polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/>`);
           } else {
@@ -420,6 +447,7 @@ export async function createRenderView(opts) {
             parts.push(`<g class="floor-row"><polygon class="floor-paint" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/><polygon class="floor-band" data-block="${id}" data-floor="${band.floor}" points="${pts(grown)}" fill="transparent" aria-hidden="true"/></g>`);
           }
         }
+        if (roof) parts.push(`<polygon class="tower-roof" data-block="${id}" data-roof="1" points="${pts(roof.poly)}" tabindex="-1" role="button" aria-label="${opts.t('roofTypes')}"/>`);
       } else {
         parts.push(`<polygon class="block-hit ${active ? 'is-on' : ''}" data-block="${id}" points="${pts(poly)}" tabindex="-1" role="button" aria-label="${chipText(id)}"/>`);
       }
@@ -467,7 +495,8 @@ export async function createRenderView(opts) {
     const id = el.dataset.block;
     const floor = el.dataset.floor;
     tip.hidden = false;
-    if (floor) {
+    if (el.dataset.roof) tip.textContent = opts.t('roofTypes');
+    else if (floor) {
       const n = opts.floorCount(id, +floor);
       tip.textContent = `${opts.t('floor')} ${floor} · ${opts.floorCountLabel(n)}`;
     } else tip.textContent = chipText(id);
@@ -479,14 +508,18 @@ export async function createRenderView(opts) {
   }
 
   svg.addEventListener('pointermove', (e) => {
-    const el = floorAtPoint(e.clientX, e.clientY) || e.target.closest?.('[data-block]');
+    const el = e.target.closest?.('.tower-roof') || floorAtPoint(e.clientX, e.clientY) || e.target.closest?.('[data-block]');
     hoverTip(el, e);
   });
   svg.addEventListener('pointerleave', () => { tip.hidden = true; });
   function floorAtPoint(x, y) {
-    // The painted stripe is the floor the user can see. It wins over a neighbour's taller hit shape.
-    const paint = document.elementsFromPoint(x, y).find((el) => el.classList?.contains('floor-paint'));
-    if (paint) return paint;
+    const stack = document.elementsFromPoint(x, y);
+    const paint = stack.find((el) => el.classList?.contains('floor-paint'));
+    if (paint) {
+      const r = paint.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return paint;
+    }
+    if (stack.some((el) => el.classList?.contains('tower-roof'))) return null;
     const bands = [...svg.querySelectorAll('.floor-band')];
     let best = null;
     let bestD = Infinity;
@@ -504,6 +537,8 @@ export async function createRenderView(opts) {
     // Overlapping 24px targets: the nearer band centre wins, including when a neighbour is painted on top.
     const floor = floorAtPoint(e.clientX, e.clientY) || e.target.closest?.('[data-floor]');
     if (floor) { opts.onFloor(floor.dataset.block, +floor.dataset.floor); return; }
+    const roof = e.target.closest?.('.tower-roof');
+    if (roof) { opts.onRoof?.(roof.dataset.block); return; }
     const block = e.target.closest?.('[data-block]');
     if (block) selectBlock(block.dataset.block, { toggle: true, notify: true });
   });
@@ -511,7 +546,8 @@ export async function createRenderView(opts) {
     const el = e.target.closest?.('[data-block]');
     if (!el || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
-    if (el.dataset.floor) opts.onFloor(el.dataset.block, +el.dataset.floor);
+    if (el.classList.contains('tower-roof')) opts.onRoof?.(el.dataset.block);
+    else if (el.dataset.floor) opts.onFloor(el.dataset.block, +el.dataset.floor);
     else selectBlock(el.dataset.block, { toggle: true, notify: true });
   });
 
