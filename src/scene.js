@@ -401,6 +401,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     towers.forEach((tw) => { tw.bodyMat.envMapIntensity = realOn ? 0.85 : 1; });
   }
   function setLight(m) {
+    if (!presets[m]) m = 'day';
     mode = m; const p = presets[m];
     if (!realOn) {
       scene.background = new THREE.Color(p.bg);

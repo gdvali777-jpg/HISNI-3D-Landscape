@@ -4,7 +4,7 @@ import { loadApartments, CONTACT } from './data/adapter.js';
 import { track } from './analytics.js';
 import { mountBlockMenu } from './block-menu.js';
 import { apartmentsOnFloor, freeOnFloor, listedOnFloor } from './floor-match.js';
-import { validAptId, validBlock, validFloor, validView } from './params.js';
+import { validAptId, validBlock, validFloor, validLight, validView } from './params.js';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (s, r = document) => r.querySelector(s);
@@ -281,7 +281,7 @@ function urlForState() {
   if (bootQuery.get('webgl') === '0') p.set('webgl', '0');
   if (bootQuery.get('bg') === 'real') p.set('bg', 'real');
   const quality = bootQuery.get('quality'); if (quality) p.set('quality', quality);
-  const light = bootQuery.get('light'); if (light) p.set('light', light);
+  const light = validLight(bootQuery.get('light')); if (light) p.set('light', light);
   if (!$('#filters').hidden && !skipFiltersParam) p.set('filters', '1');
   // A bare render landing needs no mode flag. Add it only when another param would open 3D on reload.
   const view = p.get('view');
@@ -1256,7 +1256,13 @@ document.querySelectorAll('[data-layer]').forEach((i) => i.addEventListener('cha
   } else state.scene?.setLayer(i.dataset.layer, i.checked);
 }));
 document.querySelectorAll('[data-light]').forEach((b) => b.addEventListener('click', () => setLight(b.dataset.light)));
-function setLight(m) { state.light = m; document.querySelectorAll('[data-light]').forEach((x) => { x.classList.toggle('active', x.dataset.light === m); x.setAttribute('aria-pressed', String(x.dataset.light === m)); }); app.classList.toggle('night', m === 'night'); state.scene?.setLight(m); }
+function setLight(m) {
+  const next = validLight(m) || 'day';
+  state.light = next;
+  document.querySelectorAll('[data-light]').forEach((x) => { x.classList.toggle('active', x.dataset.light === next); x.setAttribute('aria-pressed', String(x.dataset.light === next)); });
+  app.classList.toggle('night', next === 'night');
+  state.scene?.setLight(next);
+}
 function zoomIn() { if (renderMode) renderApi?.zoomBy(1.25); else state.scene?.zoom(0.8); }
 function zoomOut() { if (renderMode) renderApi?.zoomBy(0.8); else state.scene?.zoom(1.25); }
 $('#zoom-in').addEventListener('click', zoomIn);

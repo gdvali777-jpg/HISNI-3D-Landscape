@@ -14,6 +14,10 @@ export function validFloor(value) {
   return n >= 6 && n <= 36 ? n : null;
 }
 
+export function validLight(value) {
+  return value === 'day' || value === 'golden' || value === 'night' ? value : null;
+}
+
 export function validView(value) {
   return VIEWS.has(value) ? value : null;
 }
