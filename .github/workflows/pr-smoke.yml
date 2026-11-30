@@ -2,6 +2,9 @@ name: UI smoke
 
 on:
   pull_request:
+  # The inventory job starts this with the workflow token. That token cannot
+  # trigger pull_request, and workflow_dispatch is the event it is allowed to start.
+  workflow_dispatch:
 
 permissions:
   contents: read
