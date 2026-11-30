@@ -341,3 +341,33 @@ test('desktop: the call circle opens the same two links and leaves the overview'
   await expect(page.locator('#intro')).toBeVisible();
   await expect(page.locator('#lead')).toBeHidden();
 });
+
+test('the Hisni panel has no call button and the 360 button fills the row', async ({ page }, info) => {
+  const phoneView = info.project.name !== 'desktop';
+  await page.goto('/?view=3d');
+  if (phoneView) await page.locator('#hisni-panel').click();
+  await expect(page.locator('#intro-call')).toHaveCount(0);
+  await expect(page.locator('#intro-tour')).toBeVisible();
+  await expect(page.locator('#call-fab-btn')).toBeVisible();
+  const widths = await page.evaluate(() => {
+    const start = document.querySelector('#start').getBoundingClientRect().width;
+    const tour = document.querySelector('#intro-tour').getBoundingClientRect().width;
+    return { start, tour, text: document.querySelector('#intro').innerText };
+  });
+  expect(Math.abs(widths.start - widths.tour)).toBeLessThanOrEqual(1);
+  expect(widths.text).not.toMatch(/დარეკვა/);
+});
+
+test('english and russian Hisni panels have no call button', async ({ page }, info) => {
+  test.skip(info.project.name !== '390', 'one phone width');
+  await page.goto('/?lang=en&view=3d');
+  await page.locator('#hisni-panel').click();
+  await expect(page.locator('#intro-call')).toHaveCount(0);
+  await expect(page.locator('#intro-tour')).toHaveText('360° View');
+  await expect(page.locator('#intro')).not.toContainText('Call');
+  await page.goto('/?lang=ru&view=3d');
+  await page.locator('#hisni-panel').click();
+  await expect(page.locator('#intro-call')).toHaveCount(0);
+  await expect(page.locator('#intro-tour')).toHaveText('Вид 360°');
+  await expect(page.locator('#intro')).not.toContainText('Позвонить');
+});

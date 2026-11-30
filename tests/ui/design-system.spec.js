@@ -41,17 +41,12 @@ test.describe('intro hierarchy', () => {
       const st = (s) => { const el = document.querySelector(s); const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
         return { bg: cs.backgroundColor, border: cs.borderTopColor + ' ' + cs.borderTopWidth, h: Math.round(b.height), w: Math.round(b.width), top: Math.round(b.top) }; };
       const filled = [...document.querySelectorAll('#intro button, #intro a')].filter((el) => el.offsetParent && /^rgb\(28, 19, 34\)$/.test(getComputedStyle(el).backgroundColor)).map((el) => el.id);
-      return { start: st('#start'), tour: st('#intro-tour'), call: st('#intro-call'), filled };
+      return { start: st('#start'), tour: st('#intro-tour'), call: document.querySelector('#intro-call'), filled };
     });
     expect(r.filled).toEqual(['start']);
-    expect(r.tour.bg).toBe(r.call.bg);
-    expect(r.tour.border).toBe(r.call.border);
-    expect(r.tour.h).toBe(r.call.h);
-    // Secondary actions sit together on one row, below the primary.
-    expect(r.tour.top).toBe(r.call.top);
+    expect(r.call).toBeNull();
     expect(r.tour.top).toBeGreaterThan(r.start.top);
-    // The primary action spans the full card width.
-    expect(r.start.w).toBeGreaterThanOrEqual(r.tour.w + r.call.w);
+    expect(Math.abs(r.start.w - r.tour.w)).toBeLessThanOrEqual(1);
   });
 });
 
