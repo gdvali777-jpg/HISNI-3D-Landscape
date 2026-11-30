@@ -201,6 +201,29 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   });
 });
 
+test('apartment card shows every drone direction for that floor', async ({ page }) => {
+  await page.goto('/?apt=B1-16-171');
+  const view = page.locator('#apt-card .floor-view');
+  await expect(view).toBeVisible({ timeout: 50000 });
+  await expect(view).toContainText('ამ სართულის ყველა მხარე');
+  await expect(view).not.toContainText('უახლოესი კადრი');
+  const imgs = view.locator('img');
+  expect(await imgs.count()).toBeGreaterThanOrEqual(8);
+  await expect(imgs.first()).toHaveAttribute('loading', 'lazy');
+  const check = await page.evaluate(() => ({
+    near: window.__hisni.droneFor('I', 3),
+    exact: window.__hisni.droneFor('I', 16),
+    none: window.__hisni.droneFor('IV', 16),
+  }));
+  expect(check.near.nearest).toBe(true);
+  expect(check.near.floor).toBe(6);
+  expect(check.exact.nearest).toBe(false);
+  expect(check.exact.photos.length).toBeGreaterThanOrEqual(8);
+  expect(check.none).toBeNull();
+  await page.goto('/?apt=B1-36-511');
+  await expect(page.locator('#apt-card .floor-view')).toContainText('უახლოესი კადრი, სართული 31', { timeout: 50000 });
+});
+
 test('visible text and image alts do not say tower', async ({ page }) => {
   await page.goto('/?view=render');
   await page.locator('#render-img').waitFor();

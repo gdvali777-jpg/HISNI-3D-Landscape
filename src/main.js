@@ -4,6 +4,7 @@ import { loadApartments, CONTACT } from './data/adapter.js';
 import { track } from './analytics.js';
 import { mountBlockMenu } from './block-menu.js';
 import { apartmentsOnFloor, freeOnFloor, listedOnFloor } from './floor-match.js';
+import { photosFor } from './drone-views.js';
 import { validAptId, validBlock, validFloor, validLight, validQuality, validView } from './params.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -952,6 +953,21 @@ function aptActions(a) {
   if (a.status === 'reserved' || a.status === 'queue') return `<button class="btn-ghost" data-similar><span class="cta-full">${t('similarFree')}</span><span class="cta-short">${t('similarShort')}</span></button><button class="primary accent" data-notify><span class="cta-full">${t('notifyMe')}</span><span class="cta-short">${t('notifyShort')}</span></button>`;
   return `<button class="primary" data-similar>${t('similarFree')}</button>`;
 }
+let droneIndex = null;
+function floorViewHtml(a) {
+  if (!a || a.block === 'IV') return '';
+  const pack = photosFor(droneIndex, a.block, a.floor);
+  if (!pack?.photos.length) return '';
+  const nearest = pack.nearest ? `<p class="note">${esc(t('droneNearest').replace('{floor}', pack.floor))}</p>` : '';
+  const shots = pack.photos.map((p) => {
+    const side = p.side === 'L' ? ` · ${t('droneLeft')}` : p.side === 'R' ? ` · ${t('droneRight')}` : '';
+    const label = `${orientLabel(p.dir)}${side}`;
+    const src = BASE + p.file;
+    const alt = `${label}, ${t('floor')} ${pack.floor}`;
+    return `<button type="button" class="floor-shot" data-shot="${esc(src)}" data-shot-alt="${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}" width="1100" height="619" loading="lazy" decoding="async"><span>${esc(label)}</span></button>`;
+  }).join('');
+  return `<section class="floor-view" aria-label="${esc(t('droneTitle'))}"><h3>${esc(t('droneTitle'))}</h3><p class="note">${esc(t('droneAll'))}</p>${nearest}<div class="floor-view-row">${shots}</div></section>`;
+}
 function renderCard() {
   const el = $('#apt-card'); const a = state.apt && aptById(state.apt);
   if (!a) { if (!$('#apt-card').hidden) showOnly(basePanel()); return; }
@@ -962,6 +978,7 @@ function renderCard() {
     <div class="apt-body">
     <div class="tabs" role="group">${ty.plan_2d ? `<button data-tab="2d" aria-pressed="${tab === '2d'}">${t('plan2d')}</button>` : ''}${ty.plan_3d ? `<button data-tab="3d" aria-pressed="${tab === '3d'}">${t('plan3d')}</button>` : ''}<button type="button" data-tour-view="1">${t('tourView')}</button></div>
     <div class="plan"><img src="${src}" alt="${kindLabel(ty.kind)}, ${a.area} ${m2()}" loading="lazy" referrerpolicy="no-referrer" /></div>
+    ${floorViewHtml(a)}
     <div class="facts">
       <div><small>${t('area')}</small><b>${a.area} ${m2()}</b></div>
       <div><small>${t('rooms')}</small><b>${kindLabel(ty.kind)}</b></div>
@@ -1005,11 +1022,17 @@ $('#apt-card').addEventListener('click', (e) => {
   if (e.target.closest('[data-similar]')) { const a = aptById(state.apt); showSimilar(a); return; }
   if (e.target.closest('[data-notify]')) { openLead(state.apt, { notify: true }); return; }
   const tab = e.target.closest('[data-tab]'); if (tab) { state.planTab = tab.dataset.tab; renderCard(); return; }
+  const shot = e.target.closest('[data-shot]');
+  if (shot) {
+    const img = $('#apt-card .plan img');
+    if (img) { img.src = shot.dataset.shot; img.alt = shot.dataset.shotAlt || ''; }
+    return;
+  }
   if (e.target.closest('[data-lead]')) openLead(state.apt);
 });
 $('#apt-card').addEventListener('error', (e) => {
   const img = e.target;
-  if (img?.tagName !== 'IMG' || img.dataset.broken) return;
+  if (img?.tagName !== 'IMG' || img.dataset.broken || img.closest('.floor-view')) return;
   img.dataset.broken = '1';
   const box = document.createElement('div');
   box.className = 'plan-fallback';
@@ -1955,6 +1978,10 @@ async function boot() {
   applyI18n();
   ctxPromise = fetch(`${BASE}data/context.json`).then((r) => r.json());
   state.doc = await loadApartments(BASE);
+  try {
+    const droneRes = await fetch(`${BASE}data/drone-views.json`, { cache: 'no-cache' });
+    if (droneRes.ok) droneIndex = await droneRes.json();
+  } catch { /* the card still opens without the floor photos */ }
   blockMenu?.refresh();
   paintPlaces();
   syncPoi();
@@ -1969,6 +1996,7 @@ async function boot() {
     history.replaceState({ hisni: histDepth }, '', urlForState());
   }
   window.__hisni = window.__hisni || { state };
+  window.__hisni.droneFor = (block, floor) => photosFor(droneIndex, block, floor);
   track('page_view', { view: renderMode ? 'render' : state.view, lang: getLang() });
   lastViewKey = viewKey();
   if (renderMode) { await openRender(); return; }
@@ -2046,7 +2074,7 @@ async function start3D(params, ctxP) {
       else { tip.textContent = towerName(hit.id); if (state.view === 'towers' || state.view === 'intro') S.highlightTower(hit.id); }
     },
   });
-  state.scene = S; window.__hisni = { S, state };
+  state.scene = S; window.__hisni = { S, state, droneFor: (block, floor) => photosFor(droneIndex, block, floor) };
   paintIsoPois();
   makeLabels(S);
   const needle = $('#needle');
