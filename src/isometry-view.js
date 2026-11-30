@@ -1,5 +1,7 @@
-// The 3D view's picture is the Biograpi floor-picker isometry.
-// Floor shapes are the paths from that page. Green and red are ours.
+// The 3D view's picture is the white SharePoint facade isometry.
+// Floor shapes stay the paths from biograpi.ge /ka/block/hisni/hi1.
+// The SVG viewBox maps that page's coordinates onto the larger white file
+// (scale 16/9, origin shifted by +53.81, -110.333). Green and red are ours.
 
 import { floorIsGreen } from './floor-match.js';
 
@@ -13,6 +15,7 @@ export async function createIsometryView(opts) {
   const tip = document.querySelector('#iso-tip');
   if (!root || !svg) return null;
   const cfg = await (await fetch(`${BASE}data/isometry-floors.json`)).json();
+  if (cfg.viewBox) svg.setAttribute('viewBox', cfg.viewBox.join(' '));
 
   function draw() {
     const floors = cfg.floors.map((band) => {
