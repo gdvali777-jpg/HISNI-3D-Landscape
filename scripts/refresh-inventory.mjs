@@ -80,6 +80,7 @@ export function applyInventory(input, rows, { date, maxChange = 0.25 } = {}) {
   }
   if (changes.length) {
     const d = date || today();
+    doc.meta.updated = d;
     for (const b of doc.blocks) if (b.id in BLOCK_PREFIX) b.snapshot = d;
     if (doc.meta.site_snapshot) doc.meta.site_snapshot.date = d;
     if (doc.meta.bitrix_snapshot) doc.meta.bitrix_snapshot.date = d;
