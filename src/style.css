@@ -67,8 +67,9 @@ button { cursor: pointer; }
 #viewport { position: absolute; inset: 0; }
 #isometry-view { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; }
 .floor-range { position: absolute; z-index: 6; left: 50%; top: calc(var(--top-stage) + 6px); transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 50px; background: #1c1322; color: #f4efe4; font-size: 14px; font-weight: 700; line-height: 1.2; pointer-events: none; white-space: nowrap; }
+#scene-range { left: 8px; transform: none; top: calc(var(--top-stage) + 48px); z-index: 8; }
 #isometry-view[hidden] { display: none !important; }
-#app.is-render #isometry-view { display: none !important; }
+#app.is-render #isometry-view, #app.is-render #scene-legend { display: none !important; }
 .iso-stage { position: relative; height: 100%; max-width: 100%; aspect-ratio: 3623 / 2640; }
 .iso-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 #iso-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -380,6 +381,7 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 .label.tower.data button { background: var(--primary); color: var(--navy); }
 .label.project button { background: var(--secondary); color: var(--navy); font-weight: 700; padding: 0 var(--space-3); }
 .hide-labels .label:not(.tower):not(.tour-pin) { display: none; }
+#app:not(.is-render) .label.poi { display: none; }
 .label.tour-pin button { background: #fff; color: var(--text); font-weight: 650; width: 100%; box-sizing: border-box; overflow: hidden; }
 .label.tour-pin .tour-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--navy); flex: none; }
 .label.tour-pin[data-view="1"] .tour-dot { background: #b5524a; }
