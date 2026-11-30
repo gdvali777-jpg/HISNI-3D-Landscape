@@ -121,6 +121,19 @@ async function tapScene(page, point) {
     fire('pointerup');
   }, point);
 }
+async function tapFloor(page, block, floor) {
+  const point = await page.evaluate(({ block, floor }) => {
+    const hit = window.__hisni.S.floorScreenPoint(block, floor);
+    if (!hit) return null;
+    const canvas = document.querySelector('#viewport canvas');
+    const fire = (type) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: hit.x, clientY: hit.y, pointerId: 1, pointerType: 'mouse' }));
+    fire('pointerdown');
+    fire('pointerup');
+    return hit;
+  }, { block, floor });
+  expect(point, `${block} floor ${floor}`).toBeTruthy();
+  return point;
+}
 
 test('desktop 3d: the white elevation is gone and a floor tap opens that floor', async ({ page }, info) => {
   test.skip(phone(info), 'desktop only');
@@ -191,26 +204,17 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.waitForTimeout(1100);
-  let point = await stableScenePoint(page, 'II', 35);
+  const point = await stableScenePoint(page, 'II', 35);
   await assertOnCanvas(page, point);
-  await tapScene(page, point);
+  await tapFloor(page, 'II', 35);
   const label = page.locator('#scene-range');
-  try {
-    await expect(label).toBeVisible({ timeout: 2500 });
-  } catch {
-    point = await stableScenePoint(page, 'II', 35);
-    await assertOnCanvas(page, point);
-    await tapScene(page, point);
-  }
   await expect(label).toBeVisible();
   await expect(label).toHaveAttribute('data-lo', '27');
   await expect(label).toHaveAttribute('data-hi', '36');
   await expect(label).toContainText('სართულები 27–36');
   await expect(page.locator('#explorer')).toHaveClass(/is-collapsed/);
-  await page.waitForTimeout(800);
-  const again = await scenePoint(page, 'II', 35);
-  await assertOnCanvas(page, again);
-  await tapScene(page, again);
+  await stableScenePoint(page, 'II', 35);
+  await tapFloor(page, 'II', 35);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 35');
   await page.waitForFunction(() => {
     const s = window.__hisni.S.cutawayState();
