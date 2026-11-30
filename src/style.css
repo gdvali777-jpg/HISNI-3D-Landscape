@@ -245,6 +245,7 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 #loading.mini img { display: none; } #loading.mini p { font-size: var(--font-sm); min-height: 1.3em; margin: 0; }
 #loading.mini .bar i { animation: none; width: 5%; transition: width .3s; }
 #toast { position: absolute; left: 50%; bottom: var(--bottom-stage); transform: translateX(-50%); z-index: var(--z-overlay); max-width: min(280px, 86vw); background: var(--navy); color: var(--cream); padding: 10px var(--space-4); border-radius: var(--radius-pill); font-size: 14px; text-align: center; pointer-events: none; box-shadow: var(--elev-2); }
+#chunk-error { position: fixed; z-index: 80; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); margin: 0; box-sizing: border-box; max-width: calc(100vw - 16px); padding: 12px 14px; border-radius: 12px; background: var(--navy); color: var(--cream); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 #lead-toast { position: absolute; left: var(--edge); bottom: var(--bottom-safe); z-index: 40; max-width: min(320px, calc(100vw - 24px)); display: flex; align-items: flex-start; gap: var(--space-2); background: var(--navy); color: var(--cream); padding: var(--space-3) 10px var(--space-3) 14px; border-radius: var(--radius-md); box-shadow: var(--elev-2); }
 #lead-toast p { margin: 0; font-size: 14px; line-height: 1.35; }
 #lead-toast .x { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: inherit; font-size: 20px; }

@@ -21,6 +21,41 @@ const snapDate = () => { const d = state.doc?.meta.site_snapshot?.date; return d
 const orientLabel = (o) => (STRINGS[getLang()].dirs || {})[o] || o;
 const fmtUsd = (n) => (n == null ? '—' : '$' + fmtNum(n));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const CHUNK_KEY = 'hisni-chunk-reload';
+let chunkReloading = false;
+function isChunkError(reason) {
+  const text = `${reason?.name || ''} ${reason?.message || reason || ''}`;
+  return /Failed to fetch dynamically imported module|error loading dynamically imported module|Importing a module script failed|ChunkLoadError|Unable to preload CSS|dynamically imported module/i.test(text);
+}
+function showChunkError() {
+  let el = document.querySelector('#chunk-error');
+  if (!el) {
+    el = document.createElement('p');
+    el.id = 'chunk-error';
+    el.setAttribute('role', 'alert');
+    document.body.appendChild(el);
+  }
+  el.textContent = t('chunkError');
+  el.hidden = false;
+}
+function recoverChunk() {
+  if (chunkReloading) return;
+  let seen = false;
+  try { seen = sessionStorage.getItem(CHUNK_KEY) === '1'; } catch { seen = true; }
+  if (seen) { showChunkError(); return; }
+  chunkReloading = true;
+  try { sessionStorage.setItem(CHUNK_KEY, '1'); } catch { showChunkError(); return; }
+  location.reload();
+}
+function markChunksReady() {
+  try { sessionStorage.removeItem(CHUNK_KEY); } catch { /* private mode */ }
+}
+window.addEventListener('vite:preloadError', (event) => { event.preventDefault(); recoverChunk(); });
+window.addEventListener('unhandledrejection', (event) => {
+  if (!isChunkError(event.reason)) return;
+  event.preventDefault();
+  recoverChunk();
+});
 
 // Points of interest. Coordinates: local metres (x east, z south) from the OSM snapshot.
 // Walking times for metro/school are the client's figures; others = straight-line × 1.3 at 80 m/min (approx.).
@@ -2098,8 +2133,14 @@ async function boot() {
   window.__hisni.droneFor = (block, floor) => photosFor(droneIndex, block, floor);
   track('page_view', { view: renderMode ? 'render' : state.view, lang: getLang() });
   lastViewKey = viewKey();
-  if (renderMode) { await openRender(); return; }
-  try { await start3D(params, ctxPromise); } catch (e) { console.warn('[hisni] 3d unavailable', e); startFallback(); }
+  try {
+    if (renderMode) await openRender();
+    else await start3D(params, ctxPromise);
+    markChunksReady();
+  } catch (e) {
+    if (isChunkError(e)) { recoverChunk(); return; }
+    if (!renderMode) { console.warn('[hisni] 3d unavailable', e); startFallback(); }
+  }
 }
 async function startIsometry() {
   if (!isoApi) {
