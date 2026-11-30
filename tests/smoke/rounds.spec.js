@@ -96,6 +96,14 @@ async function scenePoint(page, block, floor) {
   await page.waitForFunction(() => window.__hisni?.S?.floorScreenPoint, null, { timeout: 50000 });
   return page.evaluate(({ block, floor }) => window.__hisni.S.floorScreenPoint(block, floor), { block, floor });
 }
+async function tapScene(page, point) {
+  await page.evaluate(({ x, y }) => {
+    const canvas = document.querySelector('#viewport canvas');
+    const fire = (type) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'mouse' }));
+    fire('pointerdown');
+    fire('pointerup');
+  }, point);
+}
 
 test('desktop 3d: the white elevation is gone and a floor tap opens that floor', async ({ page }, info) => {
   test.skip(phone(info), 'desktop only');
@@ -103,7 +111,7 @@ test('desktop 3d: the white elevation is gone and a floor tap opens that floor',
   await expect(page.locator('#isometry-view')).toBeHidden();
   await expect(page.locator('#viewport canvas')).toBeVisible();
   const point = await scenePoint(page, 'II', 20);
-  await page.mouse.click(point.x, point.y);
+  await tapScene(page, point);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 20');
   await expect(page.locator('#scene-range')).toBeHidden();
 });
@@ -157,7 +165,7 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await page.goto('/?view=3d');
   await page.locator('#intro-toggle').click();
   const point = await scenePoint(page, 'II', 35);
-  await page.mouse.click(point.x, point.y);
+  await tapScene(page, point);
   const label = page.locator('#scene-range');
   await expect(label).toBeVisible();
   await expect(label).toHaveAttribute('data-lo', '27');
@@ -165,7 +173,7 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await expect(label).toContainText('სართულები 27–36');
   await expect(page.locator('#explorer')).toBeHidden();
   const again = await scenePoint(page, 'II', 35);
-  await page.mouse.click(again.x, again.y);
+  await tapScene(page, again);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 35');
 });
 
