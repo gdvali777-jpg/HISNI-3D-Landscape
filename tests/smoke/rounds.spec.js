@@ -443,6 +443,38 @@ test('the Hisni panel has no call button and the 360 button fills the row', asyn
   expect(widths.text).not.toMatch(/დარეკვა/);
 });
 
+test('about dialog shows official block facts and leaves out block IV', async ({ page }) => {
+  await page.goto('/?view=3d');
+  await page.locator('#about-open').click();
+  const facts = page.locator('#about .block-facts');
+  await expect(facts).toBeVisible();
+  await expect(page.locator('#about .eyebrow')).toHaveText('ბიოგრაფი ლივინგ');
+  await expect(facts.locator('[data-facts="IV"]')).toHaveCount(0);
+  await expect(facts).toContainText('527');
+  await expect(facts).toContainText('18467');
+  await expect(facts).toContainText('2,95');
+  await expect(facts).toContainText('ბლოკი IV არ შედის');
+  await facts.locator('[data-facts="II"]').click();
+  await expect(facts).toContainText('122.5');
+  await expect(facts).toContainText('950.72');
+  await expect(facts).toContainText('1 - 1');
+  await expect(facts).not.toContainText('527');
+  await facts.locator('[data-facts="III"]').click();
+  await expect(facts).toContainText('589');
+  await expect(facts).toContainText('32.000');
+  await expect(facts).toContainText('9750');
+  await expect(facts).toContainText('2,93');
+  await expect(facts).not.toContainText('527');
+  await page.goto('/?lang=en&view=3d');
+  await page.locator('#about-open').click();
+  await expect(page.locator('#about .block-facts')).toContainText('Total apartments 527');
+  await expect(page.locator('#about .block-facts')).toContainText('Phase II');
+  await page.goto('/?lang=ru&view=3d');
+  await page.locator('#about-open').click();
+  await expect(page.locator('#about .block-facts')).toContainText('Всего квартир 527');
+  await expect(page.locator('#about .block-facts')).toContainText('II фаза');
+});
+
 test('english and russian Hisni panels have no call button', async ({ page }, info) => {
   test.skip(info.project.name !== '390', 'one phone width');
   await page.goto('/?lang=en&view=3d');
