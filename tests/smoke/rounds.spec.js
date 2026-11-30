@@ -443,6 +443,28 @@ test('the Hisni panel has no call button and the 360 button fills the row', asyn
   expect(widths.text).not.toMatch(/დარეკვა/);
 });
 
+test('about dialog shows the Block III lobby and hallway renders', async ({ page }) => {
+  await page.goto('/?view=3d');
+  await page.locator('#about-open').click();
+  const view = page.locator('#about .lobby-view');
+  await expect(view).toBeVisible();
+  await expect(view).toContainText('ბლოკი III');
+  await expect(view).toContainText('ლობი');
+  const imgs = view.locator('img');
+  await expect(imgs).toHaveCount(6);
+  await expect(imgs.first()).toHaveAttribute('loading', 'lazy');
+  await expect(imgs.first()).toHaveAttribute('src', /lobby\/01\.webp/);
+  await expect(view.locator('a').nth(4)).toHaveAttribute('href', /lobby\/hallway\.webp/);
+  await expect(view.locator('a').nth(5)).toHaveAttribute('href', /lobby\/lifts\.webp/);
+  await page.goto('/?lang=en&view=3d');
+  await page.locator('#about-open').click();
+  await expect(page.locator('#about .lobby-view')).toContainText('Lobby and hallway');
+  await expect(page.locator('#about .lobby-view')).toContainText('Block III');
+  await page.goto('/?lang=ru&view=3d');
+  await page.locator('#about-open').click();
+  await expect(page.locator('#about .lobby-view')).toContainText('Лобби и коридор');
+});
+
 test('about dialog shows official block facts and leaves out block IV', async ({ page }) => {
   await page.goto('/?view=3d');
   await page.locator('#about-open').click();

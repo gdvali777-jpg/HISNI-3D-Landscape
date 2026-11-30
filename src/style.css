@@ -315,13 +315,14 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 .apt-card h2 { margin: 0; font-size: var(--font-xl); }
 .apt-card .plan { background: #fff; border-radius: var(--radius-md); margin: 10px 0; aspect-ratio: 4/3; max-height: 32dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .apt-card .plan img { width: 100%; height: 100%; object-fit: contain; }
-.floor-view, .interior-view { margin: 4px 0 8px; }
-.floor-view h3, .interior-view h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
-.floor-view .note, .interior-view .note { margin-top: 0; }
+.floor-view, .interior-view, .lobby-view { margin: 4px 0 8px; }
+.floor-view h3, .interior-view h3, .lobby-view h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+.floor-view .note, .interior-view .note, .lobby-view .note { margin-top: 0; }
 .floor-view-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 6px; scroll-snap-type: x mandatory; }
 .plan-pdfs { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 .plan-pdf { flex: 1 1 140px; min-height: var(--control-h); display: inline-flex; align-items: center; justify-content: center; text-align: center; padding: 8px 12px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: #fff; color: var(--text); font-size: var(--font-sm); text-decoration: none; }
 .floor-shot { flex: 0 0 168px; scroll-snap-align: start; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; text-align: left; }
+a.floor-shot { display: block; color: inherit; text-decoration: none; }
 .floor-shot img { display: block; width: 168px; height: 112px; object-fit: cover; background: #efece4; }
 .floor-shot span { display: block; padding: 4px 8px 6px; font-size: 12px; line-height: 1.3; color: var(--text-muted); }
 .plan-fallback { min-height: 120px; display: flex; align-items: center; justify-content: center; text-align: center; padding: var(--space-4); color: var(--text); background: #fff; border-radius: var(--radius-md); font-size: 14px; }
