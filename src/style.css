@@ -197,6 +197,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--navy); outline-
 .panel-heading:hover, .panel-heading[aria-expanded="true"] { background: rgba(28, 19, 34, .07); }
 .layers-ico { width: 18px; height: 14px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; position: relative; display: inline-block; flex: none; }
 .layers-ico::after { content: ''; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid currentColor; }
+#hisni-panel { display: none; }
 #layer-options { position: absolute; left: 0; bottom: calc(100% + var(--space-2)); min-width: 240px; padding: var(--space-2) var(--space-3); display: grid; gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--elev-2); }
 #layer-options label { min-height: var(--control-h); display: flex; align-items: center; gap: var(--space-3); font-size: 14px; cursor: pointer; }
 #layer-options input { width: 18px; height: 18px; accent-color: var(--primary-d); }
@@ -608,7 +609,7 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .layers { left: var(--edge); right: var(--sheet-right); bottom: calc(var(--bottom-safe) + var(--foot-h) + var(--space-2)); height: var(--bar-h); }
   .layers .light { flex: 1 1 auto; }
   .layers .light button { flex: 1 1 auto; padding: 0 var(--space-2); min-width: var(--control-h); }
-  .panel-heading span[data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #layers-toggle span[data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .panel-heading { min-width: var(--control-h); justify-content: center; padding: 0; }
   footer { left: var(--edge); right: auto; bottom: var(--bottom-safe); height: var(--foot-h); max-width: calc(100vw - 2 * var(--edge) - var(--rail-w) - var(--space-2)); overflow: hidden; }
   footer span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -735,7 +736,7 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
 
   .layers { left: calc(var(--col-w) + var(--edge) * 2); right: auto; bottom: var(--bottom-safe); }
   .layers .light button { padding: 0 var(--space-2); }
-  .panel-heading span[data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  #layers-toggle span[data-i18n] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .panel-heading { min-width: var(--control-h); justify-content: center; padding: 0; }
   footer { left: var(--edge); right: auto; bottom: var(--bottom-safe); max-width: var(--col-w); overflow: hidden; }
   footer span { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -771,4 +772,9 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
 /* 8.4 Night lighting: chrome keeps its light surfaces; tower chips gain a halo. */
 .night .header-right .chip, .night .back-list, .night #block-btn, .night #places-btn { box-shadow: 0 0 0 1px rgba(239, 235, 212, .4), 0 4px 14px rgba(0, 0, 0, .4); }
 
+/* Phone only: the overview starts shut, and ჰისნი sits beside the burger. */
+@media (max-width: 768px) {
+  #hisni-panel { display: inline-flex; padding: 0 14px; font-weight: 700; }
+  html.overview-shut #intro { display: none; }
+}
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
