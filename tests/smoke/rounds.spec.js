@@ -219,3 +219,55 @@ test('english and russian range labels', async ({ page }, info) => {
   await clickFloor(page, '35');
   await expect(page.locator('#floor-range')).toHaveText('Этажи 27–36');
 });
+
+test('phone: Hisni sits beside the burger and the overview starts closed', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', '768 and below');
+  await page.goto('/?view=3d');
+  await page.locator('#viewport canvas').waitFor();
+  const btn = page.locator('#hisni-panel');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveText('ჰისნი');
+  await expect(btn).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.locator('#intro')).toBeHidden();
+  const place = await page.evaluate(() => {
+    const burger = document.querySelector('#layers-toggle').getBoundingClientRect();
+    const hisni = document.querySelector('#hisni-panel').getBoundingClientRect();
+    const canvas = document.querySelector('#viewport canvas').getBoundingClientRect();
+    const x = Math.round(canvas.left + canvas.width * 0.42);
+    const y = Math.round(canvas.bottom - 120);
+    const el = document.elementFromPoint(x, y);
+    return {
+      beside: hisni.left >= burger.right - 4 && Math.abs(hisni.top - burger.top) < 12,
+      covered: !!el?.closest?.('#intro'),
+    };
+  });
+  expect(place.beside).toBe(true);
+  expect(place.covered).toBe(false);
+  await btn.click();
+  await expect(page.locator('#intro')).toBeVisible();
+  await expect(page.locator('#intro h1')).toContainText('ჰისნი');
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+  await btn.click();
+  await expect(page.locator('#intro')).toBeHidden();
+  await page.locator('#layers-toggle').click();
+  await expect(page.locator('#layer-options')).toBeVisible();
+  await expect(page.locator('#intro')).toBeHidden();
+});
+
+test('phone: the Hisni button follows the language', async ({ page }, info) => {
+  test.skip(info.project.name !== '390', 'one phone width');
+  await page.goto('/?lang=en&view=3d');
+  await expect(page.locator('#hisni-panel')).toHaveText('Hisni');
+  await page.goto('/?lang=ru&view=3d');
+  await expect(page.locator('#hisni-panel')).toHaveText('Хисни');
+});
+
+test('desktop: the overview stays open and the bar has no Hisni button', async ({ page }, info) => {
+  test.skip(phone(info), 'desktop only');
+  await page.goto('/?view=3d');
+  await expect(page.locator('#hisni-panel')).toBeHidden();
+  await expect(page.locator('#intro')).toBeVisible();
+  await expect(page.locator('#intro h1')).toContainText('ჰისნი');
+  await page.locator('#layers-toggle').click();
+  await expect(page.locator('#layer-options')).toBeVisible();
+});

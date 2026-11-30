@@ -118,6 +118,7 @@ function applyI18n() {
   if (hintP) hintP.textContent = t(matchMedia('(hover: hover) and (pointer: fine)').matches ? 'hintMouse' : 'hint');
   document.querySelectorAll('[data-call]').forEach(wireCall);
   $('#layers-toggle')?.setAttribute('aria-label', t('layers'));
+  paintHisniButton();
   document.querySelector('.header-nav')?.setAttribute('aria-label', t('navLabel'));
   refreshIntroToggle();
   const srcLink = document.querySelector('#stat-src');
@@ -302,6 +303,19 @@ function showOnly(panel) {
   $('#place-card').hidden = panel !== 'place';
   if (panel !== 'explorer') $('#explorer').classList.remove('is-collapsed');
   app.classList.toggle('side-sheet', panel === 'apt' || panel === 'filters');
+  paintHisniButton();
+  state.scene?.request();
+}
+function paintHisniButton() {
+  const btn = $('#hisni-panel');
+  if (!btn) return;
+  const open = state.view === 'intro' && !$('#intro').hidden && !document.documentElement.classList.contains('overview-shut');
+  btn.setAttribute('aria-expanded', String(open));
+}
+function setOverviewOpen(open) {
+  document.documentElement.classList.toggle('overview-shut', !open);
+  try { sessionStorage.setItem('hisni-overview', open ? 'open' : 'shut'); } catch { /* private mode */ }
+  paintHisniButton();
   state.scene?.request();
 }
 let fromPop = false, seeded = false, pushed = 0, histDepth = 0, seedDepth = 0, histBlock = '';
@@ -1515,6 +1529,20 @@ function showPlace(p) {
 // ---------- controls ----------
 $('#start').addEventListener('click', () => setView('towers'));
 $('#layers-toggle').addEventListener('click', (e) => { const o = $('#layer-options'); o.hidden = !o.hidden; e.currentTarget.setAttribute('aria-expanded', String(!o.hidden)); });
+$('#hisni-panel')?.addEventListener('click', () => {
+  const open = state.view === 'intro' && !document.documentElement.classList.contains('overview-shut');
+  if (open) { setOverviewOpen(false); return; }
+  setOverviewOpen(true);
+  if (state.view !== 'intro') setView('intro', { tower: null, floor: null });
+});
+matchMedia('(max-width: 768px)').addEventListener('change', (e) => {
+  if (!e.matches) { paintHisniButton(); return; }
+  let saved = null;
+  try { saved = sessionStorage.getItem('hisni-overview'); } catch { /* private mode */ }
+  if (saved !== 'open') document.documentElement.classList.add('overview-shut');
+  paintHisniButton();
+  state.scene?.request();
+});
 document.querySelectorAll('[data-layer]').forEach((i) => i.addEventListener('change', () => {
   if (i.dataset.layer === 'labels') {
     app.classList.toggle('hide-labels', !i.checked);
