@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { freeOnFloor, floorIsGreen, floorBandFill, FLOOR_BAND_GREEN, FLOOR_BAND_RED, listedOnFloor } from '../../src/floor-match.js';
+import { freeOnFloor, floorIsGreen, floorBandState, floorBandFill, FLOOR_BAND_GREEN, FLOOR_BAND_RED, listedOnFloor } from '../../src/floor-match.js';
 
 const doc = JSON.parse(readFileSync(new URL('../../public/data/apartments.json', import.meta.url), 'utf8'));
 const FREE = new Set(['available']);
@@ -51,4 +51,9 @@ test('a floor with no free apartment is red, including a reserved-only floor', (
   assert.equal(floorBandFill(sold, 'II', 12), FLOOR_BAND_RED);
   const oneFree = [...reservedOnly, { block: 'I', floor: 9, status: 'available' }];
   assert.equal(floorBandFill(oneFree, 'I', 9), FLOOR_BAND_GREEN);
+  assert.equal(floorBandState([], 'IV', 20), 'nodata');
+  assert.equal(floorBandFill([], 'IV', 20), null);
+  assert.equal(floorIsGreen([], 'IV', 20), false);
+  assert.equal(floorBandState(doc.apartments, 'IV', 20), 'nodata');
+  assert.equal(floorBandFill(doc.apartments, 'IV', 20), null);
 });

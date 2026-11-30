@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GroundedSkybox } from 'three/examples/jsm/objects/GroundedSkybox.js';
-import { floorIsGreen } from './floor-match.js';
+import { floorBandState } from './floor-match.js';
 
 export const FLOOR_H = 3.45;
 export const FLOORS = 36;
@@ -285,12 +285,13 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const bodyMesh = new THREE.Mesh(stripGeo(body, PODIUM_H, TOP_Y, 1.9, FLOOR_H), bodyMat); bodyMesh.castShadow = !weak; bodyMesh.receiveShadow = true;
     bodyMesh.userData = { kind: 'tower', id: T.id }; g.add(bodyMesh);
     for (let floor = 6; floor <= FLOORS; floor++) {
-      const y0 = (floor - 1) * FLOOR_H;
-      const free = floorIsGreen(apartments, T.id, floor);
+      const state = floorBandState(apartments, T.id, floor);
+      const gap = 0.16;
+      const y0 = (floor - 1) * FLOOR_H + gap / 2;
       const mat = new THREE.MeshStandardMaterial({
-        color: free ? BAND_GREEN : BAND_RED,
+        color: state === 'free' ? BAND_GREEN : BAND_RED,
         transparent: true,
-        opacity: 0.58,
+        opacity: state === 'nodata' ? 0 : (floor % 2 === 0 ? 0.66 : 0.46),
         roughness: 0.9,
         metalness: 0,
         depthWrite: false,
@@ -299,8 +300,9 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
         polygonOffsetUnits: -2,
         clippingPlanes: [clip],
       });
-      const band = new THREE.Mesh(stripGeo(offsetPts(outline, 0.08), y0, y0 + FLOOR_H, 8, 8), mat);
+      const band = new THREE.Mesh(stripGeo(offsetPts(outline, 0.08), y0, y0 + FLOOR_H - gap, 8, 8), mat);
       band.castShadow = false;
+      band.visible = state !== 'nodata';
       band.userData = { kind: 'floor', id: T.id, floor };
       g.add(band);
       floorBands.push(band);
@@ -327,9 +329,10 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   }
   function paintFloorBands(apartments) {
     for (const band of floorBands) {
-      const free = floorIsGreen(apartments || [], band.userData.id, band.userData.floor);
-      band.material.color.setHex(free ? BAND_GREEN : BAND_RED);
-      band.material.opacity = 0.58;
+      const state = floorBandState(apartments || [], band.userData.id, band.userData.floor);
+      band.visible = state !== 'nodata';
+      band.material.color.setHex(state === 'free' ? BAND_GREEN : BAND_RED);
+      band.material.opacity = state === 'nodata' ? 0 : (band.userData.floor % 2 === 0 ? 0.66 : 0.46);
     }
     request();
   }
@@ -1434,38 +1437,96 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const dir = new THREE.Vector3(-0.55, 0, 1).normalize();
     flyTo(new THREE.Vector3(p.x + dir.x * 270, 175, p.z + dir.z * 270), new THREE.Vector3(p.x, 62, p.z));
   }
-  function focusFloorSpan(id, lo, hi) {
+  function clearBand() {
+    const canvas = renderer.domElement.getBoundingClientRect();
+    let top = 8;
+    const header = document.querySelector('.header');
+    if (header) top = Math.max(top, header.getBoundingClientRect().bottom - canvas.top + 8);
+    const crumbs = document.querySelector('#crumbs');
+    if (crumbs && !crumbs.hidden && crumbs.offsetParent) top = Math.max(top, crumbs.getBoundingClientRect().bottom - canvas.top + 8);
+    let bot = canvas.height - 8;
+    const explorer = document.querySelector('#explorer');
+    if (explorer && !explorer.hidden) {
+      const r = explorer.getBoundingClientRect();
+      if (r.height > 8 && r.top > canvas.top + 40 && r.top < canvas.bottom) bot = Math.min(bot, r.top - canvas.top - 8);
+    }
+    if (bot - top < 96) bot = Math.min(canvas.height - 8, top + 96);
+    return { top, bot, h: canvas.height, w: canvas.width };
+  }
+  function screenOf(eye, aim, point, height, aspect) {
+    const cam = camera.clone();
+    cam.position.copy(eye);
+    cam.up.set(0, 1, 0);
+    cam.lookAt(aim);
+    cam.aspect = aspect;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    const v = point.clone().project(cam);
+    return { x: (v.x * 0.5 + 0.5) * (height * aspect), y: (1 - v.y) * 0.5 * height };
+  }
+  function screenYOf(eye, aim, point, height, aspect) {
+    return screenOf(eye, aim, point, height, aspect).y;
+  }
+  function frameTowerSpan(id, yLow, yHigh) {
     const tw = towers.get(id); if (!tw) return;
     const p = tw.group.position;
-    const y0 = (lo - 1) * FLOOR_H;
-    const y1 = hi * FLOOR_H;
-    const mid = (y0 + y1) / 2;
-    const span = Math.max(FLOOR_H, y1 - y0);
-    const px = renderer.domElement.clientHeight || 800;
-    const want = Math.max(80, (hi - lo + 1) * 27);
+    const band = clearBand();
+    const aspect = band.w / Math.max(1, band.h);
+    const high = new THREE.Vector3(p.x, yHigh, p.z);
+    const low = new THREE.Vector3(p.x, yLow, p.z);
+    const dir = new THREE.Vector3(-0.42, 0.08, 1).normalize();
+    const span = Math.max(FLOOR_H, yHigh - yLow);
+    const avail = Math.max(48, band.bot - band.top);
     const fov = THREE.MathUtils.degToRad(camera.fov);
-    const dist = (span * px / want) / (2 * Math.tan(fov / 2));
-    const dir = new THREE.Vector3(-0.42, 0.12, 1).normalize();
-    const aim = new THREE.Vector3(p.x, mid, p.z);
+    let dist = (span * band.h / avail) / (2 * Math.tan(fov / 2));
+    let aimY = (yLow + yHigh) / 2;
+    for (let i = 0; i < 8; i++) {
+      const aim = new THREE.Vector3(p.x, aimY, p.z);
+      const eye = aim.clone().addScaledVector(dir, dist);
+      const yTop = screenYOf(eye, aim, high, band.h, aspect);
+      const yBot = screenYOf(eye, aim, low, band.h, aspect);
+      if (!Number.isFinite(yTop) || !Number.isFinite(yBot) || yBot <= yTop + 2) { dist *= 0.8; continue; }
+      const spanPx = yBot - yTop;
+      dist *= Math.min(1.4, Math.max(0.7, spanPx / avail));
+      const shift = ((yTop + yBot) / 2 - (band.top + band.bot) / 2) * (span / spanPx);
+      aimY -= Math.min(40, Math.max(-40, shift * 0.85));
+    }
+    dist = Math.max(40, Math.min(2400, dist));
+    const aim = new THREE.Vector3(p.x, aimY, p.z);
     flyTo(aim.clone().addScaledVector(dir, dist), aim, 0.55);
   }
+  function fitBlock(id) {
+    if (matchMedia('(min-width: 769px)').matches) return;
+    frameTowerSpan(id, 5 * FLOOR_H, TOP_Y + 3.2);
+  }
+  function focusFloorSpan(id, lo, hi) {
+    frameTowerSpan(id, (lo - 1) * FLOOR_H, hi * FLOOR_H);
+  }
   function floorScreenPoint(id, floor) {
-    const band = floorBands.find((b) => b.userData.id === id && b.userData.floor === floor);
+    const band = floorBands.find((b) => b.userData.id === id && b.userData.floor === floor && b.visible);
     if (!band) return null;
-    const box = new THREE.Box3().setFromObject(band);
-    const c = box.getCenter(new THREE.Vector3()).project(camera);
-    const r = renderer.domElement.getBoundingClientRect();
-    const x = (c.x * 0.5 + 0.5) * r.width + r.left;
-    const y = (-c.y * 0.5 + 0.5) * r.height + r.top;
-    for (let dy = 0; dy <= 48; dy += 2) {
-      for (const sign of [0, 1, -1]) {
-        if (dy === 0 && sign !== 0) continue;
-        const yy = y + sign * dy;
-        const hit = pick({ clientX: x, clientY: yy });
-        if (hit?.kind === 'floor' && hit.id === id && hit.floor === floor) return { x, y: yy };
-      }
+    band.updateWorldMatrix(true, false);
+    const pos = band.geometry.attributes.position;
+    const rect = renderer.domElement.getBoundingClientRect();
+    const v = new THREE.Vector3();
+    let best = null;
+    let bestD = Infinity;
+    const midX = rect.left + rect.width * 0.42;
+    for (let i = 0; i < pos.count; i += 2) {
+      v.fromBufferAttribute(pos, i);
+      band.localToWorld(v);
+      const p = v.clone().project(camera);
+      if (p.z < -1 || p.z > 1) continue;
+      const x = (p.x * 0.5 + 0.5) * rect.width + rect.left;
+      const y = (-p.y * 0.5 + 0.5) * rect.height + rect.top;
+      if (x < rect.left + 4 || x > rect.right - 4 || y < rect.top + 4 || y > rect.bottom - 4) continue;
+      if (document.elementFromPoint(x, y) !== renderer.domElement) continue;
+      const hit = pick({ clientX: x, clientY: y });
+      if (hit?.kind !== 'floor' || hit.id !== id || hit.floor !== floor) continue;
+      const d = Math.abs(x - midX);
+      if (d < bestD) { bestD = d; best = { x, y }; }
     }
-    return { x, y };
+    return best;
   }
   function focusFloor(id, floor) {
     const tw = towers.get(id); const p = tw.group.position; const y = (floor - 1) * FLOOR_H;
@@ -1605,7 +1666,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     scene.environment = null;
   }
   return {
-    renderer, camera, controls, setLight, views, focusTower, focusFloor, focusFloorSpan, floorScreenPoint, setRangeSwipe, paintFloorBands, highlightTower, buildFloor, clearFloor, recolorApts, addLabel, request,
+    renderer, camera, controls, setLight, views, focusTower, focusFloor, focusFloorSpan, fitBlock, floorScreenPoint, setRangeSwipe, paintFloorBands, highlightTower, buildFloor, clearFloor, recolorApts, addLabel, request,
     tourAnchors: [1, 2, 3].map((id) => ({ id, x: REAL_VIEWS[id].pos[0], y: REAL_VIEWS[id].pos[1], z: REAL_VIEWS[id].pos[2] })),
     focusPoint(x, z) { flyTo(new THREE.Vector3(x - 70, 60, z + 110), new THREE.Vector3(x, 8, z), 0.85); },
     setLayer(name, on) { if (name === 'labels') return; layerWant[name] = on; applyLayerVis(); shadowsDirty(); request(); },
