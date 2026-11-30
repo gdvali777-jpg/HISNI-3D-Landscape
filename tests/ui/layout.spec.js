@@ -39,11 +39,25 @@ test('blocks and places live in the app bar row on wide screens', async ({ page 
   expect(Math.abs(tops['#back-list'] - tops['#filter-open'])).toBeLessThanOrEqual(2);
 });
 
-test('phones: second header row holds back-link, blocks and places on one line', async ({ page }, info) => {
+test('phones: the places name is fully visible', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone only');
   await open3d(page);
-  const tops = await page.evaluate(() => ['#back-list', '#block-btn', '#places-btn'].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
-  expect(new Set(tops).size).toBe(1);
+  const fit = await page.evaluate(() => {
+    const back = document.querySelector('#back-list').getBoundingClientRect();
+    const block = document.querySelector('#block-btn').getBoundingClientRect();
+    const places = document.querySelector('#places-btn');
+    const r = places.getBoundingClientRect();
+    return {
+      sameRow: Math.round(back.top) === Math.round(block.top),
+      text: places.textContent,
+      full: places.scrollWidth <= places.clientWidth + 1,
+      inside: r.left >= 0 && r.right <= innerWidth + 0.5,
+    };
+  });
+  expect(fit.sameRow).toBe(true);
+  expect(fit.text).toBe('სოციალური ინფრასტრუქტურა');
+  expect(fit.full).toBe(true);
+  expect(fit.inside).toBe(true);
 });
 
 test('map layers sit behind a toggle; sunset and night are not offered', async ({ page }) => {
