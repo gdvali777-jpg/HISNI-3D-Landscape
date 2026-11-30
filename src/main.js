@@ -6,6 +6,7 @@ import { mountBlockMenu } from './block-menu.js';
 import { apartmentsOnFloor, freeOnFloor, listedOnFloor } from './floor-match.js';
 import { photosFor } from './drone-views.js';
 import { planFiles } from './plan-pdfs.js';
+import { BLOCK_FACT_IDS, BLOCK_FACTS, factLine } from './block-facts.js';
 import { validAptId, validBlock, validFloor, validLight, validQuality, validView } from './params.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -1404,10 +1405,29 @@ document.addEventListener('click', (e) => {
 function tourCards() {
   return `<h3>${t('tour')}</h3><div class="tour-cards">${[1, 2, 3].map((n) => `<button type="button" class="tour-card" data-tour-view="${n}"><img src="${BASE}tour/thumbs/v${n}.webp" alt="" /><span class="tour-badge">360°</span><span class="tour-card-name">${t('tourScene')} ${n}</span></button>`).join('')}</div>`;
 }
+let factsBlock = 'I';
+function factsHtml() {
+  const lang = getLang();
+  const text = (line) => esc(factLine(line, lang));
+  const tabs = BLOCK_FACT_IDS.map((id) => `<button type="button" data-facts="${id}" aria-pressed="${id === factsBlock}">${esc(t('block'))} ${id}</button>`).join('');
+  const body = (BLOCK_FACTS[factsBlock] || []).map((section) => `<h4>${text(section.title)}</h4><dl>${section.rows.map((item) => `<div><dt>${text(item.label)}</dt><dd>${item.lines.map((line) => (line.href ? `<a href="${esc(line.href)}" target="_blank" rel="noopener">${text(line)}</a>` : text(line))).join('<br>')}</dd></div>`).join('')}</dl>`).join('');
+  return `<section class="block-facts" id="block-facts"><h3>${esc(t('factsTitle'))}</h3><div class="fact-switch" role="group" aria-label="${esc(t('factsTitle'))}">${tabs}</div>${body}<p class="note">${esc(t('factsSource'))}</p></section>`;
+}
+function bindFacts(root) {
+  root.querySelector('.fact-switch').onclick = (e) => {
+    const btn = e.target.closest('[data-facts]');
+    if (!btn || !BLOCK_FACTS[btn.dataset.facts]) return;
+    factsBlock = btn.dataset.facts;
+    const host = root.querySelector('#block-facts');
+    host.outerHTML = factsHtml();
+    bindFacts(root);
+  };
+}
 function openAbout() {
   const d = $('#about'); const L = STRINGS[getLang()];
   const renders = ['aerial-day', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
   d.innerHTML = `<div class="dlg"><div class="dlg-head"><div><p class="eyebrow">${t('brandGroup')}</p><h2>${t('aboutTitle')}</h2></div><button class="x" data-close aria-label="${t('close')}">×</button></div>
+    ${factsHtml()}
     ${tourCards()}
     ${L.aboutBody.slice(0, 3).map((p) => `<p>${esc(p)}</p>`).join('')}
     <p>${esc(L.aboutOffer)}</p>
@@ -1419,6 +1439,7 @@ function openAbout() {
     <h3>${t('method')}</h3><p style="font-size:13px;color:var(--muted)">${t('methodBody')}</p>
     <p style="font-size:13px;color:var(--muted)">${t('address')}</p></div>`;
   d.showModal(); d.querySelector('[data-close]').onclick = () => d.close();
+  bindFacts(d);
 }
 $('#about-open').addEventListener('click', openAbout);
 $('#intro-about')?.addEventListener('click', openAbout);
