@@ -23,6 +23,22 @@ export function planSlot(block, floor, number) {
   return { typ: range.typ, index };
 }
 
+// Official Block I combination sheets. The index is the typical-floor slot, not a calculated area.
+const COMBINED = {
+  I: {
+    4: 'plans/combined/I/vejini-sveri.pdf',
+    5: 'plans/combined/I/vejini-sveri.pdf',
+    12: 'plans/combined/I/rukhi-skuri.pdf',
+    13: 'plans/combined/I/rukhi-skuri.pdf',
+  },
+};
+
+export function combinedFile(apt) {
+  if (!apt || apt.block !== 'I') return null;
+  const slot = planSlot('I', Number(apt.floor), Number(apt.number));
+  return slot ? COMBINED.I[slot.index] || null : null;
+}
+
 export function planFiles(catalog, apt) {
   if (!catalog || !apt || apt.block === 'IV') return null;
   const block = catalog[apt.block];

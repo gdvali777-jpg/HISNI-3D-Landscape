@@ -5,7 +5,7 @@ import { track } from './analytics.js';
 import { mountBlockMenu } from './block-menu.js';
 import { apartmentsOnFloor, freeOnFloor, listedOnFloor } from './floor-match.js';
 import { photosFor } from './drone-views.js';
-import { planFiles } from './plan-pdfs.js';
+import { planFiles, combinedFile } from './plan-pdfs.js';
 import { BLOCK_FACT_IDS, BLOCK_FACTS, factLine } from './block-facts.js';
 import { LOBBY_SHOTS } from './lobby.js';
 import { validAptId, validBlock, validFloor, validLight, validQuality, validView } from './params.js';
@@ -986,10 +986,10 @@ function interiorHtml(a) {
 }
 let planPdfIndex = null;
 function planPdfHtml(a) {
-  const files = planFiles(planPdfIndex, a);
-  if (!files || (!files.floor && !files.unit)) return '';
+  const files = planFiles(planPdfIndex, a) || {};
   const link = (file, kind, label) => (file ? `<a class="plan-pdf" data-kind="${kind}" href="${esc(BASE + file)}" download>${esc(label)}</a>` : '');
-  return `<div class="plan-pdfs">${link(files.floor, 'floor', t('pdfFloor'))}${link(files.unit, 'unit', t('pdfUnit'))}</div>`;
+  const html = `${link(files.floor, 'floor', t('pdfFloor'))}${link(files.unit, 'unit', t('pdfUnit'))}${link(combinedFile(a), 'combined', t('pdfCombined'))}`;
+  return html ? `<div class="plan-pdfs">${html}</div>` : '';
 }
 function renderCard() {
   const el = $('#apt-card'); const a = state.apt && aptById(state.apt);
