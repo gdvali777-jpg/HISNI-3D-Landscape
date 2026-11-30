@@ -65,7 +65,8 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 #app { position: fixed; inset: 0; height: 100%; height: 100dvh; }
 #viewport { position: absolute; inset: 0; }
-#isometry-view { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #fff; }
+#isometry-view { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; }
+.floor-range { position: absolute; z-index: 6; left: 50%; top: calc(var(--top-stage) + 6px); transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 50px; background: #1c1322; color: #f4efe4; font-size: 14px; font-weight: 700; line-height: 1.2; pointer-events: none; white-space: nowrap; }
 #isometry-view[hidden] { display: none !important; }
 #app.is-render #isometry-view { display: none !important; }
 .iso-stage { position: relative; height: 100%; max-width: 100%; aspect-ratio: 3623 / 2640; }

@@ -160,6 +160,8 @@ export async function createRenderView(opts) {
   let viewZoom = 1;
   let panX = 0;
   let panY = 0;
+  // Mobile only. A first tap stores a 10-floor window; a second tap opens that floor.
+  let range = null;
   let animLayout = false;
   let readySrc = '';
   const cache = new Map();
@@ -245,6 +247,13 @@ export async function createRenderView(opts) {
     let top = box.height * anchorY - fy * h + panY;
     if (w >= box.width) left = Math.min(0, Math.max(box.width - w, left));
     else left = (box.width - w) / 2;
+    // A phone range zoom has to bring the chosen block back into the frame.
+    // The overview clamp keeps the picture's left edge on screen, which hides blocks II and III.
+    if (range && frame.blocks?.[selected]) {
+      const xs = frame.blocks[selected].map((p) => p[0]);
+      const mid = (Math.min(...xs) + Math.max(...xs)) / 2;
+      left = box.width / 2 - mid * fit;
+    }
     if (h >= box.height) top = Math.min(0, Math.max(box.height - h, top));
     else top = (box.height - h) / 2;
     const edges = towerEdges();
@@ -345,6 +354,95 @@ export async function createRenderView(opts) {
     viewZoom = Math.min(3, Math.max(1, next));
     if (viewZoom <= 1.001) { viewZoom = 1; panX = 0; panY = 0; }
     layout();
+  }
+
+  // GD approved this for widths up to 768 only. It replaces the earlier rule that
+  // the first floor tap opens the apartment list. Desktop still opens immediately.
+  function phoneBands() {
+    return matchMedia('(max-width: 768px)').matches;
+  }
+  function windowFor(floor) {
+    const min = cfg.floorMin ?? 6;
+    const max = cfg.floorMax ?? 36;
+    const span = 10;
+    let hi = Math.min(max, Math.max(floor + 4, min + span - 1));
+    let lo = hi - span + 1;
+    if (lo < min) { lo = min; hi = Math.min(max, lo + span - 1); }
+    if (hi > max) { hi = max; lo = Math.max(min, hi - span + 1); }
+    return { lo, hi };
+  }
+  function paintRangeLabel() {
+    let label = root.querySelector('#floor-range');
+    if (!label) {
+      label = document.createElement('p');
+      label.id = 'floor-range';
+      label.className = 'floor-range';
+      root.appendChild(label);
+    }
+    if (!range || !phoneBands() || !selected) { label.hidden = true; return; }
+    label.hidden = false;
+    label.dataset.lo = String(range.lo);
+    label.dataset.hi = String(range.hi);
+    label.textContent = opts.t('floorSpan').replace('{lo}', range.lo).replace('{hi}', range.hi);
+  }
+  function focusRange(next) {
+    range = { block: next.block, lo: next.lo, hi: next.hi };
+    const count = range.hi - range.lo + 1;
+    const topEl = svg.querySelector(`.floor-paint[data-floor="${range.hi}"]`) || svg.querySelector(`[data-floor="${range.hi}"]`);
+    const botEl = svg.querySelector(`.floor-paint[data-floor="${range.lo}"]`) || svg.querySelector(`[data-floor="${range.lo}"]`);
+    if (topEl && botEl) {
+      const spanNow = Math.max(1, botEl.getBoundingClientRect().bottom - topEl.getBoundingClientRect().top);
+      const spanAt1 = spanNow / (viewZoom || 1);
+      const box = root.getBoundingClientRect();
+      const sheet = document.querySelector('#explorer');
+      let safeBot = obstructionBottom() - 8;
+      if (sheet && !sheet.hidden) {
+        const sr = sheet.getBoundingClientRect();
+        if (sr.top > box.top + 80 && sr.top < box.bottom - 20) safeBot = Math.min(safeBot, sr.top - box.top - 8);
+      }
+      const safeTop = obstructionTop() + 36;
+      const room = Math.max(count * 18, safeBot - safeTop);
+      const band = room / count >= 27 ? 27 : Math.max(22, room / count);
+      viewZoom = Math.min(8, Math.max(1, (count * band) / spanAt1));
+    }
+    layout();
+    draw();
+    const a = svg.querySelector(`.floor-paint[data-floor="${range.hi}"]`) || svg.querySelector(`[data-floor="${range.hi}"]`);
+    const b = svg.querySelector(`.floor-paint[data-floor="${range.lo}"]`) || svg.querySelector(`[data-floor="${range.lo}"]`);
+    if (a && b) {
+      const box = root.getBoundingClientRect();
+      const mid = (a.getBoundingClientRect().top + b.getBoundingClientRect().bottom) / 2 - box.top;
+      const sheet = document.querySelector('#explorer');
+      let safeBot = obstructionBottom() - 8;
+      if (sheet && !sheet.hidden) {
+        const sr = sheet.getBoundingClientRect();
+        if (sr.top > box.top + 80 && sr.top < box.bottom - 20) safeBot = Math.min(safeBot, sr.top - box.top - 8);
+      }
+      const safeTop = obstructionTop() + 36;
+      const dest = (safeTop + safeBot) / 2;
+      panY += dest - mid;
+      layout();
+    }
+    paintRangeLabel();
+  }
+  function shiftRange(delta) {
+    if (!range) return;
+    const span = range.hi - range.lo;
+    const min = cfg.floorMin ?? 6;
+    const max = cfg.floorMax ?? 36;
+    let lo = range.lo + delta;
+    let hi = lo + span;
+    if (hi > max) { hi = max; lo = hi - span; }
+    if (lo < min) { lo = min; hi = lo + span; }
+    if (lo === range.lo && hi === range.hi) return;
+    focusRange({ block: range.block, lo, hi });
+  }
+  function openFloor(block, floor) {
+    if (phoneBands() && (!range || range.block !== block || floor < range.lo || floor > range.hi)) {
+      focusRange({ block, ...windowFor(floor) });
+      return;
+    }
+    opts.onFloor(block, floor);
   }
 
   function bandFill(block, floor) {
@@ -479,6 +577,7 @@ export async function createRenderView(opts) {
     svg.innerHTML = parts.join('') + badges.join('');
     paintChrome();
     layout();
+    paintRangeLabel();
   }
 
   async function showFrame(i, { immediate = false } = {}) {
@@ -505,7 +604,13 @@ export async function createRenderView(opts) {
     else selected = id;
     // A chosen block is highlighted in place. It does not zoom or pan the picture.
     zoom = null;
-    if (!(viewZoom > 1.001)) { panX = 0; panY = 0; }
+    // Phone range zoom belongs to a floor tap, not to picking the block.
+    if (phoneBands()) {
+      range = null;
+      viewZoom = 1;
+      panX = 0;
+      panY = 0;
+    } else if (!(viewZoom > 1.001)) { panX = 0; panY = 0; }
     animLayout = true;
     draw();
     animLayout = false;
@@ -540,7 +645,24 @@ export async function createRenderView(opts) {
     hoverTip(el, e);
   });
   svg.addEventListener('pointerleave', () => { tip.hidden = true; });
+  function insidePoly(el, x, y) {
+    if (!el.isPointInFill || !el.ownerSVGElement) return false;
+    const p = el.ownerSVGElement.createSVGPoint();
+    p.x = x;
+    p.y = y;
+    const ctm = el.getScreenCTM();
+    if (!ctm) return false;
+    try { return el.isPointInFill(p.matrixTransform(ctm.inverse())); } catch { return false; }
+  }
   function floorAtPoint(x, y) {
+    // On a phone the expanded hit of floor 36 covers the painted stripe of floor 35.
+    // A point inside the painted stripe wins. The desktop test is unchanged.
+    if (phoneBands()) {
+      const paint = [...svg.querySelectorAll('.floor-paint')].find((el) => insidePoly(el, x, y));
+      if (paint) return paint;
+      const band = [...svg.querySelectorAll('.floor-band')].find((el) => insidePoly(el, x, y));
+      if (band) return band;
+    }
     const stack = document.elementsFromPoint(x, y);
     const paint = stack.find((el) => el.classList?.contains('floor-paint'));
     if (paint) {
@@ -564,7 +686,7 @@ export async function createRenderView(opts) {
     if (performance.now() < suppressUntil) return;
     // Overlapping 24px targets: the nearer band centre wins, including when a neighbour is painted on top.
     const floor = floorAtPoint(e.clientX, e.clientY) || e.target.closest?.('[data-floor]');
-    if (floor) { opts.onFloor(floor.dataset.block, +floor.dataset.floor); return; }
+    if (floor) { openFloor(floor.dataset.block, +floor.dataset.floor); return; }
     const roof = e.target.closest?.('.tower-roof');
     if (roof) { opts.onRoof?.(roof.dataset.block); return; }
     const block = e.target.closest?.('[data-block]');
@@ -575,7 +697,7 @@ export async function createRenderView(opts) {
     if (!el || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     if (el.classList.contains('tower-roof')) opts.onRoof?.(el.dataset.block);
-    else if (el.dataset.floor) opts.onFloor(el.dataset.block, +el.dataset.floor);
+    else if (el.dataset.floor) openFloor(el.dataset.block, +el.dataset.floor);
     else selectBlock(el.dataset.block, { toggle: true, notify: true });
   });
 
@@ -614,6 +736,8 @@ export async function createRenderView(opts) {
     // A finger tap jitters. Only a clearer slide is a drag, so the click still opens the floor.
     if (!dragged && Math.hypot(dx, dy) > 24) { dragged = true; try { stage.setPointerCapture?.(e.pointerId); } catch { /* pointer already gone */ } }
     if (!dragged) return;
+    // A vertical swipe moves the 10-floor window. It does not pan the picture.
+    if (phoneBands() && range && Math.abs(dy) > Math.abs(dx)) return;
     // A sideways drag on a phone moves the covered picture. A tap still reaches the tower polygons.
     // Vertical drag also scrolls a tower that is taller than the screen, even at the default zoom.
     if (viewZoom > 1 || narrowScreen()) {
@@ -629,8 +753,16 @@ export async function createRenderView(opts) {
   });
   function endDrag(e) {
     if (!pointers.has(e.pointerId)) return;
+    const dy = e.clientY - dragY;
+    const dx = e.clientX - dragX;
     pointers.delete(e.pointerId);
     pinchDist = 0;
+    if (phoneBands() && range && Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
+      shiftRange(dy < 0 ? 5 : -5);
+      suppressUntil = performance.now() + 400;
+      dragged = false;
+      return;
+    }
     // Only the click that ends a real drag is ignored, and only for a moment.
     if (dragged) suppressUntil = performance.now() + 250;
     dragged = false;
@@ -673,6 +805,10 @@ export async function createRenderView(opts) {
     if (e.target.closest('#block-menu, #places-panel, #block-picker')) return;
     if (frames.length > 1 && e.key === 'ArrowLeft') { e.preventDefault(); showFrame(index - 1); }
     if (frames.length > 1 && e.key === 'ArrowRight') { e.preventDefault(); showFrame(index + 1); }
+    if (e.key === 'Escape' && phoneBands() && range) {
+      range = null; viewZoom = 1; panX = 0; panY = 0; draw();
+      return;
+    }
     if (e.key === 'Escape' && selected) { selected = null; zoom = null; opts.onBlock?.(null); draw(); }
   });
   const applyScreenFrames = () => {
@@ -712,7 +848,7 @@ export async function createRenderView(opts) {
     setBlock(id) { selectBlock(id || null, { toggle: false, notify: false, soon: false }); },
     mode() { return mode; },
     home() {
-      viewZoom = 1; panX = 0; panY = 0; selected = null; zoom = null;
+      viewZoom = 1; panX = 0; panY = 0; selected = null; zoom = null; range = null;
       opts.onBlock?.(null);
       animLayout = true;
       showFrame(0, { immediate: true }).then(() => { animLayout = false; });

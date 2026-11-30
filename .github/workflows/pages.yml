@@ -32,6 +32,8 @@ jobs:
 
       - name: Build
         run: npm run build
+        env:
+          VITE_COMMIT: ${{ github.sha }}
 
       - name: Build Google 3D prototype
         run: npm run build:google3d
