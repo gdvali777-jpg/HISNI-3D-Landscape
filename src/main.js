@@ -1292,16 +1292,21 @@ function makeLabels(S) {
     el.querySelector('button').addEventListener('click', () => focusPoi(p)); root.appendChild(el); labelEls.push({ el, poi: p });
     S.addLabel(el, { x: p.x, y: 6, z: p.z }, 4, false);
   }
-  for (const spot of S.tourAnchors || []) {
-    const el = document.createElement('div');
-    el.className = 'label tour-pin';
-    el.dataset.tour = String(spot.id);
-    el.dataset.view = String(spot.id);
-    el.style.opacity = '0';
-    el.innerHTML = `<button type="button" data-tour-view="${spot.id}"><i class="tour-dot" aria-hidden="true"></i><span class="tour-name"></span><span class="tour-short">360°</span></button>`;
-    root.appendChild(el);
-    labelEls.push({ el });
-    S.addLabel(el, { x: spot.x, y: spot.y, z: spot.z }, 30, false);
+  // 360 pins on the towers are off. The intro button and the rail 360° button still open the tour.
+  // Set this true to put the pins back; the markup and tourAnchors are unchanged.
+  const showTowerTourPins = false;
+  if (showTowerTourPins) {
+    for (const spot of S.tourAnchors || []) {
+      const el = document.createElement('div');
+      el.className = 'label tour-pin';
+      el.dataset.tour = String(spot.id);
+      el.dataset.view = String(spot.id);
+      el.style.opacity = '0';
+      el.innerHTML = `<button type="button" data-tour-view="${spot.id}"><i class="tour-dot" aria-hidden="true"></i><span class="tour-name"></span><span class="tour-short">360°</span></button>`;
+      root.appendChild(el);
+      labelEls.push({ el });
+      S.addLabel(el, { x: spot.x, y: spot.y, z: spot.z }, 30, false);
+    }
   }
   for (const b of state.doc.blocks) {
     const el = document.createElement('div'); el.className = `label tower num ${b.has_data ? 'data' : ''}`; el.innerHTML = '<button><span></span></button>';
