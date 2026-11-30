@@ -65,10 +65,10 @@ button { cursor: pointer; }
 [hidden] { display: none !important; }
 #app { position: fixed; inset: 0; height: 100%; height: 100dvh; }
 #viewport { position: absolute; inset: 0; }
-#isometry-view { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #f4efe4; }
+#isometry-view { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #fff; }
 #isometry-view[hidden] { display: none !important; }
 #app.is-render #isometry-view { display: none !important; }
-.iso-stage { position: relative; height: 100%; max-width: 100%; aspect-ratio: 1980 / 1709; }
+.iso-stage { position: relative; height: 100%; max-width: 100%; aspect-ratio: 3623 / 2640; }
 .iso-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 #iso-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 #iso-svg .iso-floor { cursor: pointer; mix-blend-mode: multiply; stroke: rgba(255,255,255,.35); stroke-width: 1; transition: fill-opacity .45s ease; }
