@@ -5,6 +5,7 @@ import { track } from './analytics.js';
 import { mountBlockMenu } from './block-menu.js';
 import { apartmentsOnFloor, freeOnFloor, listedOnFloor } from './floor-match.js';
 import { photosFor } from './drone-views.js';
+import { planFiles } from './plan-pdfs.js';
 import { validAptId, validBlock, validFloor, validLight, validQuality, validView } from './params.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -981,6 +982,13 @@ function interiorHtml(a) {
   }).join('');
   return `<section class="interior-view" aria-label="${esc(t('interiorTitle'))}"><h3>${esc(t('interiorTitle'))}</h3><p class="note">${esc(t('interiorNote'))}</p><div class="floor-view-row">${shots}</div></section>`;
 }
+let planPdfIndex = null;
+function planPdfHtml(a) {
+  const files = planFiles(planPdfIndex, a);
+  if (!files || (!files.floor && !files.unit)) return '';
+  const link = (file, kind, label) => (file ? `<a class="plan-pdf" data-kind="${kind}" href="${esc(BASE + file)}" download>${esc(label)}</a>` : '');
+  return `<div class="plan-pdfs">${link(files.floor, 'floor', t('pdfFloor'))}${link(files.unit, 'unit', t('pdfUnit'))}</div>`;
+}
 function renderCard() {
   const el = $('#apt-card'); const a = state.apt && aptById(state.apt);
   if (!a) { if (!$('#apt-card').hidden) showOnly(basePanel()); return; }
@@ -993,6 +1001,7 @@ function renderCard() {
     <div class="plan"><img src="${src}" alt="${kindLabel(ty.kind)}, ${a.area} ${m2()}" loading="lazy" referrerpolicy="no-referrer" /></div>
     ${floorViewHtml(a)}
     ${interiorHtml(a)}
+    ${planPdfHtml(a)}
     <div class="facts">
       <div><small>${t('area')}</small><b>${a.area} ${m2()}</b></div>
       <div><small>${t('rooms')}</small><b>${kindLabel(ty.kind)}</b></div>
@@ -1997,6 +2006,8 @@ async function boot() {
     if (droneRes.ok) droneIndex = await droneRes.json();
     const interiorRes = await fetch(`${BASE}data/interiors.json`, { cache: 'no-cache' });
     if (interiorRes.ok) interiorIndex = await interiorRes.json();
+    const pdfRes = await fetch(`${BASE}data/plan-pdfs.json`, { cache: 'no-cache' });
+    if (pdfRes.ok) planPdfIndex = await pdfRes.json();
   } catch { /* the card still opens without the floor photos */ }
   blockMenu?.refresh();
   paintPlaces();

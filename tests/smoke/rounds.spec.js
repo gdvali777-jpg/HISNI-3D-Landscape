@@ -241,6 +241,18 @@ test('apartment card shows every drone direction for that floor', async ({ page 
   await expect(page.locator('#apt-card .floor-view')).toContainText('უახლოესი კადრი, სართული 31', { timeout: 50000 });
 });
 
+test('apartment card links the official floor and apartment PDFs', async ({ page }) => {
+  await page.goto('/?apt=B1-16-171');
+  const floor = page.locator('#apt-card a.plan-pdf[data-kind="floor"]');
+  const unit = page.locator('#apt-card a.plan-pdf[data-kind="unit"]');
+  await expect(floor).toBeVisible({ timeout: 50000 });
+  await expect(floor).toHaveAttribute('href', /plans\/sales\/I\/floor-16\.pdf/);
+  await expect(unit).toHaveAttribute('href', /plans\/sales\/I\/unit-01\.pdf/);
+  await page.goto('/?apt=B2-16-191');
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="floor"]')).toHaveAttribute('href', /plans\/sales\/II\/floor-16\.pdf/);
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="unit"]')).toHaveAttribute('href', /plans\/sales\/II\/t2-unit-01\.pdf/);
+});
+
 test('apartment card shows illustrative interiors for the type', async ({ page }) => {
   await page.goto('/?apt=B3-06-001');
   const view = page.locator('#apt-card .interior-view');
