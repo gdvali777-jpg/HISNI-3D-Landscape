@@ -224,6 +224,19 @@ test('apartment card shows every drone direction for that floor', async ({ page 
   await expect(page.locator('#apt-card .floor-view')).toContainText('უახლოესი კადრი, სართული 31', { timeout: 50000 });
 });
 
+test('apartment card shows illustrative interiors for the type', async ({ page }) => {
+  await page.goto('/?apt=B3-06-001');
+  const view = page.locator('#apt-card .interior-view');
+  await expect(view).toBeVisible({ timeout: 50000 });
+  await expect(view).toContainText('სამაგალითო');
+  const imgs = view.locator('img');
+  expect(await imgs.count()).toBeGreaterThan(0);
+  await expect(imgs.first()).toHaveAttribute('loading', 'lazy');
+  await page.goto('/?apt=B1-06-001');
+  await expect(page.locator('#apt-card .interior-view')).toBeVisible();
+  await expect(page.locator('#apt-card .apt-price')).toHaveCount(0);
+});
+
 test('visible text and image alts do not say tower', async ({ page }) => {
   await page.goto('/?view=render');
   await page.locator('#render-img').waitFor();
