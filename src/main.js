@@ -133,8 +133,31 @@ function applyI18n() {
   paintTourChrome();
   paintViewToggle();
   paintBackList();
+  paintMapShare();
   paintLeadSending();
 }
+const MAPS_URL = 'https://maps.app.goo.gl/FuXM3omkpV5rqm5J7';
+function paintMapShare() {
+  $('#map-open')?.setAttribute('aria-label', t('googleMaps'));
+  $('#map-share-btn')?.setAttribute('aria-label', t('share'));
+}
+async function shareMap() {
+  if (navigator.share) {
+    try { await navigator.share({ title: 'Hisni', url: MAPS_URL }); return; }
+    catch (err) { if (err && err.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(MAPS_URL); }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = MAPS_URL;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    ta.remove();
+  }
+  toast(t('mapCopied'));
+}
+$('#map-share-btn')?.addEventListener('click', () => { shareMap(); });
 function paintBackList() {
   const a = $('#back-list');
   if (!a) return;
