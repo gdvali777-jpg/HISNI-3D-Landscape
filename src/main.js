@@ -979,7 +979,7 @@ function interiorHtml(a) {
     const alt = `${t('interiorTitle')}, ${kind}, ${i + 1}`;
     return `<button type="button" class="floor-shot" data-shot="${esc(src)}" data-shot-alt="${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}" width="1200" height="800" loading="lazy" decoding="async"><span>${esc(kind)}</span></button>`;
   }).join('');
-  return `<section class="floor-view interior-view" aria-label="${esc(t('interiorTitle'))}"><h3>${esc(t('interiorTitle'))}</h3><p class="note">${esc(t('interiorNote'))}</p><div class="floor-view-row">${shots}</div></section>`;
+  return `<section class="interior-view" aria-label="${esc(t('interiorTitle'))}"><h3>${esc(t('interiorTitle'))}</h3><p class="note">${esc(t('interiorNote'))}</p><div class="floor-view-row">${shots}</div></section>`;
 }
 function renderCard() {
   const el = $('#apt-card'); const a = state.apt && aptById(state.apt);
@@ -1046,7 +1046,7 @@ $('#apt-card').addEventListener('click', (e) => {
 });
 $('#apt-card').addEventListener('error', (e) => {
   const img = e.target;
-  if (img?.tagName !== 'IMG' || img.dataset.broken || img.closest('.floor-view')) return;
+  if (img?.tagName !== 'IMG' || img.dataset.broken || img.closest('.floor-view, .interior-view')) return;
   img.dataset.broken = '1';
   const box = document.createElement('div');
   box.className = 'plan-fallback';

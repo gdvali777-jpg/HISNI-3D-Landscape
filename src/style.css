@@ -315,9 +315,9 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 .apt-card h2 { margin: 0; font-size: var(--font-xl); }
 .apt-card .plan { background: #fff; border-radius: var(--radius-md); margin: 10px 0; aspect-ratio: 4/3; max-height: 32dvh; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 .apt-card .plan img { width: 100%; height: 100%; object-fit: contain; }
-.floor-view { margin: 4px 0 8px; }
-.floor-view h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
-.floor-view .note { margin-top: 0; }
+.floor-view, .interior-view { margin: 4px 0 8px; }
+.floor-view h3, .interior-view h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+.floor-view .note, .interior-view .note { margin-top: 0; }
 .floor-view-row { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 6px; scroll-snap-type: x mandatory; }
 .floor-shot { flex: 0 0 168px; scroll-snap-align: start; margin: 0; padding: 0; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; text-align: left; }
 .floor-shot img { display: block; width: 168px; height: 112px; object-fit: cover; background: #efece4; }
