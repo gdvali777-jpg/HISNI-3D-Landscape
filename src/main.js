@@ -89,7 +89,19 @@ const defaultFilters = () => ({ block: null, kinds: new Set(), statuses: new Set
 state.filters = defaultFilters();
 
 // ---------- i18n ----------
+function publishCommit() {
+  const sha = import.meta.env.VITE_COMMIT || 'dev';
+  let meta = document.querySelector('meta[name="hisni-commit"]');
+  if (!meta) {
+    meta = document.createElement('meta');
+    meta.setAttribute('name', 'hisni-commit');
+    document.head.appendChild(meta);
+  }
+  meta.setAttribute('content', sha);
+  document.documentElement.dataset.commit = sha;
+}
 function applyI18n() {
+  publishCommit();
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => { el.setAttribute('aria-label', `${el.textContent.trim()} ${t(el.dataset.i18nAria)}`); el.title = t(el.dataset.i18nAria); });
   $('#lang').textContent = t('lang');
