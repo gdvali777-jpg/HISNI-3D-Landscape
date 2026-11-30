@@ -122,6 +122,12 @@ test('desktop 3d: the white elevation is gone and a floor tap opens that floor',
   await tapScene(page, point);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 20');
   await expect(page.locator('#scene-range')).toBeHidden();
+  await page.waitForFunction(() => {
+    const s = window.__hisni.S.cutawayState();
+    return s && s.id === 'II' && s.floor === 20 && s.roof === false && s.ghost === false && s.floorsAbove === 0 && s.apts > 0 && s.overhead;
+  });
+  await page.locator('#crumbs button[data-go="block"]').click();
+  await page.waitForFunction(() => window.__hisni.S.cutawayState() == null);
 });
 
 test('phone render: first tap zooms a 10-floor range, second tap opens that floor', async ({ page }, info) => {
@@ -189,6 +195,10 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await assertOnCanvas(page, again);
   await tapScene(page, again);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 35');
+  await page.waitForFunction(() => {
+    const s = window.__hisni.S.cutawayState();
+    return s && s.floor === 35 && s.roof === false && s.floorsAbove === 0 && s.apts > 0 && s.overhead;
+  });
 });
 
 test('visible text and image alts do not say tower', async ({ page }) => {

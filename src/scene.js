@@ -327,10 +327,12 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     layers.project.add(g);
     towers.set(T.id, { T, group: g, outline, bodyMat, ring, ghost, roofG, clip, gclip, label: new THREE.Vector3(T.x, TOP_Y + 12, T.z) });
   }
+  let openFloor = null;
   function paintFloorBands(apartments) {
     for (const band of floorBands) {
       const state = floorBandState(apartments || [], band.userData.id, band.userData.floor);
-      band.visible = state !== 'nodata';
+      const above = openFloor && band.userData.id === openFloor.id && band.userData.floor > openFloor.floor;
+      band.visible = state !== 'nodata' && !above;
       band.material.color.setHex(state === 'free' ? BAND_GREEN : BAND_RED);
       band.material.opacity = state === 'nodata' ? 0 : (band.userData.floor % 2 === 0 ? 0.66 : 0.46);
     }
@@ -393,15 +395,24 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     floorGroup.visible = true;
     towers.forEach((o) => { o.clip.constant = 1e5; o.gclip.constant = -1e5; o.ghost.visible = false; o.roofG.visible = true; });
     tw.clip.constant = y0 + 0.01; tw.gclip.constant = -(y0 + 0.01); activeTower = tw;
-    tw.ghost.visible = true;
+    // The roof and every floor above this one are gone. The faint upper ghost stays off.
+    tw.ghost.visible = false;
     tw.roofG.visible = false;
+    openFloor = { id: towerId, floor };
+    for (const band of floorBands) {
+      if (band.userData.id === towerId && band.userData.floor > floor) band.visible = false;
+    }
     shadowsDirty();
     return new THREE.Vector3(T.x, y0, T.z);
   }
   function clearFloor() {
     disposeFloor();
     floorGroup.visible = false; activeTower = null;
-    towers.forEach((tw) => { tw.clip.constant = 1e5; tw.gclip.constant = -1e5; tw.ghost.visible = false; tw.roofG.visible = true; }); shadowsDirty();
+    openFloor = null;
+    towers.forEach((tw) => { tw.clip.constant = 1e5; tw.gclip.constant = -1e5; tw.ghost.visible = false; tw.roofG.visible = true; });
+    for (const band of floorBands) if (band.material.opacity > 0) band.visible = true;
+    shadowsDirty();
+    restoreView();
   }
   function recolorApts(colorFor, selectedId, dimIds) {
     for (const m of aptMeshes) {
@@ -1530,14 +1541,78 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     }
     return best;
   }
+  let savedView = null;
+  function rememberView() {
+    if (savedView) return;
+    savedView = { pos: camera.position.clone(), target: controls.target.clone() };
+  }
+  function restoreView() {
+    if (!savedView) return;
+    const s = savedView;
+    savedView = null;
+    flyTo(s.pos, s.target, 0.7);
+  }
   function focusFloor(id, floor) {
-    const tw = towers.get(id); const p = tw.group.position; const y = (floor - 1) * FLOOR_H;
+    const tw = towers.get(id); if (!tw) return;
+    const p = tw.group.position;
+    const y = (floor - 1) * FLOOR_H + FLOOR_H * 0.4;
     if (realCam && realView) {
-      flyTo(new THREE.Vector3(...realView.pos), new THREE.Vector3(p.x, y + 4, p.z), 0.8);
+      rememberView();
+      flyTo(new THREE.Vector3(...realView.pos), new THREE.Vector3(p.x, y, p.z), 0.8);
       armAfterFly = true;
       return;
     }
-    flyTo(new THREE.Vector3(p.x - 75, y + 78, p.z + 95), new THREE.Vector3(p.x, y + 4, p.z));
+    rememberView();
+    const { T } = tw;
+    const rad = (T.shape === 'ellipse' ? Math.max(T.a, T.b) : Math.max(T.w, T.d) / 2) + 8;
+    const band = clearBand();
+    const aspect = band.w / Math.max(1, band.h);
+    const canvas = renderer.domElement.getBoundingClientRect();
+    let left = 28;
+    let right = band.w - 84;
+    const panel = document.querySelector('#explorer:not([hidden])') || document.querySelector('#intro:not([hidden])');
+    if (panel && panel.offsetParent) {
+      const r = panel.getBoundingClientRect();
+      if (r.width > 80 && r.height > 120 && r.right < canvas.left + canvas.width * 0.62) left = Math.max(left, r.right - canvas.left + 28);
+    }
+    const availW = Math.max(160, right - left);
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    let dist = (rad * 2.2) / (2 * Math.tan(fov / 2));
+    dist = Math.max(80, Math.min(240, dist));
+    const dir = new THREE.Vector3(0.22, 1, 0.38).normalize();
+    const camRight = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    const center = new THREE.Vector3(p.x, y, p.z);
+    const aim = center.clone();
+    const clearX = left + availW / 2;
+    const eyeFor = (a) => a.clone().addScaledVector(dir, dist);
+    const c0 = screenOf(eyeFor(aim), aim, center, band.h, aspect);
+    const aimR = aim.clone().addScaledVector(camRight, 6);
+    const cR = screenOf(eyeFor(aimR), aimR, center, band.h, aspect);
+    const per = (cR.x - c0.x) / 6;
+    if (Math.abs(per) > 0.05) {
+      const shift = Math.max(-rad, Math.min(rad, (c0.x - clearX) / per));
+      aim.addScaledVector(camRight, shift);
+    }
+    const rim = screenOf(eyeFor(aim), aim, center.clone().add(new THREE.Vector3(rad, 0, 0)), band.h, aspect);
+    const c1 = screenOf(eyeFor(aim), aim, center, band.h, aspect);
+    const span = Math.abs(rim.x - c1.x) * 2.2;
+    if (span > availW * 0.72) dist *= Math.min(1.6, span / (availW * 0.72));
+    dist = Math.max(80, Math.min(260, dist));
+    flyTo(aim.clone().addScaledVector(dir, dist), aim, 0.85);
+  }
+  function cutawayState() {
+    if (!activeTower || !openFloor) return null;
+    const offset = camera.position.clone().sub(controls.target);
+    const above = floorBands.filter((b) => b.userData.id === openFloor.id && b.userData.floor > openFloor.floor && b.visible).length;
+    return {
+      id: openFloor.id,
+      floor: openFloor.floor,
+      roof: activeTower.roofG.visible,
+      ghost: activeTower.ghost.visible,
+      apts: aptMeshes.length,
+      floorsAbove: above,
+      overhead: offset.y > Math.hypot(offset.x, offset.z) * 1.4,
+    };
   }
   let highlighted = null;
   function highlightTower(id) { towers.forEach((tw, k) => { tw.ring.visible = k === id; }); highlighted = id; request(); }
@@ -1668,7 +1743,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     scene.environment = null;
   }
   return {
-    renderer, camera, controls, setLight, views, focusTower, focusFloor, focusFloorSpan, fitBlock, floorScreenPoint, setRangeSwipe, paintFloorBands, highlightTower, buildFloor, clearFloor, recolorApts, addLabel, request,
+    renderer, camera, controls, setLight, views, focusTower, focusFloor, focusFloorSpan, fitBlock, floorScreenPoint, setRangeSwipe, paintFloorBands, highlightTower, buildFloor, clearFloor, cutawayState, recolorApts, addLabel, request,
     tourAnchors: [1, 2, 3].map((id) => ({ id, x: REAL_VIEWS[id].pos[0], y: REAL_VIEWS[id].pos[1], z: REAL_VIEWS[id].pos[2] })),
     focusPoint(x, z) { flyTo(new THREE.Vector3(x - 70, 60, z + 110), new THREE.Vector3(x, 8, z), 0.85); },
     setLayer(name, on) { if (name === 'labels') return; layerWant[name] = on; applyLayerVis(); shadowsDirty(); request(); },

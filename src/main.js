@@ -2015,7 +2015,10 @@ async function start3D(params, ctxP) {
         closeApt();
         return;
       }
-      if (!hit) return;
+      if (!hit) {
+        if (state.view === 'floor' && state.tower) setView('block', { tower: state.tower });
+        return;
+      }
       if (hit.kind === 'apt') return selectApt(hit.id);
       if (hit.kind === 'roof') return openRoof(hit.id);
       if (hit.kind === 'floor') {
@@ -2026,7 +2029,10 @@ async function start3D(params, ctxP) {
         }
         return setView('floor', { tower: hit.id, floor: hit.floor });
       }
-      if (hit.kind === 'tower') { if (state.view === 'floor' && hit.id === state.tower) return; setView('block', { tower: hit.id }); }
+      if (hit.kind === 'tower') {
+        if (state.view === 'floor' && hit.id === state.tower) return setView('block', { tower: state.tower });
+        setView('block', { tower: hit.id });
+      }
     },
     onHover: (hit, e) => {
       if (!tip) { tip = document.createElement('div'); tip.className = 'tooltip'; app.appendChild(tip); }
