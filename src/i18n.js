@@ -15,7 +15,7 @@ export const STRINGS = {
     lBuildings: 'მიმდებარე შენობები', lTrees: 'ხეები და გამწვანება', lLabels: 'ადგილები',
     neighborhood: 'უბანი', towers: 'ბლოკები', block: 'ბლოკი', blocks: 'ბლოკები', blockChosen: 'ბლოკები, არჩეულია {id}', allBlocks: 'ყველა ბლოკი', floor: 'სართული', apartment: 'ბინა',
     navLabel: 'ნავიგაცია', backList: '← ბინების სია', backListHref: 'https://biograpi.ge/ka/hi1/apartments?view=grid',
-    chooseTower: 'აირჩიე ბლოკი', chooseTowerHint: 'შეეხე ბლოკს ან აირჩიე სიიდან.',
+    chooseTower: 'აირჩიე ბლოკი', chooseTowerHint: 'აირჩიე ბლოკი',
     chooseFloor: 'აირჩიე სართული', residentialFloors: 'საცხოვრებელი სართულები 6–36',
     noData: 'ამ ბლოკის ბინების მონაცემები ჯერ არ არის ატვირთული.',
     noDataHint: 'IV ბლოკის ბინების მონაცემები ჯერ არ არის ატვირთული.',
