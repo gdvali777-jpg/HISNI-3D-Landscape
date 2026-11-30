@@ -443,6 +443,24 @@ test('the Hisni panel has no call button and the 360 button fills the row', asyn
   expect(widths.text).not.toMatch(/დარეკვა/);
 });
 
+test('about dialog plays the exterior video only after a tap', async ({ page }) => {
+  await page.goto('/?view=3d');
+  await page.locator('#about-open').click();
+  const video = page.locator('#about .exterior-video video');
+  await expect(video).toBeVisible();
+  await expect(page.locator('#about .exterior-video')).toContainText('ხმა ირთვება დაკვრისას');
+  expect(await video.getAttribute('autoplay')).toBeNull();
+  await expect(video).toHaveAttribute('poster', /video\/exterior-poster\.webp/);
+  await expect(video.locator('source')).toHaveAttribute('src', /video\/exterior\.mp4/);
+  await expect(video).toHaveJSProperty('paused', true);
+  await page.goto('/?lang=en&view=3d');
+  await page.locator('#about-open').click();
+  await expect(page.locator('#about .exterior-video')).toContainText('Sound plays when you start it.');
+  await page.goto('/?lang=ru&view=3d');
+  await page.locator('#about-open').click();
+  await expect(page.locator('#about .exterior-video')).toContainText('Звук включается при воспроизведении.');
+});
+
 test('about dialog shows the Block III lobby and hallway renders', async ({ page }) => {
   await page.goto('/?view=3d');
   await page.locator('#about-open').click();

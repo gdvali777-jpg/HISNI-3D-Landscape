@@ -1424,6 +1424,11 @@ function bindFacts(root) {
     bindFacts(root);
   };
 }
+function exteriorHtml() {
+  const poster = BASE + 'video/exterior-poster.webp';
+  const src = BASE + 'video/exterior.mp4';
+  return `<section class="exterior-video" aria-label="${esc(t('exteriorTitle'))}"><h3>${esc(t('exteriorTitle'))}</h3><p class="note">${esc(t('exteriorNote'))}</p><video controls preload="none" playsinline poster="${esc(poster)}" width="1280" height="720"><source src="${esc(src)}" type="video/mp4"></video></section>`;
+}
 function lobbyHtml() {
   const shots = LOBBY_SHOTS.map((shot) => {
     const label = t(shot.key);
@@ -1438,6 +1443,7 @@ function openAbout() {
   const renders = ['aerial-day', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
   d.innerHTML = `<div class="dlg"><div class="dlg-head"><div><p class="eyebrow">${t('brandGroup')}</p><h2>${t('aboutTitle')}</h2></div><button class="x" data-close aria-label="${t('close')}">×</button></div>
     ${lobbyHtml()}
+    ${exteriorHtml()}
     ${factsHtml()}
     ${tourCards()}
     ${L.aboutBody.slice(0, 3).map((p) => `<p>${esc(p)}</p>`).join('')}
