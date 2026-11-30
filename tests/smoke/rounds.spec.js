@@ -480,6 +480,16 @@ test('phone: the call circle sits above the caption and opens WhatsApp and the o
   expect(events.some((e) => e.via === 'whatsapp')).toBe(true);
 });
 
+test('360 render: tapping block I floor 6 selects that floor', async ({ page }, info) => {
+  test.skip(info.project.name !== '360', '360 only');
+  await openRenderBlock(page, 'I');
+  await clickFloor(page, '6');
+  await expect(page.locator('#call-fab-links')).toBeHidden();
+  await expect(page.locator('#floor-range')).toHaveAttribute('data-lo', '6');
+  await expect(page.locator('#floor-range')).toHaveAttribute('data-hi', '15');
+  await expect(page.locator('#explorer')).toBeHidden();
+});
+
 test('the call circle stays off open cards and panels', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', '768 and below');
   await page.goto('/?apt=B1-15-163');
@@ -489,11 +499,18 @@ test('the call circle stays off open cards and panels', async ({ page }, info) =
   const card = await page.evaluate(() => {
     const call = document.querySelector('#apt-card .call-btn').getBoundingClientRect();
     const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
-    const hit = document.elementFromPoint(call.left + Math.min(call.width / 2, 40), call.top + call.height / 2);
-    return { covered: !!hit?.closest?.('#call-fab'), overlap: circle.left < call.right && circle.right > call.left && circle.top < call.bottom && circle.bottom > call.top };
+    const x = call.left + call.width / 2;
+    const y = call.top + call.height / 2;
+    const hit = document.elementFromPoint(x, y);
+    return {
+      covered: !!hit?.closest?.('#call-fab'),
+      overlap: circle.left < call.right && circle.right > call.left && circle.top < call.bottom && circle.bottom > call.top,
+      hit: hit?.closest?.('.call-btn') ? 'call-btn' : (hit?.id || hit?.className?.toString?.() || hit?.tagName || ''),
+    };
   });
   expect(card.covered).toBe(false);
   expect(card.overlap).toBe(false);
+  if (info.project.name === '390') expect(card.hit).toBe('call-btn');
   if (info.project.name === 'tablet') {
     await page.goto('/?view=3d');
     await page.locator('#hisni-panel').click();
