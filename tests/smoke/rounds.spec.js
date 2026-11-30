@@ -174,7 +174,7 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await page.waitForFunction(() => window.__hisni?.S?.fitBlock, null, { timeout: 50000 });
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1100);
   const point = await scenePoint(page, 'II', 35);
   await assertOnCanvas(page, point);
   await tapScene(page, point);

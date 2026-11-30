@@ -630,9 +630,7 @@ function showFloorRange(block, floor) {
   state.scene?.setRangeSwipe(true);
   if (phoneBands()) collapseSheet();
   paintSceneRange();
-  const run = () => state.scene?.focusFloorSpan(block, w.lo, w.hi);
-  requestAnimationFrame(run);
-  setTimeout(() => { if (floorRange?.block === block) run(); }, 360);
+  requestAnimationFrame(() => state.scene?.focusFloorSpan(block, w.lo, w.hi));
 }
 function shiftFloorRange(dir) {
   if (!floorRange) return;
@@ -706,8 +704,7 @@ function setView(v, opts = {}) {
   if (!renderMode && v === 'block' && state.tower && phoneBands()) {
     collapseSheet();
     const id = state.tower;
-    requestAnimationFrame(() => state.scene?.fitBlock(id));
-    setTimeout(() => { if (state.view === 'block' && state.tower === id && !floorRange) state.scene?.fitBlock(id); }, 400);
+    setTimeout(() => { if (state.view === 'block' && state.tower === id && !floorRange) state.scene?.fitBlock(id); }, 320);
   }
 }
 const floorApts = () => apartmentsOnFloor(state.doc?.apartments || [], state.tower, state.floor);
