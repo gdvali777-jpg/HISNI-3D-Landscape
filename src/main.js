@@ -45,6 +45,7 @@ const state = { view: 'intro', tower: null, floor: null, apt: null, roof: false,
 let renderMode = false;
 let renderApi = null;
 let renderLoader = null;
+let isoApi = null;
 function loadRenderView() {
   renderLoader = renderLoader || import('./render-view.js');
   return renderLoader;
@@ -123,6 +124,7 @@ function applyI18n() {
   renderCrumbs();
   renderLabels(); renderExplorer(); renderCard(); state.scene?.request(); if (!$('#filters').hidden) renderFilters();
   renderApi?.refresh();
+  isoApi?.refresh();
   blockMenu?.refresh();
   paintPlaces();
   syncPoi();
@@ -1699,13 +1701,8 @@ async function leaveRender() {
   }
   document.documentElement.dataset.view = state.view;
   const hadScene = !!state.scene;
-  if (!state.scene) {
-    const webgl = hasWebGL() && bootQuery.get('webgl') !== '0';
-    if (!webgl) startFallback();
-    else {
-      try { await start3D(bootQuery, ctxPromise); } catch (e) { console.warn('[hisni] 3D unavailable, falling back', e); $('#viewport').innerHTML = ''; startFallback(); }
-    }
-  }
+  if (!isoApi) await startIsometry();
+  else isoApi.show();
   showOnly(state.view === 'intro' ? 'intro' : 'explorer');
   // The first 3D build already focuses the floor, then the line above hides the card.
   // Open it again. A scene that was already running still needs setView to aim the camera.
@@ -1749,11 +1746,22 @@ async function boot() {
   track('page_view', { view: renderMode ? 'render' : state.view, lang: getLang() });
   lastViewKey = viewKey();
   if (renderMode) { await openRender(); return; }
-  const webgl = hasWebGL() && params.get('webgl') !== '0';
-  if (!webgl) return startFallback();
-  // let the UI paint first, then build the 3D scene
-  await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 600 }) : setTimeout(r, 200)));
-  try { await start3D(params, ctxPromise); } catch (e) { console.warn('[hisni] 3D unavailable, falling back', e); $('#viewport').innerHTML = ''; startFallback(); }
+  try { await startIsometry(); } catch (e) { console.warn('[hisni] isometry unavailable', e); $('#loading').classList.add('done'); }
+}
+async function startIsometry() {
+  if (!isoApi) {
+    const { createIsometryView } = await import('./isometry-view.js');
+    isoApi = await createIsometryView({
+      t, towerName,
+      apartments: () => state.doc.apartments,
+      block: blockOf,
+      onFloor(id, floor) { setView('floor', { tower: id, floor }); },
+      onRoof(id) { openRoof(id); },
+    });
+  }
+  isoApi.show();
+  $('#loading').classList.add('done');
+  app.classList.remove('scene-loading');
 }
 function startFallback() {
     app.classList.add('fallback'); app.classList.remove('scene-loading'); $('#loading').classList.add('done');
