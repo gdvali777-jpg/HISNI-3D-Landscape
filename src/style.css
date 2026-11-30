@@ -677,9 +677,15 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .render-spin { left: var(--edge); right: var(--sheet-right); transform: none; justify-content: center; max-width: none; }
   .render-frame-label { max-width: 40vw; }
   #app.is-render .tools { bottom: var(--bottom-safe); }
+  /* Keep the call circle off the left tower and the floor-list chip. */
   #app:not(.is-render) .call-fab { bottom: calc(var(--bottom-stage) + 12px); }
-  #app:not(.is-render):has(#explorer:not([hidden])) .call-fab { bottom: calc(var(--bottom-stage) + 56px); }
-  #app.is-render .call-fab { bottom: calc(var(--bottom-safe) + 72px); }
+  #app.is-render .call-fab { left: auto; right: calc(var(--rail-right) + var(--rail-w) + 8px); bottom: calc(var(--bottom-safe) + var(--control-h) + 12px); }
+  /* An open sheet covers the lower left, where the circle used to sit on დარეკვა and the about link. */
+  #app:has(#apt-card:not([hidden])) .call-fab,
+  #app:has(#explorer:not([hidden])) .call-fab,
+  #app:has(#filters:not([hidden])) .call-fab,
+  #app:has(#place-card:not([hidden])) .call-fab,
+  html:not(.overview-shut) #app:has(#intro:not([hidden])) .call-fab { left: auto; right: calc(var(--rail-right) + 8px); bottom: calc(var(--bottom-safe) + 8px); }
   .bg-switch { top: var(--top-stage); left: var(--edge); right: var(--edge); transform: none; justify-content: center; }
   .bg-switch button { min-width: 36px; padding: 0 var(--space-2); font-size: var(--font-xs); }
   .label .full { display: none; } .label .short { display: inline; }

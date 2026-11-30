@@ -437,6 +437,9 @@ async function openCallFab(page) {
 test('phone: the call circle sits above the caption and opens WhatsApp and the office number', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', '768 and below');
   await page.goto('/?view=render');
+  await page.locator('#block-btn').click();
+  await page.locator('#block-menu button[data-block="I"]').click();
+  await page.locator('#render-svg [data-block="I"][data-floor="6"]').first().waitFor();
   await page.locator('#render-frame-label').waitFor();
   const fab = page.locator('#call-fab-btn');
   await expect(fab).toBeVisible();
@@ -445,18 +448,26 @@ test('phone: the call circle sits above the caption and opens WhatsApp and the o
     const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
     const caption = document.querySelector('.render-spin').getBoundingClientRect();
     const zoom = document.querySelector('#zoom-in').getBoundingClientRect();
-    const capHit = document.elementFromPoint(caption.left + Math.min(caption.width / 2, 80), caption.top + caption.height / 2);
+    const hit = (el) => {
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return circle.left < r.right && circle.right > r.left && circle.top < r.bottom && circle.bottom > r.top;
+    };
+    const floors = [...document.querySelectorAll('#render-svg [data-block="I"][data-floor]')].filter((el) => {
+      const n = Number(el.dataset.floor);
+      return n >= 6 && n <= 10;
+    });
     return {
       above: circle.bottom <= caption.top + 8,
-      left: circle.left <= caption.left + 8 && circle.right < caption.left + caption.width * 0.45,
-      clearZoom: circle.right < zoom.left - 8,
-      captionHit: capHit?.id || capHit?.closest?.('#render-frame-label')?.id || capHit?.tagName || '',
+      clearZoom: circle.right < zoom.left - 4 || circle.left > zoom.right + 4 || circle.bottom < zoom.top - 4,
+      clearFloors: floors.every((el) => !hit(el)),
+      clearList: !hit(document.querySelector('#render-floors')),
     };
   });
   expect(place.above).toBe(true);
-  expect(place.left).toBe(true);
   expect(place.clearZoom).toBe(true);
-  expect(place.captionHit).not.toBe('call-fab-btn');
+  expect(place.clearFloors).toBe(true);
+  expect(place.clearList).toBe(true);
   await fab.click();
   await expect(page.locator('#call-fab-wa')).toBeVisible();
   await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', 'https://api.whatsapp.com/send?phone=995577353581');
@@ -467,6 +478,34 @@ test('phone: the call circle sits above the caption and opens WhatsApp and the o
   await page.locator('#call-fab-wa').click();
   const events = await page.evaluate(() => (window.dataLayer || []).filter((e) => e.event === 'call_click'));
   expect(events.some((e) => e.via === 'whatsapp')).toBe(true);
+});
+
+test('the call circle stays off open cards and panels', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', '768 and below');
+  await page.goto('/?apt=B1-15-163');
+  const callBtn = page.locator('#apt-card .call-btn').first();
+  await expect(page.locator('#apt-card h2')).toBeVisible({ timeout: 50000 });
+  await callBtn.scrollIntoViewIfNeeded();
+  const card = await page.evaluate(() => {
+    const call = document.querySelector('#apt-card .call-btn').getBoundingClientRect();
+    const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
+    const hit = document.elementFromPoint(call.left + Math.min(call.width / 2, 40), call.top + call.height / 2);
+    return { covered: !!hit?.closest?.('#call-fab'), overlap: circle.left < call.right && circle.right > call.left && circle.top < call.bottom && circle.bottom > call.top };
+  });
+  expect(card.covered).toBe(false);
+  expect(card.overlap).toBe(false);
+  if (info.project.name === 'tablet') {
+    await page.goto('/?view=3d');
+    await page.locator('#hisni-panel').click();
+    await expect(page.locator('#intro-about')).toBeVisible();
+    await page.locator('#intro-about').scrollIntoViewIfNeeded();
+    const about = await page.evaluate(() => {
+      const link = document.querySelector('#intro-about').getBoundingClientRect();
+      const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
+      return circle.left < link.right && circle.right > link.left && circle.top < link.bottom && circle.bottom > link.top;
+    });
+    expect(about).toBe(false);
+  }
 });
 
 test('phone 3d: the call circle stays clear of the bottom bar', async ({ page }, info) => {
