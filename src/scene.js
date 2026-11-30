@@ -43,7 +43,8 @@ function statusMap(status, hex) {
   return tex;
 }
 
-// 8×8 grid of window cells; one cell = one bay × one floor of a neighbouring building.
+// 8×8 grid of window cells. Not applied: surrounding buildings are plain massing.
+// Call it again from the neighbourhood material to put the windows back.
 function windowTextures() {
   const lit = []; for (let i = 0; i < 64; i++) lit.push(rand() < 0.38);
   const day = canvasTex(256, 256, (g, w) => {
@@ -141,13 +142,14 @@ function pointIn(pt, poly) { let c = false; for (let i = 0, j = poly.length - 1;
 
 async function buildNeighbourhood(ctx, yieldFn) {
   const wallPos = [], wallUv = [], wallCol = [], roofPos = [], roofCol = [];
-  const palette = [0xe9e4d8, 0xdcd6c8, 0xe6dccb, 0xd1cdc4, 0xeae6df, 0xcfc6b4].map((c) => new THREE.Color(c));
+  // One soft cream for every surrounding building. No window grid.
+  const col = new THREE.Color(0xe4e0d6);
   let tris = 0;
   let bi = 0;
   for (const b of ctx.buildings) {
     if (++bi % 250 === 0) await yieldFn();
     let p = pairs(b.p); if (p.length < 3) continue;
-    const A = signedArea(p); const h = b.h; const col = palette[Math.floor(rand() * palette.length)];
+    const A = signedArea(p); const h = b.h;
     let acc = 0;
     for (let i = 0; i < p.length; i++) {
       const a = p[i], c = p[(i + 1) % p.length]; const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
@@ -157,7 +159,7 @@ async function buildNeighbourhood(ctx, yieldFn) {
       for (const [pt, y, u, v] of q) { wallPos.push(pt[0], y, pt[1]); wallUv.push(u, v); wallCol.push(col.r, col.g, col.b); }
     }
     const tr = THREE.ShapeUtils.triangulateShape(p.map(([x, z]) => new THREE.Vector2(x, z)), []);
-    const rc = col.clone().multiplyScalar(0.86);
+    const rc = col;
     for (const [i0, i1, i2] of tr) {
       const ord = A > 0 ? [i0, i1, i2] : [i0, i2, i1];
       for (const k of ord) { roofPos.push(p[k][0], h, p[k][1]); roofCol.push(rc.r, rc.g, rc.b); }
@@ -240,10 +242,9 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   if (greens.length) { const gm = new THREE.Mesh(mergeGeos(greens), greenMat); gm.receiveShadow = true; layers.vegetation.add(gm); }
 
   await step(0.25);
-  // neighbourhood buildings (2 draw calls)
-  const wt = windowTextures();
+  // neighbourhood buildings (2 draw calls). windowTextures() is kept for a later restore.
   const nb = await buildNeighbourhood(ctx, idle);
-  const bMat = new THREE.MeshStandardMaterial({ vertexColors: true, map: wt.day, emissiveMap: wt.night, emissive: 0x000000, roughness: 0.92 });
+  const bMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.96 });
   const rMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 });
   const walls = new THREE.Mesh(nb.walls, bMat), roofs = new THREE.Mesh(nb.roofs, rMat);
   [walls, roofs].forEach((m) => { m.castShadow = !weak; m.receiveShadow = true; layers.buildings.add(m); });
