@@ -9,18 +9,21 @@ const CLAY = '#E78E75';
 
 function pts(poly) { return poly.map((p) => p.join(',')).join(' '); }
 
-function blockBadge(id, poly, fit, hasData) {
+function blockBadge(id, poly, fit, hasData, lift) {
   const xs = poly.map((p) => p[0]);
   const ys = poly.map((p) => p[1]);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
   const y0 = Math.min(...ys);
-  const y1 = Math.max(...ys);
-  const cy = y0 + (y1 - y0) * 0.36;
-  const r = fit > 0 ? Math.min((y1 - y0) * 0.11, Math.max(16, 17 / fit)) : 22;
+  const span = Math.max(...ys) - y0;
+  // Facade traces stop at the roof. lift is a fraction of the tower height: positive sits
+  // the name above the trace, on the slab; the night trace already reaches the roof.
+  const cy = Math.max(12, y0 - span * lift);
+  const r = fit > 0 ? Math.min(span * 0.09, Math.max(16, 15 / fit)) : 20;
   const fill = hasData ? '#8a9b48' : '#1c1322';
   const color = hasData ? '#1c1322' : '#efebd4';
   const sw = Math.max(1.2, r * 0.08);
-  return `<g class="block-num" pointer-events="none" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="rgba(255,255,255,.92)" stroke-width="${sw}"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="${(r * 0.92).toFixed(1)}" font-weight="700" font-family="PingL, Effra, system-ui, sans-serif">${id}</text></g>`;
+  const font = (r * (id.length > 2 ? 0.62 : id.length > 1 ? 0.78 : 0.92)).toFixed(1);
+  return `<g class="block-num" pointer-events="none" aria-hidden="true"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="rgba(255,255,255,.92)" stroke-width="${sw}"/><text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="${font}" font-weight="700" font-family="PingL, Effra, system-ui, sans-serif">${id}</text></g>`;
 }
 
 function roofPoly(poly, fit) {
@@ -447,7 +450,7 @@ export async function createRenderView(opts) {
     for (const id of order) {
       const poly = frame.blocks[id];
       if (!poly) continue;
-      badges.push(blockBadge(id, poly, fitNow, !!opts.block(id)?.has_data));
+      badges.push(blockBadge(id, poly, fitNow, !!opts.block(id)?.has_data, frame.roofLift ?? 0.055));
       const active = selected === id;
       if (active && opts.block(id)?.has_data) {
         const box = root.getBoundingClientRect();

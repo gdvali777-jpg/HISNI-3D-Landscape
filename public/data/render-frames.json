@@ -7,6 +7,7 @@
     {
       "id": "aerial-day",
       "floorK": -0.2,
+      "roofLift": 0.055,
       "only": "wide",
       "src": "renders/aerial-day.webp",
       "thumb": "renders/aerial-day-thumb.webp",
@@ -283,6 +284,7 @@
     {
       "id": "aerial-night",
       "floorK": -0.2,
+      "roofLift": -0.02,
       "mode": "night",
       "src": "renders/aerial-night.webp",
       "thumb": "renders/aerial-night-thumb.webp",
