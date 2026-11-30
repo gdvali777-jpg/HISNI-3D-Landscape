@@ -46,11 +46,11 @@ test('phones: second header row holds back-link, blocks and places on one line',
   expect(new Set(tops).size).toBe(1);
 });
 
-test('map layers sit behind a toggle; the light switch stays visible', async ({ page }) => {
+test('map layers sit behind a toggle; sunset and night are not offered', async ({ page }) => {
   await open3d(page);
   await expect(page.locator('#layers-toggle')).toBeVisible();
   await expect(page.locator('#layer-options input').first()).toBeHidden();
-  await expect(page.locator('.light button[data-light="night"]')).toBeVisible();
+  await expect(page.locator('.light [data-light="night"], .light [data-light="golden"]')).toHaveCount(0);
   await page.locator('#layers-toggle').click();
   await expect(page.locator('#layers-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#layer-options input').first()).toBeVisible();

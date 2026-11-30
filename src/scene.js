@@ -380,8 +380,6 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   // lighting presets
   const presets = {
     day: { bg: 0xe5e8e4, fog: 0xe5e8e4, sun: 0xfff6ea, si: 2.5, el: 52, az: 215, hemi: 1.15, hs: 0xf4f1ea, hg: 0x8b8577, exp: 1.0, night: 0 },
-    golden: { bg: 0xf1cfa9, fog: 0xeec39b, sun: 0xffa45c, si: 2.6, el: 9, az: 255, hemi: 0.65, hs: 0xffd6ad, hg: 0x6b5545, exp: 1.05, night: 0.15 },
-    night: { bg: 0x0e1322, fog: 0x0e1322, sun: 0x8fa2ff, si: 0.28, el: 40, az: 160, hemi: 0.22, hs: 0x5a6aa0, hg: 0x1a1a22, exp: 1.15, night: 1 },
   };
   let mode = 'day';
   let realOn = false;
@@ -416,7 +414,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     mode = m; const p = presets[m];
     if (!realOn) {
       scene.background = new THREE.Color(p.bg);
-      scene.fog = new THREE.Fog(p.fog, m === 'golden' ? 1000 : 900, m === 'golden' ? 2600 : 2400);
+      scene.fog = new THREE.Fog(p.fog, 900, 2400);
       scene.environment = null;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
     } else if (realView) {

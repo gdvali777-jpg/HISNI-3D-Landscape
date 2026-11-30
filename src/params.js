@@ -15,7 +15,9 @@ export function validFloor(value) {
 }
 
 export function validLight(value) {
-  return value === 'day' || value === 'golden' || value === 'night' ? value : null;
+  // Sunset and night are gone. An old link still opens the 3D view, in daylight.
+  if (value === 'day' || value === 'golden' || value === 'night') return 'day';
+  return null;
 }
 
 export function validQuality(value) {
