@@ -231,13 +231,14 @@ test('phone: Hisni sits beside the burger and the overview starts closed', async
   await expect(page.locator('#intro')).toBeHidden();
   const place = await page.evaluate(() => {
     const burger = document.querySelector('#layers-toggle').getBoundingClientRect();
+    const call = document.querySelector('#call-bar').getBoundingClientRect();
     const hisni = document.querySelector('#hisni-panel').getBoundingClientRect();
     const canvas = document.querySelector('#viewport canvas').getBoundingClientRect();
     const x = Math.round(canvas.left + canvas.width * 0.42);
     const y = Math.round(canvas.bottom - 120);
     const el = document.elementFromPoint(x, y);
     return {
-      beside: hisni.left >= burger.right - 4 && Math.abs(hisni.top - burger.top) < 12,
+      beside: call.left >= burger.right - 4 && hisni.left >= call.right - 4 && Math.abs(call.top - burger.top) < 12 && Math.abs(hisni.top - burger.top) < 12,
       covered: !!el?.closest?.('#intro'),
     };
   });
@@ -270,4 +271,69 @@ test('desktop: the overview stays open and the bar has no Hisni button', async (
   await expect(page.locator('#intro h1')).toContainText('ჰისნი');
   await page.locator('#layers-toggle').click();
   await expect(page.locator('#layer-options')).toBeVisible();
+});
+
+async function blockBitrix(page) {
+  await page.route('**://crm.biograpi.ge/**', (route) => route.abort());
+}
+
+test('phone: the call icon sits by the burger and opens the request form', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', '768 and below');
+  await blockBitrix(page);
+  await page.goto('/?view=3d&utm_source=gd&utm_medium=cpc');
+  const call = page.locator('#call-bar');
+  await expect(call).toBeVisible();
+  await expect(call).toHaveAttribute('aria-label', 'დარეკვა');
+  await call.click();
+  const lead = page.locator('#lead');
+  await expect(lead).toBeVisible();
+  await expect(lead.locator('script[data-b24-form]')).toHaveAttribute('data-b24-form', 'inline/6/k7hgdm');
+  await expect(page).toHaveURL(/utm_source=gd/);
+  await expect(page).toHaveURL(/utm_medium=cpc/);
+  const events = await page.evaluate(() => (window.dataLayer || []).map((e) => e.event));
+  expect(events).toContain('lead_open');
+  expect(events).not.toContain('lead_submit');
+  await page.locator('#lead [data-close]').click();
+  await page.locator('#hisni-panel').click();
+  await page.locator('#intro-call').click();
+  await expect(lead).toBeVisible();
+  await expect(page).not.toHaveURL(/^tel:/);
+});
+
+test('phone: a call keeps the floor and follows the language', async ({ page }, info) => {
+  test.skip(info.project.name !== '390', 'one phone width');
+  await blockBitrix(page);
+  await page.goto('/?lang=en&view=3d');
+  await expect(page.locator('#call-bar')).toHaveAttribute('aria-label', 'Request a call');
+  await page.locator('#call-bar').click();
+  await expect(page.locator('#lead script[data-b24-form]')).toHaveAttribute('data-b24-form', 'inline/7/u63o72');
+  await page.goto('/?lang=ru&view=3d');
+  await expect(page.locator('#call-bar')).toHaveAttribute('aria-label', 'Заказать звонок');
+  await page.goto('/?lang=ka&view=floor&tower=II&floor=20&utm_source=gd');
+  await page.locator('#call-bar').click();
+  await expect(page.locator('#lead')).toHaveAttribute('data-lead-comment', /ბლოკი II/);
+  await expect(page.locator('#lead')).toHaveAttribute('data-lead-comment', /სართული 20/);
+  await expect(page.locator('#lead script[data-b24-form]')).toHaveAttribute('data-b24-form', 'inline/6/k7hgdm');
+  await expect(page).toHaveURL(/utm_source=gd/);
+  const events = await page.evaluate(() => (window.dataLayer || []).map((e) => e.event));
+  expect(events).not.toContain('lead_submit');
+});
+
+test('desktop: the call icon sits beside the burger and opens the same form', async ({ page }, info) => {
+  test.skip(phone(info), 'desktop only');
+  await blockBitrix(page);
+  await page.goto('/?view=3d');
+  await expect(page.locator('#intro')).toBeVisible();
+  const order = await page.evaluate(() => {
+    const burger = document.querySelector('#layers-toggle').getBoundingClientRect();
+    const call = document.querySelector('#call-bar').getBoundingClientRect();
+    return call.left >= burger.right - 4 && Math.abs(call.top - burger.top) < 12;
+  });
+  expect(order).toBe(true);
+  await page.locator('#call-bar').click();
+  await expect(page.locator('#lead')).toBeVisible();
+  await expect(page.locator('#intro')).toBeVisible();
+  await page.locator('#lead [data-close]').click();
+  await page.locator('#intro-call').click();
+  await expect(page.locator('#lead')).toBeVisible();
 });

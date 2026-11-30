@@ -198,6 +198,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--navy); outline-
 .layers-ico { width: 18px; height: 14px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; position: relative; display: inline-block; flex: none; }
 .layers-ico::after { content: ''; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid currentColor; }
 #hisni-panel { display: none; }
+#call-bar { width: var(--control-h); min-width: var(--control-h); padding: 0; justify-content: center; }
+#call-bar svg { width: 18px; height: 18px; display: block; }
 #layer-options { position: absolute; left: 0; bottom: calc(100% + var(--space-2)); min-width: 240px; padding: var(--space-2) var(--space-3); display: grid; gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--elev-2); }
 #layer-options label { min-height: var(--control-h); display: flex; align-items: center; gap: var(--space-3); font-size: 14px; cursor: pointer; }
 #layer-options input { width: 18px; height: 18px; accent-color: var(--primary-d); }
