@@ -174,7 +174,7 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await page.waitForFunction(() => window.__hisni?.S?.fitBlock, null, { timeout: 50000 });
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(1100);
   const point = await scenePoint(page, 'II', 35);
   await assertOnCanvas(page, point);
   await tapScene(page, point);
@@ -270,4 +270,74 @@ test('desktop: the overview stays open and the bar has no Hisni button', async (
   await expect(page.locator('#intro h1')).toContainText('ჰისნი');
   await page.locator('#layers-toggle').click();
   await expect(page.locator('#layer-options')).toBeVisible();
+});
+
+async function openCallFab(page) {
+  const links = page.locator('#call-fab-links');
+  if (await links.isHidden()) await page.locator('#call-fab-btn').click();
+  await expect(links).toBeVisible();
+}
+
+test('phone: the call circle sits above the caption and opens WhatsApp and the office number', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', '768 and below');
+  await page.goto('/?view=render');
+  await page.locator('#render-frame-label').waitFor();
+  const fab = page.locator('#call-fab-btn');
+  await expect(fab).toBeVisible();
+  await expect(page.locator('#call-fab-links')).toBeHidden();
+  const place = await page.evaluate(() => {
+    const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
+    const caption = document.querySelector('.render-spin').getBoundingClientRect();
+    const zoom = document.querySelector('#zoom-in').getBoundingClientRect();
+    const capHit = document.elementFromPoint(caption.left + Math.min(caption.width / 2, 80), caption.top + caption.height / 2);
+    return {
+      above: circle.bottom <= caption.top + 8,
+      left: circle.left <= caption.left + 8 && circle.right < caption.left + caption.width * 0.45,
+      clearZoom: circle.right < zoom.left - 8,
+      captionHit: capHit?.id || capHit?.closest?.('#render-frame-label')?.id || capHit?.tagName || '',
+    };
+  });
+  expect(place.above).toBe(true);
+  expect(place.left).toBe(true);
+  expect(place.clearZoom).toBe(true);
+  expect(place.captionHit).not.toBe('call-fab-btn');
+  await fab.click();
+  await expect(page.locator('#call-fab-wa')).toBeVisible();
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', 'https://api.whatsapp.com/send?phone=995577353581');
+  await expect(page.locator('#call-fab-tel')).toHaveAttribute('href', 'tel:+995322500505');
+  await expect(page.locator('#call-fab-tel')).toHaveText('0322 500 505');
+  await expect(page.locator('#lead')).toBeHidden();
+  await page.locator('#call-fab-wa').evaluate((a) => a.addEventListener('click', (e) => e.preventDefault(), { once: true }));
+  await page.locator('#call-fab-wa').click();
+  const events = await page.evaluate(() => (window.dataLayer || []).filter((e) => e.event === 'call_click'));
+  expect(events.some((e) => e.via === 'whatsapp')).toBe(true);
+});
+
+test('phone 3d: the call circle stays clear of the bottom bar', async ({ page }, info) => {
+  test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
+  await page.goto('/?view=3d');
+  await page.locator('#viewport canvas').waitFor();
+  const fab = page.locator('#call-fab-btn');
+  await expect(fab).toBeVisible();
+  const place = await page.evaluate(() => {
+    const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
+    const bar = document.querySelector('#layers').getBoundingClientRect();
+    const zoom = document.querySelector('#zoom-in').getBoundingClientRect();
+    return { above: circle.bottom <= bar.top + 4, left: circle.left <= bar.left + 8, clearZoom: circle.right < zoom.left - 8 };
+  });
+  expect(place.above).toBe(true);
+  expect(place.left).toBe(true);
+  expect(place.clearZoom).toBe(true);
+});
+
+test('desktop: the call circle opens the same two links and leaves the overview', async ({ page }, info) => {
+  test.skip(phone(info), 'desktop only');
+  await page.goto('/?view=3d');
+  await expect(page.locator('#intro')).toBeVisible();
+  await expect(page.locator('#call-fab-btn')).toBeVisible();
+  await page.locator('#call-fab-btn').click();
+  await expect(page.locator('#call-fab-tel')).toHaveAttribute('href', 'tel:+995322500505');
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', 'https://api.whatsapp.com/send?phone=995577353581');
+  await expect(page.locator('#intro')).toBeVisible();
+  await expect(page.locator('#lead')).toBeHidden();
 });

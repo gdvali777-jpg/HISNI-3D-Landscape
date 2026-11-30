@@ -1512,8 +1512,10 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     let best = null;
     let bestD = Infinity;
     const midX = rect.left + rect.width * 0.42;
-    for (let i = 0; i < pos.count; i += 2) {
-      v.fromBufferAttribute(pos, i);
+    for (let i = 0; i + 1 < pos.count; i += 2) {
+      const a = new THREE.Vector3().fromBufferAttribute(pos, i);
+      const b = new THREE.Vector3().fromBufferAttribute(pos, i + 1);
+      v.copy(a).add(b).multiplyScalar(0.5);
       band.localToWorld(v);
       const p = v.clone().project(camera);
       if (p.z < -1 || p.z > 1) continue;

@@ -119,6 +119,7 @@ function applyI18n() {
   document.querySelectorAll('[data-call]').forEach(wireCall);
   $('#layers-toggle')?.setAttribute('aria-label', t('layers'));
   paintHisniButton();
+  $('#call-fab-btn')?.setAttribute('aria-label', t('call'));
   document.querySelector('.header-nav')?.setAttribute('aria-label', t('navLabel'));
   refreshIntroToggle();
   const srcLink = document.querySelector('#stat-src');
@@ -629,9 +630,7 @@ function showFloorRange(block, floor) {
   state.scene?.setRangeSwipe(true);
   if (phoneBands()) collapseSheet();
   paintSceneRange();
-  const run = () => state.scene?.focusFloorSpan(block, w.lo, w.hi);
-  requestAnimationFrame(run);
-  setTimeout(() => { if (floorRange?.block === block) run(); }, 360);
+  requestAnimationFrame(() => state.scene?.focusFloorSpan(block, w.lo, w.hi));
 }
 function shiftFloorRange(dir) {
   if (!floorRange) return;
@@ -705,8 +704,7 @@ function setView(v, opts = {}) {
   if (!renderMode && v === 'block' && state.tower && phoneBands()) {
     collapseSheet();
     const id = state.tower;
-    requestAnimationFrame(() => state.scene?.fitBlock(id));
-    setTimeout(() => { if (state.view === 'block' && state.tower === id && !floorRange) state.scene?.fitBlock(id); }, 400);
+    setTimeout(() => { if (state.view === 'block' && state.tower === id && !floorRange) state.scene?.fitBlock(id); }, 320);
   }
 }
 const floorApts = () => apartmentsOnFloor(state.doc?.apartments || [], state.tower, state.floor);
@@ -1318,6 +1316,10 @@ function wireCall(a) {
 function callName() { return `${t('call')}, ${CONTACT.phone}`; }
 function paintCallLink(a) {
   if (a.dataset.via === 'whatsapp') { a.textContent = t('whatsapp'); return; }
+  if ('keepLabel' in a.dataset) {
+    a.setAttribute('aria-label', `${a.textContent.trim()}, ${CONTACT.phone}`);
+    return;
+  }
   a.textContent = t('call');
   a.setAttribute('aria-label', callName());
 }
@@ -1529,6 +1531,18 @@ function showPlace(p) {
 // ---------- controls ----------
 $('#start').addEventListener('click', () => setView('towers'));
 $('#layers-toggle').addEventListener('click', (e) => { const o = $('#layer-options'); o.hidden = !o.hidden; e.currentTarget.setAttribute('aria-expanded', String(!o.hidden)); });
+function setCallFab(open) {
+  const root = $('#call-fab');
+  const links = $('#call-fab-links');
+  const btn = $('#call-fab-btn');
+  if (!root || !links || !btn) return;
+  root.classList.toggle('is-open', open);
+  links.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+}
+$('#call-fab-btn')?.addEventListener('click', () => setCallFab(!$('#call-fab')?.classList.contains('is-open')));
+document.addEventListener('click', (e) => { if (!e.target.closest('#call-fab')) setCallFab(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setCallFab(false); });
 $('#hisni-panel')?.addEventListener('click', () => {
   const open = state.view === 'intro' && !document.documentElement.classList.contains('overview-shut');
   if (open) { setOverviewOpen(false); return; }

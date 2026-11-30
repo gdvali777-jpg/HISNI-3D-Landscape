@@ -25,7 +25,7 @@ export const CONTACT = {
   phone: '0322 500 505',
   tel: 'tel:+995322500505',
   whatsappPhone: '577 35 35 81',
-  whatsapp: 'https://wa.me/995577353581',
+  whatsapp: 'https://api.whatsapp.com/send?phone=995577353581',
 };
 
 // Lead delivery. Empty on purpose: the form never posts anywhere until a URL is set.
