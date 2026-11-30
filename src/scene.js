@@ -293,7 +293,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const m4 = new THREE.Matrix4();
     for (let i = 0; i < nSl; i++) { m4.makeTranslation(0, PODIUM_H + i * FLOOR_H + FLOOR_H - 0.28, 0); slabs.setMatrixAt(i, m4); }
     slabs.castShadow = !weak;
-    slabs.userData = { kind: 'tower', id: T.id };
+    slabs.raycast = () => {};
     g.add(slabs);
     for (let floor = 6; floor <= FLOORS; floor++) {
       const state = floorBandState(apartments, T.id, floor);
