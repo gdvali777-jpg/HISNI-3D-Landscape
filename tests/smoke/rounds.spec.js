@@ -574,3 +574,42 @@ test('english and russian Hisni panels have no call button', async ({ page }, in
   await expect(page.locator('#intro-tour')).toHaveText('Вид 360°');
   await expect(page.locator('#intro')).not.toContainText('Позвонить');
 });
+
+test('a missing chunk reloads once, then explains', async ({ page }, info) => {
+  await page.goto('/?view=3d&block=II');
+  await page.waitForFunction(() => window.__hisni?.state, null, { timeout: 50000 });
+  await page.evaluate(() => sessionStorage.removeItem('hisni-chunk-reload'));
+  const reloaded = page.waitForURL(/view=block/);
+  await page.evaluate(() => window.dispatchEvent(new Event('vite:preloadError')));
+  await reloaded;
+  await expect(page).toHaveURL(/block=II/);
+  await page.waitForFunction(() => window.__hisni?.state, null, { timeout: 50000 });
+  await page.evaluate(() => {
+    sessionStorage.setItem('hisni-chunk-reload', '1');
+    window.dispatchEvent(new Event('vite:preloadError'));
+  });
+  const note = page.locator('#chunk-error');
+  await expect(note).toBeVisible();
+  await expect(note).toContainText('გვერდი ვერ ჩაიტვირთა');
+  await expect(page).toHaveURL(/tower=II|block=II/);
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  if (info.project.name === '390' || info.project.name === '360') {
+    await page.goto('/?lang=en&view=3d');
+    await page.waitForFunction(() => window.__hisni?.state, null, { timeout: 50000 });
+    await page.evaluate(() => {
+      sessionStorage.setItem('hisni-chunk-reload', '1');
+      window.dispatchEvent(new Event('vite:preloadError'));
+    });
+    await expect(page.locator('#chunk-error')).toContainText('could not load');
+    await page.goto('/?lang=ru&view=3d');
+    await page.waitForFunction(() => window.__hisni?.state, null, { timeout: 50000 });
+    await page.evaluate(() => {
+      sessionStorage.setItem('hisni-chunk-reload', '1');
+      window.dispatchEvent(new Event('vite:preloadError'));
+    });
+    await expect(page.locator('#chunk-error')).toContainText('не загрузилась');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+  }
+});
