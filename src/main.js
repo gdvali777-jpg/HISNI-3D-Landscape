@@ -596,7 +596,9 @@ function paintSceneRange() {
     label.className = 'floor-range';
     app.appendChild(label);
   }
-  if (!floorRange || renderMode || !phoneBands()) { label.hidden = true; return; }
+  const on = !!(floorRange && !renderMode && phoneBands());
+  app.classList.toggle('is-range', on);
+  if (!on) { label.hidden = true; return; }
   label.hidden = false;
   label.dataset.lo = String(floorRange.lo);
   label.dataset.hi = String(floorRange.hi);
@@ -611,8 +613,11 @@ function showFloorRange(block, floor) {
   const w = floorWindow(floor);
   floorRange = { block, lo: w.lo, hi: w.hi };
   state.scene?.setRangeSwipe(true);
-  state.scene?.focusFloorSpan(block, w.lo, w.hi);
+  if (phoneBands()) collapseSheet();
   paintSceneRange();
+  const run = () => state.scene?.focusFloorSpan(block, w.lo, w.hi);
+  requestAnimationFrame(run);
+  setTimeout(() => { if (floorRange?.block === block) run(); }, 360);
 }
 function shiftFloorRange(dir) {
   if (!floorRange) return;
@@ -683,6 +688,12 @@ function setView(v, opts = {}) {
   blockMenu?.refresh();
   markTowerBadges();
   trackViewChange();
+  if (!renderMode && v === 'block' && state.tower && phoneBands()) {
+    collapseSheet();
+    const id = state.tower;
+    requestAnimationFrame(() => state.scene?.fitBlock(id));
+    setTimeout(() => { if (state.view === 'block' && state.tower === id && !floorRange) state.scene?.fitBlock(id); }, 400);
+  }
 }
 const floorApts = () => apartmentsOnFloor(state.doc?.apartments || [], state.tower, state.floor);
 function recolor() {
@@ -1797,6 +1808,7 @@ function renderHooks() {
     onFloor(id, floor) { setView('floor', { tower: id, floor }); },
     onRoof(id) { openRoof(id); },
     onSoon(id) { setView('block', { tower: id }); },
+    showFloors() { $('#explorer').hidden = false; renderExplorer(); },
     onBlock(id) {
       rememberBlock(id);
       if (!$('#filters').hidden) renderFilters();

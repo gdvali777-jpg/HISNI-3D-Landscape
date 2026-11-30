@@ -70,6 +70,9 @@ button { cursor: pointer; }
 #scene-range { left: 8px; transform: none; top: calc(var(--top-stage) + 48px); z-index: 8; }
 #isometry-view[hidden] { display: none !important; }
 #app.is-render #isometry-view, #app.is-render #scene-legend { display: none !important; }
+#render-floors { position: absolute; z-index: 5; left: var(--edge); bottom: calc(var(--bottom-safe) + 64px); top: auto; height: var(--control-h); padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface); font-weight: 700; box-shadow: var(--elev-1); }
+#render-floors[hidden] { display: none !important; }
+#app.is-render:has(#explorer:not([hidden])) #render-floors { display: none !important; }
 .iso-stage { position: relative; height: 100%; max-width: 100%; aspect-ratio: 3623 / 2640; }
 .iso-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 #iso-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -382,6 +385,7 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 .label.project button { background: var(--secondary); color: var(--navy); font-weight: 700; padding: 0 var(--space-3); }
 .hide-labels .label:not(.tower):not(.tour-pin) { display: none; }
 #app:not(.is-render) .label.poi { display: none; }
+#app.is-range .label.tower { visibility: hidden; pointer-events: none; }
 .label.tour-pin button { background: #fff; color: var(--text); font-weight: 650; width: 100%; box-sizing: border-box; overflow: hidden; }
 .label.tour-pin .tour-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--navy); flex: none; }
 .label.tour-pin[data-view="1"] .tour-dot { background: #b5524a; }
@@ -588,7 +592,8 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .intro.is-collapsed h1 { font-size: 22px; margin-bottom: var(--space-2); }
   .intro.is-collapsed { padding-bottom: var(--space-3); }
 
-  .crumbs { top: var(--top-stage); left: var(--edge); right: var(--edge); }
+  .crumbs { top: var(--top-stage); left: var(--edge); right: auto; width: auto; max-width: calc(100vw - var(--edge) - 108px); }
+  #scene-legend { left: var(--edge); right: auto; top: calc(var(--top-stage) + var(--control-h) + 14px); }
   .explorer, .place-card, .sheet { left: var(--edge); right: var(--sheet-right); width: auto; top: auto; bottom: var(--bottom-stage); }
   .explorer { max-height: min(60dvh, calc(100dvh - var(--top-stage) - var(--control-h) - var(--space-3) - var(--bottom-stage))); }
   /* Day/night and the home indicator sit on the sheet's bottom edge. This padding lets the last apartment scroll fully clear of them. */

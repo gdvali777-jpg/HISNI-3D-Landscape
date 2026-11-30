@@ -96,6 +96,13 @@ async function scenePoint(page, block, floor) {
   await page.waitForFunction(() => window.__hisni?.S?.floorScreenPoint, null, { timeout: 50000 });
   return page.evaluate(({ block, floor }) => window.__hisni.S.floorScreenPoint(block, floor), { block, floor });
 }
+async function assertOnCanvas(page, point) {
+  const hit = await page.evaluate(({ x, y }) => {
+    const el = document.elementFromPoint(x, y);
+    return { tag: el?.tagName || '', id: el?.id || '', cls: el?.className?.toString?.() || '' };
+  }, point);
+  expect(hit.tag, `${hit.id} ${hit.cls}`).toBe('CANVAS');
+}
 async function tapScene(page, point) {
   await page.evaluate(({ x, y }) => {
     const canvas = document.querySelector('#viewport canvas');
@@ -111,6 +118,7 @@ test('desktop 3d: the white elevation is gone and a floor tap opens that floor',
   await expect(page.locator('#isometry-view')).toBeHidden();
   await expect(page.locator('#viewport canvas')).toBeVisible();
   const point = await scenePoint(page, 'II', 20);
+  await assertOnCanvas(page, point);
   await tapScene(page, point);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 20');
   await expect(page.locator('#scene-range')).toBeHidden();
@@ -118,7 +126,7 @@ test('desktop 3d: the white elevation is gone and a floor tap opens that floor',
 
 test('phone render: first tap zooms a 10-floor range, second tap opens that floor', async ({ page }, info) => {
   test.skip(!phone(info), '768 and below');
-  const block = info.project.name === 'narrow' ? 'III' : 'II';
+  const block = info.project.name === '360' ? 'III' : 'II';
   await openRenderBlock(page, block);
   const overview = await page.locator(`#render-svg .floor-paint[data-floor="35"]`).evaluate((el) => el.getBoundingClientRect().height);
   expect(overview).toBeLessThan(20);
@@ -138,7 +146,7 @@ test('phone render: first tap zooms a 10-floor range, second tap opens that floo
 });
 
 test('phone render: a downward swipe moves the range to lower floors', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'one phone width');
+  test.skip(info.project.name !== '390', 'one phone width');
   await openRenderBlock(page, 'II');
   await clickFloor(page, '35');
   await expect(page.locator('#floor-range')).toHaveAttribute('data-lo', '27');
@@ -161,24 +169,43 @@ test('phone render: a downward swipe moves the range to lower floors', async ({ 
 });
 
 test('phone 3d: first tap frames a floor range, second tap opens that floor', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'one phone width');
+  test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
   await page.goto('/?view=3d');
-  await page.locator('#intro-toggle').click();
+  await page.waitForFunction(() => window.__hisni?.S?.fitBlock, null, { timeout: 50000 });
+  await page.locator('#block-btn').click();
+  await page.locator('#block-menu button[data-block="II"]').click();
+  await page.waitForTimeout(900);
   const point = await scenePoint(page, 'II', 35);
+  await assertOnCanvas(page, point);
   await tapScene(page, point);
   const label = page.locator('#scene-range');
   await expect(label).toBeVisible();
   await expect(label).toHaveAttribute('data-lo', '27');
   await expect(label).toHaveAttribute('data-hi', '36');
   await expect(label).toContainText('სართულები 27–36');
-  await expect(page.locator('#explorer')).toBeHidden();
+  await expect(page.locator('#explorer')).toHaveClass(/is-collapsed/);
+  await page.waitForTimeout(800);
   const again = await scenePoint(page, 'II', 35);
+  await assertOnCanvas(page, again);
   await tapScene(page, again);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 35');
 });
 
+test('visible text and image alts do not say tower', async ({ page }) => {
+  await page.goto('/?view=render');
+  await page.locator('#render-img').waitFor();
+  const hit = await page.evaluate(() => {
+    const text = document.body.innerText || '';
+    const alts = [...document.images].map((img) => img.alt || '').join('\n');
+    const re = /თაუერ|tower/i;
+    return { text: re.test(text), alts: re.test(alts), altSample: alts.slice(0, 180) };
+  });
+  expect(hit.text).toBe(false);
+  expect(hit.alts).toBe(false);
+});
+
 test('english and russian range labels', async ({ page }, info) => {
-  test.skip(info.project.name !== 'phone', 'one phone width');
+  test.skip(info.project.name !== '390', 'one phone width');
   await page.goto('/?lang=en&view=render');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();

@@ -17,8 +17,8 @@
       "placeholder": false,
       "focal": [0.5, 0.45],
       "label": {
-        "ka": "ოთხი თაუერი",
-        "en": "Four towers"
+        "ka": "ოთხი ბლოკი",
+        "en": "Four blocks"
       },
       "blocks": {
         "I": [
@@ -100,8 +100,8 @@
       "placeholder": false,
       "focal": [0.46, 0.4],
       "label": {
-        "ka": "ოთხი თაუერი",
-        "en": "Four towers"
+        "ka": "ოთხი ბლოკი",
+        "en": "Four blocks"
       },
       "blocks": {
         "IV": [

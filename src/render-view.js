@@ -480,6 +480,11 @@ export async function createRenderView(opts) {
     }
     if (label) label.textContent = frame.label?.[opts.lang()] || '';
     if (ph) { ph.hidden = !frame.placeholder; ph.textContent = opts.t('placeholderFrame'); }
+    const floorsBtn = document.querySelector('#render-floors');
+    if (floorsBtn) {
+      floorsBtn.hidden = !(selected && opts.block(selected)?.has_data);
+      floorsBtn.textContent = opts.t('floorList');
+    }
     const legend = document.querySelector('#floor-legend');
     if (legend) {
       const on = !!(selected && opts.block(selected)?.has_data);
@@ -557,6 +562,8 @@ export async function createRenderView(opts) {
         const roof = roofPoly(poly, fit);
         const slices = roof ? belowRoof(floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32), roof) : floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32);
         for (const band of slices) {
+          const fill0 = bandFill(id, band.floor);
+          if (!fill0) continue;
           const free = floorIsGreen(opts.apartments(), id, band.floor);
           const tone = free ? 'is-free' : 'is-sold';
           const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}, ${opts.t(free ? 'floorLegendGreen' : 'floorSold')}`;
@@ -782,6 +789,7 @@ export async function createRenderView(opts) {
     if (e.target.closest('[data-reset]')) { opts.resetFilters(); paintFilterForm(); draw(); return; }
     if (e.target.closest('[data-rf-close]')) { setQuick(false); return; }
     if (e.target.closest('#render-filters-open')) { setQuick(true); return; }
+    if (e.target.closest('#render-floors')) { opts.showFloors?.(); return; }
     if (e.target.closest('[data-rf-list]')) opts.showList();
   });
   root.addEventListener('wheel', (e) => {

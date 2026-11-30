@@ -5,8 +5,8 @@ const chrome = process.env.PLAYWRIGHT_CHROME;
 const viewports = {
   desktop: { width: 1440, height: 900 },
   tablet: { width: 768, height: 1024 },
-  phone: { width: 390, height: 844 },
-  narrow: { width: 360, height: 740 },
+  '390': { width: 390, height: 844 },
+  '360': { width: 360, height: 800 },
 };
 
 export default defineConfig({
