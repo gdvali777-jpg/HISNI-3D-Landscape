@@ -466,6 +466,29 @@ test('the Hisni panel has no call button and the 360 button fills the row', asyn
   expect(widths.text).not.toMatch(/დარეკვა/);
 });
 
+test('closing the project dialog stops the exterior video', async ({ page }) => {
+  await page.goto('/?view=3d');
+  await page.locator('#about-open').click();
+  const play = page.locator('#about .video-play');
+  const video = page.locator('#about video');
+  await play.scrollIntoViewIfNeeded();
+  await expect(play).toBeVisible();
+  const box = await play.boundingBox();
+  expect(box.width).toBeGreaterThanOrEqual(44);
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  await play.click();
+  await expect(video).toHaveJSProperty('paused', false);
+  await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
+  await expect.poll(() => video.evaluate((node) => node.paused)).toBe(true);
+  await expect.poll(() => video.evaluate((node) => node.currentTime)).toBe(0);
+  await play.click();
+  await expect(video).toHaveJSProperty('paused', false);
+  await page.locator('#about [data-close]').click();
+  await expect(page.locator('#about')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => document.querySelector('#about video').paused)).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.querySelector('#about video').currentTime)).toBe(0);
+});
+
 test('about dialog plays the exterior video only after a tap', async ({ page }) => {
   await page.goto('/?view=3d');
   await page.locator('#about-open').click();

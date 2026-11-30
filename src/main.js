@@ -1427,7 +1427,37 @@ function bindFacts(root) {
 function exteriorHtml() {
   const poster = BASE + 'video/exterior-poster.webp';
   const src = BASE + 'video/exterior.mp4';
-  return `<section class="exterior-video" aria-label="${esc(t('exteriorTitle'))}"><h3>${esc(t('exteriorTitle'))}</h3><p class="note">${esc(t('exteriorNote'))}</p><video controls preload="none" playsinline poster="${esc(poster)}" width="1280" height="720"><source src="${esc(src)}" type="video/mp4"></video></section>`;
+  return `<section class="exterior-video" aria-label="${esc(t('exteriorTitle'))}"><h3>${esc(t('exteriorTitle'))}</h3><p class="note">${esc(t('exteriorNote'))}</p><div class="exterior-stage"><video preload="none" playsinline poster="${esc(poster)}" width="1280" height="720"><source src="${esc(src)}" type="video/mp4"></video><button type="button" class="video-play" aria-label="${esc(t('exteriorPlay'))}"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 5v14l11-7z"/></svg></button></div></section>`;
+}
+let exteriorHold = false;
+function haltExteriorVideo() {
+  document.querySelectorAll('#about video').forEach((video) => {
+    video.pause();
+    if (Number.isFinite(video.currentTime) && video.currentTime !== 0) video.currentTime = 0;
+    video.removeAttribute('controls');
+    video.closest('.exterior-video')?.classList.remove('is-playing');
+  });
+}
+function stopExteriorVideo() {
+  exteriorHold = true;
+  haltExteriorVideo();
+  // A play() that is still starting ignores pause() until the next turn.
+  setTimeout(haltExteriorVideo, 0);
+}
+function bindExteriorVideo(root) {
+  const video = root.querySelector('.exterior-video video');
+  const play = root.querySelector('.exterior-video .video-play');
+  if (!video || !play) return;
+  play.addEventListener('click', () => {
+    exteriorHold = false;
+    video.setAttribute('controls', '');
+    const started = video.play();
+    if (started && started.catch) started.catch(() => video.removeAttribute('controls'));
+  });
+  video.addEventListener('play', () => {
+    if (exteriorHold || !$('#about').open || document.hidden) { setTimeout(stopExteriorVideo, 0); return; }
+    video.closest('.exterior-video')?.classList.add('is-playing');
+  });
 }
 function lobbyHtml() {
   const shots = LOBBY_SHOTS.map((shot) => {
@@ -1457,7 +1487,11 @@ function openAbout() {
     <p style="font-size:13px;color:var(--muted)">${t('address')}</p></div>`;
   d.showModal(); d.querySelector('[data-close]').onclick = () => d.close();
   bindFacts(d);
+  bindExteriorVideo(d);
 }
+$('#about').addEventListener('close', stopExteriorVideo);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopExteriorVideo(); });
+window.addEventListener('pagehide', stopExteriorVideo);
 $('#about-open').addEventListener('click', openAbout);
 $('#intro-about')?.addEventListener('click', openAbout);
 document.querySelectorAll('dialog').forEach((d) => {
