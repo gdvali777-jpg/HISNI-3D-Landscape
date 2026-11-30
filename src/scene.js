@@ -302,7 +302,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
       const mat = new THREE.MeshStandardMaterial({
         color: state === 'free' ? BAND_GREEN : BAND_RED,
         transparent: true,
-        opacity: state === 'nodata' ? 0 : (floor % 2 === 0 ? 0.5 : 0.38),
+        opacity: state === 'nodata' ? 0 : (floor % 2 === 0 ? 0.62 : 0.48),
         roughness: 0.85,
         metalness: 0,
         depthWrite: false,
@@ -344,7 +344,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
       const above = openFloor && band.userData.id === openFloor.id && band.userData.floor > openFloor.floor;
       band.visible = state !== 'nodata' && !above;
       band.material.color.setHex(state === 'free' ? BAND_GREEN : BAND_RED);
-      band.material.opacity = state === 'nodata' ? 0 : (band.userData.floor % 2 === 0 ? 0.5 : 0.38);
+      band.material.opacity = state === 'nodata' ? 0 : (band.userData.floor % 2 === 0 ? 0.62 : 0.48);
     }
     request();
   }
