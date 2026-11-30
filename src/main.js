@@ -809,7 +809,7 @@ function renderExplorer() {
     const listed = listedOnFloor(state.doc.apartments, state.tower, state.floor, statusFilterOn() ? state.filters.statuses : null);
     const totalLine = listed.length !== all.length ? `<p class="floor-total">${esc(t('floorAll'))} ${all.length} ${esc(t('apartments'))}</p>` : '';
     const freeHere = freeOnFloor(state.doc.apartments, state.tower, state.floor).length;
-    const platePreview = new URLSearchParams(location.search).get('cutaway') === '1' && state.tower === 'III';
+    const platePreview = new URLSearchParams(location.search).get('cutaway') === '1' && (state.tower === 'II' || state.tower === 'III');
     const soldHere = all.filter((a) => a.status === 'sold').length;
     const plateNote = platePreview ? `<p class="note">${freeHere} ${t('avail')} · ${soldHere} ${t('sold')}</p>` : '';
     const showingFree = !statusFilterOn() || (state.filters.statuses.size === 1 && state.filters.statuses.has('available'));

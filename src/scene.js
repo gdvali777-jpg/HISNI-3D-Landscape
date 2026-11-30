@@ -373,13 +373,18 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     aptMeshes = [];
   }
   const platePreview = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cutaway') === '1';
-  let plateMap = null;
+  const plateFiles = { II: 'plans/block2-plan-preview.png', III: 'plans/block3-axon-preview.png' };
+  const plateTurn = { II: Math.PI / 2, III: Math.PI * 0.22 };
+  const plateMaps = {};
   if (platePreview) {
-    plateMap = await new Promise((resolve, reject) => {
-      new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}plans/block3-axon-preview.png`, resolve, undefined, reject);
-    });
-    plateMap.colorSpace = THREE.SRGBColorSpace;
-    plateMap.anisotropy = 8;
+    await Promise.all(Object.entries(plateFiles).map(([id, file]) => new Promise((resolve, reject) => {
+      new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}${file}`, (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        plateMaps[id] = tex;
+        resolve();
+      }, undefined, reject);
+    })));
   }
   function buildFloor(towerId, floor, apts, colorFor) {
     disposeFloor();
@@ -388,17 +393,16 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const slab = new THREE.Mesh(flatShapeGeo(offsetPts(tw.outline, 0.2), y0 + 0.02), new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.9 })); slab.receiveShadow = true; floorGroup.add(slab);
     const slabSide = new THREE.Mesh(stripGeo(offsetPts(tw.outline, 0.2), y0 - 0.35, y0 + 0.02, 4, 4), new THREE.MeshStandardMaterial({ color: C.fiber })); floorGroup.add(slabSide);
     const A = (T.a ?? T.w / 2) - 0.9, B = (T.b ?? T.d / 2) - 0.9;
-    const showPlate = platePreview && towerId === 'III' && plateMap;
+    const showPlate = platePreview && plateMaps[towerId];
     if (showPlate) {
       const long = (T.a ?? T.w / 2) * 2;
       const short = (T.b ?? T.d / 2) * 2;
       const plate = new THREE.Mesh(
         new THREE.PlaneGeometry(long, short),
-        new THREE.MeshBasicMaterial({ map: plateMap, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+        new THREE.MeshBasicMaterial({ map: plateMaps[towerId], transparent: true, depthWrite: false, side: THREE.DoubleSide }),
       );
       plate.rotation.x = -Math.PI / 2;
-      // The drawing's long axis runs corner to corner. Turn it onto the ellipse's long axis.
-      plate.rotation.z = Math.PI * 0.22;
+      plate.rotation.z = plateTurn[towerId] || 0;
       plate.position.y = y0 + 0.45;
       plate.renderOrder = 4;
       floorGroup.add(plate);
