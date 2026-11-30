@@ -372,6 +372,15 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     floorGroup.clear();
     aptMeshes = [];
   }
+  const platePreview = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cutaway') === '1';
+  let plateMap = null;
+  if (platePreview) {
+    plateMap = await new Promise((resolve, reject) => {
+      new THREE.TextureLoader().load(`${import.meta.env.BASE_URL}plans/block3-axon-preview.png`, resolve, undefined, reject);
+    });
+    plateMap.colorSpace = THREE.SRGBColorSpace;
+    plateMap.anisotropy = 8;
+  }
   function buildFloor(towerId, floor, apts, colorFor) {
     disposeFloor();
     const tw = towers.get(towerId); const { T } = tw; floorGroup.position.copy(tw.group.position); floorGroup.rotation.copy(tw.group.rotation);
@@ -379,7 +388,23 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const slab = new THREE.Mesh(flatShapeGeo(offsetPts(tw.outline, 0.2), y0 + 0.02), new THREE.MeshStandardMaterial({ color: 0xf3efe6, roughness: 0.9 })); slab.receiveShadow = true; floorGroup.add(slab);
     const slabSide = new THREE.Mesh(stripGeo(offsetPts(tw.outline, 0.2), y0 - 0.35, y0 + 0.02, 4, 4), new THREE.MeshStandardMaterial({ color: C.fiber })); floorGroup.add(slabSide);
     const A = (T.a ?? T.w / 2) - 0.9, B = (T.b ?? T.d / 2) - 0.9;
+    const showPlate = platePreview && towerId === 'III' && plateMap;
+    if (showPlate) {
+      const long = (T.a ?? T.w / 2) * 2;
+      const short = (T.b ?? T.d / 2) * 2;
+      const plate = new THREE.Mesh(
+        new THREE.PlaneGeometry(long, short),
+        new THREE.MeshBasicMaterial({ map: plateMap, transparent: true, depthWrite: false, side: THREE.DoubleSide }),
+      );
+      plate.rotation.x = -Math.PI / 2;
+      // The drawing's long axis runs corner to corner. Turn it onto the ellipse's long axis.
+      plate.rotation.z = Math.PI * 0.22;
+      plate.position.y = y0 + 0.45;
+      plate.renderOrder = 4;
+      floorGroup.add(plate);
+    }
     const ai = A * 0.41, bi = B * 0.38;     // corridor outer edge (schematic)
+    if (!showPlate) {
     const core = new THREE.Mesh(extrudeY(ellipsePts(ai * 0.78, bi * 0.64, 48), y0, FLOOR_H * 0.82), new THREE.MeshStandardMaterial({ color: 0xbdb7ab, roughness: 0.9 })); core.castShadow = true; floorGroup.add(core);
     for (const a of apts) {
       const { from, to } = a.slotR; const gap = 0.0016; const th0 = -2 * Math.PI * (from + gap), th1 = -2 * Math.PI * (to - gap); const n = Math.max(4, Math.ceil((to - from) * 120));
@@ -390,6 +415,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
       const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: statusMap(a.status, base), roughness: 0.7, transparent: true, opacity: 0.93 });
       const m = new THREE.Mesh(geo, mat); m.castShadow = true; m.userData = { kind: 'apt', id: a.id, status: a.status, base };
       floorGroup.add(m); aptMeshes.push(m);
+    }
     }
     // corridor ring floor
     floorGroup.visible = true;
