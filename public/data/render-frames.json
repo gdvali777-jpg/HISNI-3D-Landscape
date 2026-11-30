@@ -17,8 +17,9 @@
       "placeholder": false,
       "focal": [0.5, 0.45],
       "label": {
-        "ka": "ოთხი ბლოკი",
-        "en": "Four blocks"
+        "ka": "4 ბლოკი",
+        "en": "4 blocks",
+        "ru": "4 блока"
       },
       "blocks": {
         "I": [
@@ -100,8 +101,9 @@
       "placeholder": false,
       "focal": [0.46, 0.4],
       "label": {
-        "ka": "ოთხი ბლოკი",
-        "en": "Four blocks"
+        "ka": "4 ბლოკი",
+        "en": "4 blocks",
+        "ru": "4 блока"
       },
       "blocks": {
         "IV": [
