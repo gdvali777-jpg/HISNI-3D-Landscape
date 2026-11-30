@@ -121,6 +121,19 @@ async function tapScene(page, point) {
     fire('pointerup');
   }, point);
 }
+async function tapFloor(page, block, floor) {
+  const point = await page.evaluate(({ block, floor }) => {
+    const hit = window.__hisni.S.floorScreenPoint(block, floor);
+    if (!hit) return null;
+    const canvas = document.querySelector('#viewport canvas');
+    const fire = (type) => canvas.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: hit.x, clientY: hit.y, pointerId: 1, pointerType: 'mouse' }));
+    fire('pointerdown');
+    fire('pointerup');
+    return hit;
+  }, { block, floor });
+  expect(point, `${block} floor ${floor}`).toBeTruthy();
+  return point;
+}
 
 test('desktop 3d: the white elevation is gone and a floor tap opens that floor', async ({ page }, info) => {
   test.skip(phone(info), 'desktop only');
@@ -191,26 +204,17 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.waitForTimeout(1100);
-  let point = await stableScenePoint(page, 'II', 35);
+  const point = await stableScenePoint(page, 'II', 35);
   await assertOnCanvas(page, point);
-  await tapScene(page, point);
+  await tapFloor(page, 'II', 35);
   const label = page.locator('#scene-range');
-  try {
-    await expect(label).toBeVisible({ timeout: 2500 });
-  } catch {
-    point = await stableScenePoint(page, 'II', 35);
-    await assertOnCanvas(page, point);
-    await tapScene(page, point);
-  }
   await expect(label).toBeVisible();
   await expect(label).toHaveAttribute('data-lo', '27');
   await expect(label).toHaveAttribute('data-hi', '36');
   await expect(label).toContainText('სართულები 27–36');
   await expect(page.locator('#explorer')).toHaveClass(/is-collapsed/);
-  await page.waitForTimeout(800);
-  const again = await scenePoint(page, 'II', 35);
-  await assertOnCanvas(page, again);
-  await tapScene(page, again);
+  await stableScenePoint(page, 'II', 35);
+  await tapFloor(page, 'II', 35);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 35');
   await page.waitForFunction(() => {
     const s = window.__hisni.S.cutawayState();
@@ -239,6 +243,18 @@ test('apartment card shows every drone direction for that floor', async ({ page 
   expect(check.none).toBeNull();
   await page.goto('/?apt=B1-36-511');
   await expect(page.locator('#apt-card .floor-view')).toContainText('უახლოესი კადრი, სართული 31', { timeout: 50000 });
+});
+
+test('apartment card links the official floor and apartment PDFs', async ({ page }) => {
+  await page.goto('/?apt=B1-16-171');
+  const floor = page.locator('#apt-card a.plan-pdf[data-kind="floor"]');
+  const unit = page.locator('#apt-card a.plan-pdf[data-kind="unit"]');
+  await expect(floor).toBeVisible({ timeout: 50000 });
+  await expect(floor).toHaveAttribute('href', /plans\/sales\/I\/floor-16\.pdf/);
+  await expect(unit).toHaveAttribute('href', /plans\/sales\/I\/unit-01\.pdf/);
+  await page.goto('/?apt=B2-16-191');
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="floor"]')).toHaveAttribute('href', /plans\/sales\/II\/floor-16\.pdf/);
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="unit"]')).toHaveAttribute('href', /plans\/sales\/II\/t2-unit-01\.pdf/);
 });
 
 test('apartment card shows illustrative interiors for the type', async ({ page }) => {
