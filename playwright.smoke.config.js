@@ -11,14 +11,17 @@ const viewports = {
 
 export default defineConfig({
   testDir: 'tests/smoke',
-  timeout: 60_000,
+  timeout: 90_000,
   expect: { timeout: 12_000 },
   fullyParallel: true,
   workers: 2,
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:5199',
-    ...(chrome ? { launchOptions: { executablePath: chrome, args: ['--disable-gpu'] } } : {}),
+    launchOptions: {
+      ...(chrome ? { executablePath: chrome } : {}),
+      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+    },
   },
   projects: Object.entries(viewports).map(([name, viewport]) => ({
     name,

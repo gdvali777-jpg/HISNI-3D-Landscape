@@ -92,13 +92,20 @@ test('desktop: a floor tap opens that floor and does not zoom', async ({ page },
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 20');
 });
 
-test('desktop isometry: the first tap opens the floor', async ({ page }, info) => {
+async function scenePoint(page, block, floor) {
+  await page.waitForFunction(() => window.__hisni?.S?.floorScreenPoint, null, { timeout: 50000 });
+  return page.evaluate(({ block, floor }) => window.__hisni.S.floorScreenPoint(block, floor), { block, floor });
+}
+
+test('desktop 3d: the white elevation is gone and a floor tap opens that floor', async ({ page }, info) => {
   test.skip(phone(info), 'desktop only');
   await page.goto('/?view=3d');
-  await page.locator('#iso-svg .iso-floor[data-block="II"][data-floor="20"]').click({ force: true });
+  await expect(page.locator('#isometry-view')).toBeHidden();
+  await expect(page.locator('#viewport canvas')).toBeVisible();
+  const point = await scenePoint(page, 'II', 20);
+  await page.mouse.click(point.x, point.y);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 20');
-  expect(await page.locator('.iso-stage').evaluate((el) => el.style.transform)).toBe('');
-  await expect(page.locator('#iso-range')).toHaveCount(0);
+  await expect(page.locator('#scene-range')).toBeHidden();
 });
 
 test('phone render: first tap zooms a 10-floor range, second tap opens that floor', async ({ page }, info) => {
@@ -145,32 +152,20 @@ test('phone render: a downward swipe moves the range to lower floors', async ({ 
   await expect(page.locator('#floor-range')).toHaveAttribute('data-hi', '31');
 });
 
-test('phone isometry: first tap zooms, second tap opens the floor', async ({ page }, info) => {
+test('phone 3d: first tap frames a floor range, second tap opens that floor', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'one phone width');
   await page.goto('/?view=3d');
   await page.locator('#intro-toggle').click();
-  const floor = page.locator('#iso-svg .iso-floor[data-block="II"][data-floor="35"]');
-  async function clickPath() {
-    const point = await floor.evaluate((el) => {
-      const box = el.getBoundingClientRect();
-      for (let y = box.top + 1; y < box.bottom; y += 2) {
-        const x = box.left + box.width / 2;
-        if (document.elementFromPoint(x, y) === el) return { x, y };
-      }
-      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-    });
-    await page.mouse.click(point.x, point.y);
-  }
-  await clickPath();
-  const label = page.locator('#iso-range');
+  const point = await scenePoint(page, 'II', 35);
+  await page.mouse.click(point.x, point.y);
+  const label = page.locator('#scene-range');
   await expect(label).toBeVisible();
   await expect(label).toHaveAttribute('data-lo', '27');
   await expect(label).toHaveAttribute('data-hi', '36');
+  await expect(label).toContainText('სართულები 27–36');
   await expect(page.locator('#explorer')).toBeHidden();
-  const h = await floor.evaluate((el) => el.getBoundingClientRect().height);
-  expect(h).toBeGreaterThanOrEqual(20);
-  expect(h).toBeLessThanOrEqual(48);
-  await clickPath();
+  const again = await scenePoint(page, 'II', 35);
+  await page.mouse.click(again.x, again.y);
   await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 35');
 });
 

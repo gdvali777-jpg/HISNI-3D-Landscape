@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GroundedSkybox } from 'three/examples/jsm/objects/GroundedSkybox.js';
+import { floorIsGreen } from './floor-match.js';
 
 export const FLOOR_H = 3.45;
 export const FLOORS = 36;
@@ -185,7 +186,7 @@ function ribbon(line, w, y, color, out) {
 }
 
 const idle = () => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout: 120 }) : setTimeout(r, 0)));
-export async function createScene(container, ctx, { weak = false, onPick, onHover, onProgress } = {}) {
+export async function createScene(container, ctx, { weak = false, onPick, onHover, onProgress, onRangeSwipe, apartments = [] } = {}) {
   let _t = performance.now(); const DBG = location.search.includes('debug');
   const step = async (p) => { if (DBG) console.log('[hisni] step', p, Math.round(performance.now() - _t)); onProgress?.(p); await idle(); _t = performance.now(); };
   const renderer = new THREE.WebGLRenderer({ antialias: !weak, powerPreference: 'high-performance', preserveDrawingBuffer: true });
@@ -269,37 +270,68 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   court(64, -20, 20, 10, THREE.MathUtils.degToRad(-4), PODIUM_H + 0.1, 0x4f7db0);
   court(-71, 5, 20, 10, THREE.MathUtils.degToRad(-35), PODIUM_H + 0.1, 0x4f7db0);
 
-  // towers
-  const ft = facadeTextures();
+  // Towers are plain massing. No facade, window grid, or slab edges.
+  // Each residential floor is only a green or red band.
+  const BAND_GREEN = 0x8b9b46;
+  const BAND_RED = 0xd22a24;
   const towers = new Map();
+  const floorBands = [];
   for (const T of ctx.towers) {
     const g = new THREE.Group(); g.position.set(T.x, 0, T.z); g.rotation.y = THREE.MathUtils.degToRad(T.rot);
     const outline = T.shape === 'ellipse' ? ellipsePts(T.a, T.b) : rrectPts(T.w, T.d, 13);
     const body = offsetPts(outline, -0.6);
     const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e5), gclip = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1e5);
-    const tex = ft.day.clone(); tex.repeat.set(1 / 16, 1 / 8); tex.needsUpdate = true; const ntex = ft.night.clone(); ntex.repeat.set(1 / 16, 1 / 8); ntex.needsUpdate = true;
-    const bodyMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: ntex, emissive: 0x000000, roughness: 0.62, metalness: 0.05, clippingPlanes: [clip] });
+    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92, metalness: 0, clippingPlanes: [clip] });
     const bodyMesh = new THREE.Mesh(stripGeo(body, PODIUM_H, TOP_Y, 1.9, FLOOR_H), bodyMat); bodyMesh.castShadow = !weak; bodyMesh.receiveShadow = true;
     bodyMesh.userData = { kind: 'tower', id: T.id }; g.add(bodyMesh);
-    // slabs (fibre-cement edges), one instanced mesh per tower
-    const slabGeo = extrudeY(offsetPts(outline, 0.15), 0, 0.32, { curveSegments: 4 });
-    const slabMat = new THREE.MeshStandardMaterial({ color: C.fiber, roughness: 0.85, clippingPlanes: [clip] });
-    const nSl = FLOORS - 4; const slabs = new THREE.InstancedMesh(slabGeo, slabMat, nSl); const m4 = new THREE.Matrix4();
-    for (let i = 0; i < nSl; i++) { m4.makeTranslation(0, PODIUM_H + i * FLOOR_H + FLOOR_H - 0.32, 0); slabs.setMatrixAt(i, m4); }
-    slabs.castShadow = !weak; slabs.userData = { kind: 'tower', id: T.id }; g.add(slabs);
-    // roof + crown
+    for (let floor = 6; floor <= FLOORS; floor++) {
+      const y0 = (floor - 1) * FLOOR_H;
+      const free = floorIsGreen(apartments, T.id, floor);
+      const mat = new THREE.MeshStandardMaterial({
+        color: free ? BAND_GREEN : BAND_RED,
+        transparent: true,
+        opacity: 0.58,
+        roughness: 0.9,
+        metalness: 0,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
+        clippingPlanes: [clip],
+      });
+      const band = new THREE.Mesh(stripGeo(offsetPts(outline, 0.08), y0, y0 + FLOOR_H, 8, 8), mat);
+      band.castShadow = false;
+      band.userData = { kind: 'floor', id: T.id, floor };
+      g.add(band);
+      floorBands.push(band);
+    }
+    const mass = new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92 });
     const roofG = new THREE.Group();
-    const roof = new THREE.Mesh(flatShapeGeo(outline, TOP_Y + 0.1), new THREE.MeshStandardMaterial({ color: 0x8f8a83, roughness: 0.9 })); roofG.add(roof);
-    const crown = new THREE.Mesh(stripGeo(offsetPts(outline, 0.2), TOP_Y, TOP_Y + 3.1, 4, 4), new THREE.MeshStandardMaterial({ color: C.terracottaDark, roughness: 0.7, side: THREE.DoubleSide })); roofG.add(crown);
-    const mech = new THREE.Mesh(new THREE.BoxGeometry(T.shape === 'ellipse' ? 16 : 14, 4.5, 7), new THREE.MeshStandardMaterial({ color: 0xdcd6c9, roughness: 0.9 })); mech.position.y = TOP_Y + 2.3; roofG.add(mech);
-    roofG.traverse((o) => { if (o.isMesh) { o.castShadow = !weak; o.userData = { kind: 'tower', id: T.id }; } }); g.add(roofG);
-    // ghost of the upper part when a floor is cut away
-    const ghost = new THREE.Mesh(bodyMesh.geometry, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false, clippingPlanes: [gclip] })); ghost.visible = false; g.add(ghost);
-    // highlight outline ring (shown on hover/selection)
-    const ring = new THREE.Mesh(stripGeo(offsetPts(outline, 1.2), PODIUM_H + 0.3, PODIUM_H + 1.2, 4, 4), new THREE.MeshBasicMaterial({ color: C.secondary, side: THREE.DoubleSide, transparent: true, opacity: 0.95 }));
-    ring.visible = false; g.add(ring);
+    const roof = new THREE.Mesh(flatShapeGeo(outline, TOP_Y + 0.1), mass);
+    roofG.add(roof);
+    const crown = new THREE.Mesh(stripGeo(offsetPts(outline, 0.2), TOP_Y, TOP_Y + 3.1, 4, 4), new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92, side: THREE.DoubleSide }));
+    roofG.add(crown);
+    const mech = new THREE.Mesh(new THREE.BoxGeometry(T.shape === 'ellipse' ? 16 : 14, 4.5, 7), new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92 }));
+    mech.position.y = TOP_Y + 2.3;
+    roofG.add(mech);
+    roofG.traverse((o) => { if (o.isMesh) { o.castShadow = !weak; o.userData = { kind: 'roof', id: T.id }; } });
+    g.add(roofG);
+    const ghost = new THREE.Mesh(bodyMesh.geometry, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.12, depthWrite: false, clippingPlanes: [gclip] }));
+    ghost.visible = false;
+    g.add(ghost);
+    const ring = new THREE.Mesh(stripGeo(offsetPts(outline, 1.2), PODIUM_H + 0.3, PODIUM_H + 1.2, 4, 4), new THREE.MeshBasicMaterial({ color: C.secondary, side: THREE.DoubleSide, transparent: true, opacity: 0 }));
+    ring.visible = false;
+    g.add(ring);
     layers.project.add(g);
-    towers.set(T.id, { T, group: g, outline, bodyMat, slabMat, ring, ghost, roofG, clip, gclip, label: new THREE.Vector3(T.x, TOP_Y + 12, T.z) });
+    towers.set(T.id, { T, group: g, outline, bodyMat, ring, ghost, roofG, clip, gclip, label: new THREE.Vector3(T.x, TOP_Y + 12, T.z) });
+  }
+  function paintFloorBands(apartments) {
+    for (const band of floorBands) {
+      const free = floorIsGreen(apartments || [], band.userData.id, band.userData.floor);
+      band.material.color.setHex(free ? BAND_GREEN : BAND_RED);
+      band.material.opacity = 0.58;
+    }
+    request();
   }
 
   await step(0.75);
@@ -1402,6 +1434,39 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const dir = new THREE.Vector3(-0.55, 0, 1).normalize();
     flyTo(new THREE.Vector3(p.x + dir.x * 270, 175, p.z + dir.z * 270), new THREE.Vector3(p.x, 62, p.z));
   }
+  function focusFloorSpan(id, lo, hi) {
+    const tw = towers.get(id); if (!tw) return;
+    const p = tw.group.position;
+    const y0 = (lo - 1) * FLOOR_H;
+    const y1 = hi * FLOOR_H;
+    const mid = (y0 + y1) / 2;
+    const span = Math.max(FLOOR_H, y1 - y0);
+    const px = renderer.domElement.clientHeight || 800;
+    const want = Math.max(80, (hi - lo + 1) * 27);
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    const dist = (span * px / want) / (2 * Math.tan(fov / 2));
+    const dir = new THREE.Vector3(-0.42, 0.12, 1).normalize();
+    const aim = new THREE.Vector3(p.x, mid, p.z);
+    flyTo(aim.clone().addScaledVector(dir, dist), aim, 0.55);
+  }
+  function floorScreenPoint(id, floor) {
+    const band = floorBands.find((b) => b.userData.id === id && b.userData.floor === floor);
+    if (!band) return null;
+    const box = new THREE.Box3().setFromObject(band);
+    const c = box.getCenter(new THREE.Vector3()).project(camera);
+    const r = renderer.domElement.getBoundingClientRect();
+    const x = (c.x * 0.5 + 0.5) * r.width + r.left;
+    const y = (-c.y * 0.5 + 0.5) * r.height + r.top;
+    for (let dy = 0; dy <= 48; dy += 2) {
+      for (const sign of [0, 1, -1]) {
+        if (dy === 0 && sign !== 0) continue;
+        const yy = y + sign * dy;
+        const hit = pick({ clientX: x, clientY: yy });
+        if (hit?.kind === 'floor' && hit.id === id && hit.floor === floor) return { x, y: yy };
+      }
+    }
+    return { x, y };
+  }
   function focusFloor(id, floor) {
     const tw = towers.get(id); const p = tw.group.position; const y = (floor - 1) * FLOOR_H;
     if (realCam && realView) {
@@ -1420,11 +1485,47 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const r = renderer.domElement.getBoundingClientRect(); ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     if (aptMeshes.length) { const h = ray.intersectObjects(aptMeshes, false)[0]; if (h) return h.object.userData; }
-    const objs = []; towers.forEach((tw) => tw.group.traverse((o) => { if (o.isMesh && o.userData.kind === 'tower' && o.visible) objs.push(o); }));
+    const objs = []; towers.forEach((tw) => tw.group.traverse((o) => {
+      const kind = o.userData?.kind;
+      if (o.isMesh && o.visible && (kind === 'tower' || kind === 'floor' || kind === 'roof')) objs.push(o);
+    }));
     const hits = ray.intersectObjects(objs, false).filter((h) => !activeTower || h.object.userData.id !== activeTower.T.id || h.point.y <= activeTower.clip.constant + 0.1);
     return hits[0]?.object.userData || null;
   }
   let down = null;
+  let rangeSwipe = false;
+  let swipe = null;
+  function setRangeSwipe(on) { rangeSwipe = !!on; if (!rangeSwipe) controls.enabled = true; }
+  renderer.domElement.addEventListener('pointerdown', (e) => {
+    down = [e.clientX, e.clientY];
+    swipe = rangeSwipe ? { x: e.clientX, y: e.clientY, vertical: false } : null;
+    autoRotate = false;
+  }, true);
+  renderer.domElement.addEventListener('pointermove', (e) => {
+    if (!swipe) return;
+    const dy = e.clientY - swipe.y;
+    const dx = e.clientX - swipe.x;
+    if (Math.abs(dy) > 16 && Math.abs(dy) > Math.abs(dx)) {
+      swipe.vertical = true;
+      controls.enabled = false;
+      e.preventDefault();
+      e.stopPropagation();
+    }
+  }, true);
+  renderer.domElement.addEventListener('pointerup', (e) => {
+    if (swipe?.vertical && Math.abs(e.clientY - swipe.y) > 48) {
+      const dir = e.clientY < swipe.y ? 1 : -1;
+      controls.enabled = true;
+      swipe = null;
+      down = null;
+      onRangeSwipe?.(dir);
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    controls.enabled = true;
+    swipe = null;
+  }, true);
   renderer.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; autoRotate = false; });
   renderer.domElement.addEventListener('pointerup', (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6) onPick?.(pick(e)); down = null; });
   let hoverT = 0;
@@ -1504,7 +1605,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     scene.environment = null;
   }
   return {
-    renderer, camera, controls, setLight, views, focusTower, focusFloor, highlightTower, buildFloor, clearFloor, recolorApts, addLabel, request,
+    renderer, camera, controls, setLight, views, focusTower, focusFloor, focusFloorSpan, floorScreenPoint, setRangeSwipe, paintFloorBands, highlightTower, buildFloor, clearFloor, recolorApts, addLabel, request,
     tourAnchors: [1, 2, 3].map((id) => ({ id, x: REAL_VIEWS[id].pos[0], y: REAL_VIEWS[id].pos[1], z: REAL_VIEWS[id].pos[2] })),
     focusPoint(x, z) { flyTo(new THREE.Vector3(x - 70, 60, z + 110), new THREE.Vector3(x, 8, z), 0.85); },
     setLayer(name, on) { if (name === 'labels') return; layerWant[name] = on; applyLayerVis(); shadowsDirty(); request(); },

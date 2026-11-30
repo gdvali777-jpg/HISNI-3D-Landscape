@@ -578,6 +578,53 @@ document.addEventListener('click', (e) => {
   if (!b || b.closest('#tour')) return;
   openTour(b.dataset.tourView);
 });
+let floorRange = null;
+function phoneBands() { return matchMedia('(max-width: 768px)').matches; }
+function floorWindow(floor) {
+  const min = 6, max = 36, span = 10;
+  let hi = Math.min(max, Math.max(floor + 4, min + span - 1));
+  let lo = hi - span + 1;
+  if (lo < min) { lo = min; hi = Math.min(max, lo + span - 1); }
+  if (hi > max) { hi = max; lo = Math.max(min, hi - span + 1); }
+  return { lo, hi };
+}
+function paintSceneRange() {
+  let label = document.querySelector('#scene-range');
+  if (!label) {
+    label = document.createElement('p');
+    label.id = 'scene-range';
+    label.className = 'floor-range';
+    app.appendChild(label);
+  }
+  if (!floorRange || renderMode || !phoneBands()) { label.hidden = true; return; }
+  label.hidden = false;
+  label.dataset.lo = String(floorRange.lo);
+  label.dataset.hi = String(floorRange.hi);
+  label.textContent = t('floorSpan').replace('{lo}', floorRange.lo).replace('{hi}', floorRange.hi);
+}
+function clearSceneRange() {
+  floorRange = null;
+  state.scene?.setRangeSwipe(false);
+  paintSceneRange();
+}
+function showFloorRange(block, floor) {
+  const w = floorWindow(floor);
+  floorRange = { block, lo: w.lo, hi: w.hi };
+  state.scene?.setRangeSwipe(true);
+  state.scene?.focusFloorSpan(block, w.lo, w.hi);
+  paintSceneRange();
+}
+function shiftFloorRange(dir) {
+  if (!floorRange) return;
+  const span = floorRange.hi - floorRange.lo;
+  let lo = floorRange.lo + dir * 5;
+  let hi = lo + span;
+  if (hi > 36) { hi = 36; lo = hi - span; }
+  if (lo < 6) { lo = 6; hi = lo + span; }
+  floorRange = { block: floorRange.block, lo, hi };
+  state.scene?.focusFloorSpan(floorRange.block, lo, hi);
+  paintSceneRange();
+}
 function setView(v, opts = {}) {
   state.roof = false;
   state.roofKind = null;
@@ -595,10 +642,10 @@ function setView(v, opts = {}) {
   document.documentElement.dataset.view = v;
   const S = state.scene;
   if (S) {
-    if (v === 'intro') { S.clearFloor(); S.highlightTower(null); if (mapMode === 'neighborhood') S.views.neighborhood(); else S.views.overview(); }
-    if (v === 'towers') { S.clearFloor(); S.highlightTower(null); S.views.towers(); }
-    if (v === 'block') { S.clearFloor(); S.highlightTower(state.tower); S.focusTower(state.tower); }
-    if (v === 'floor') { S.highlightTower(null); S.buildFloor(state.tower, state.floor, floorApts(), (a) => statusColorHex[a.status] ?? 0x999999); recolor(); S.focusFloor(state.tower, state.floor); }
+    if (v === 'intro') { clearSceneRange(); S.clearFloor(); S.highlightTower(null); if (mapMode === 'neighborhood') S.views.neighborhood(); else S.views.overview(); }
+    if (v === 'towers') { clearSceneRange(); S.clearFloor(); S.highlightTower(null); S.views.towers(); }
+    if (v === 'block') { S.clearFloor(); S.highlightTower(state.tower); clearSceneRange(); }
+    if (v === 'floor') { clearSceneRange(); S.highlightTower(null); S.buildFloor(state.tower, state.floor, floorApts(), (a) => statusColorHex[a.status] ?? 0x999999); recolor(); S.focusFloor(state.tower, state.floor); }
   }
   if (v !== 'floor') state.apt = null;
   if (renderMode) {
@@ -1405,7 +1452,7 @@ function paintIsoPois() {
   const box = $('#iso-pois');
   const root = $('#isometry-view');
   if (!box || !root) return;
-  const hideAll = app.classList.contains('hide-labels') || app.classList.contains('is-render') || root.hidden;
+  const hideAll = app.classList.contains('hide-labels') || app.classList.contains('is-render') || renderMode;
   const rows = POIS.filter((p) => enabledCats.has(p.cat));
   box.hidden = hideAll || !rows.length;
   if (box.hidden) { closePoiPop(); return; }
@@ -1825,8 +1872,8 @@ async function leaveRender() {
   }
   document.documentElement.dataset.view = state.view;
   const hadScene = !!state.scene;
-  if (!isoApi) await startIsometry();
-  else isoApi.show();
+  if (!state.scene) await start3D(bootQuery, ctxPromise);
+  else paintIsoPois();
   showOnly(state.view === 'intro' ? 'intro' : 'explorer');
   // The first 3D build already focuses the floor, then the line above hides the card.
   // Open it again. A scene that was already running still needs setView to aim the camera.
@@ -1871,7 +1918,7 @@ async function boot() {
   track('page_view', { view: renderMode ? 'render' : state.view, lang: getLang() });
   lastViewKey = viewKey();
   if (renderMode) { await openRender(); return; }
-  try { await startIsometry(); } catch (e) { console.warn('[hisni] isometry unavailable', e); $('#loading').classList.add('done'); }
+  try { await start3D(params, ctxPromise); } catch (e) { console.warn('[hisni] 3d unavailable', e); startFallback(); }
 }
 async function startIsometry() {
   if (!isoApi) {
@@ -1906,6 +1953,8 @@ async function start3D(params, ctxP) {
   const S = await createScene($('#viewport'), ctx, {
     onProgress: (p) => { $('#loading i').style.width = Math.round(p * 100) + '%'; },
     weak,
+    apartments: state.doc?.apartments || [],
+    onRangeSwipe: (dir) => shiftFloorRange(dir),
     onPick: (hit) => {
       if (state.apt) {
         if (hit && hit.kind === 'apt') return selectApt(hit.id);
@@ -1914,17 +1963,31 @@ async function start3D(params, ctxP) {
       }
       if (!hit) return;
       if (hit.kind === 'apt') return selectApt(hit.id);
+      if (hit.kind === 'roof') return openRoof(hit.id);
+      if (hit.kind === 'floor') {
+        if (!blockOf(hit.id)?.has_data) return setView('block', { tower: hit.id });
+        if (phoneBands() && (!floorRange || floorRange.block !== hit.id || hit.floor < floorRange.lo || hit.floor > floorRange.hi)) {
+          showFloorRange(hit.id, hit.floor);
+          return;
+        }
+        return setView('floor', { tower: hit.id, floor: hit.floor });
+      }
       if (hit.kind === 'tower') { if (state.view === 'floor' && hit.id === state.tower) return; setView('block', { tower: hit.id }); }
     },
     onHover: (hit, e) => {
       if (!tip) { tip = document.createElement('div'); tip.className = 'tooltip'; app.appendChild(tip); }
       if (!hit) { tip.hidden = true; if (state.view === 'towers') S.highlightTower(null); return; }
-      tip.hidden = false; tip.style.left = e.clientX + 'px'; tip.style.top = e.clientY + 'px';
-      if (hit.kind === 'apt') { const a = aptById(hit.id); tip.textContent = `№ ${a.number} · ${kindLabel(a.type.kind)} · ${a.area} ${m2()}${showsPrice(a) ? ` · ${priceOf(a)}` : ''} · ${statusLabel(a.status)}`; }
+      tip.hidden = false;
+      tip.style.left = `${Math.max(8, e.clientX - 28)}px`;
+      tip.style.top = `${Math.max(8, e.clientY - 42)}px`;
+      if (hit.kind === 'floor') tip.textContent = `${t('floor')} ${hit.floor}`;
+      else if (hit.kind === 'roof') tip.textContent = t('roofTypes');
+      else if (hit.kind === 'apt') { const a = aptById(hit.id); tip.textContent = `№ ${a.number} · ${kindLabel(a.type.kind)} · ${a.area} ${m2()}${showsPrice(a) ? ` · ${priceOf(a)}` : ''} · ${statusLabel(a.status)}`; }
       else { tip.textContent = towerName(hit.id); if (state.view === 'towers' || state.view === 'intro') S.highlightTower(hit.id); }
     },
   });
   state.scene = S; window.__hisni = { S, state };
+  paintIsoPois();
   makeLabels(S);
   const needle = $('#needle');
   S.controls.addEventListener('change', () => { needle.style.transform = `rotate(${(S.controls.getAzimuthalAngle() * 180) / Math.PI}deg)`; });
