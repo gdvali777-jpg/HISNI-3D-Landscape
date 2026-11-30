@@ -656,9 +656,15 @@ $('#crumbs').addEventListener('click', (e) => {
 
 function blockOf(id) { return state.doc.blocks.find((x) => x.id === id); }
 function blockSource(id) { return blockOf(id)?.source; }
-const dmy = (d) => (d ? d.split('-').reverse().join('.') : '');
-function srcLabel(id) { const b = blockOf(id); const d = dmy(b?.snapshot) || snapDate(); return d ? `${t('priceUpdated')} ${d}` : (b?.source ? '' : t('sample')); }
-function sourceNote(id) { const b = blockOf(id); if (!b?.source) return t('sampleNote'); return srcLabel(id); }
+function updatedOn() {
+  const raw = state.doc?.meta?.updated || state.doc?.meta?.site_snapshot?.date || '';
+  const d = String(raw).slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('.') : '';
+}
+function updatedNote() {
+  const d = updatedOn();
+  return d ? `${t('infoUpdated')} ${d}` : t('infoUpdated');
+}
 function freeCount(id) { return state.doc.apartments.filter((a) => a.block === id && a.status === 'available').length; }
 function paintIntro() {
   const el = $('#intro-avail'); if (!el || !state.doc) return;
@@ -708,7 +714,7 @@ function renderExplorer() {
     const countClass = !statusFilterOn() ? '' : sts.length === 1 ? `count-${sts[0]}` : 'count-mixed';
     el.innerHTML = `<p class="eyebrow">${towerName(b.id)}</p><h2>${t('chooseFloor')}</h2><p>${t('residentialFloors')} · ${filteredCount(blockApts)} ${t('apartments')}</p>${legend(b.id)}
       <div class="floor-grid ${countClass}" role="group" aria-label="${t('chooseFloor')}">${floors.map((f) => { const n = floorCount(b.id, f); return `<button data-floor="${f}" class="${n ? '' : 'none'}" aria-label="${esc(t('floor'))} ${f}, ${esc(floorCountLabel(n))}"><b>${f}</b><small>${n}</small></button>`; }).join('')}</div>
-      <p class="note">${b.typical_floor_plan ? `<a href="${BASE}${b.typical_floor_plan}" target="_blank" rel="noopener">${t('typeL')} ↗</a> · ` : ''}${sourceNote(b.id)}</p>`;
+      <p class="note">${b.typical_floor_plan ? `<a href="${BASE}${b.typical_floor_plan}" target="_blank" rel="noopener">${t('typeL')} ↗</a> · ` : ''}${esc(updatedNote())}</p>`;
   } else if (state.view === 'floor') {
     const block = blockOf(state.tower);
     if (block && !block.has_data) {
@@ -729,7 +735,7 @@ function renderExplorer() {
     el.innerHTML = `<p class="eyebrow">${esc(towerName(state.tower))} · ${esc(t('floor'))} ${esc(state.floor)}</p><h2>${esc(floorHeading(listed.length))}</h2>${totalLine}<p>${renderMode ? t('selectAptList') : t('selectApt')}</p>${legend(state.tower)}
       ${list}
       <div class="floor-grid" style="margin-top:10px;grid-template-columns:repeat(2,1fr)">${state.floor < 36 ? `<button data-floor="${state.floor + 1}">↑ ${state.floor + 1}</button>` : '<span></span>'}${state.floor > 6 ? `<button data-floor="${state.floor - 1}">↓ ${state.floor - 1}</button>` : ''}</div>
-      <p class="note">${t('schematicNote')} ${sourceNote(state.tower)}</p>`;
+      <p class="note">${esc(updatedNote())}</p>`;
   }
 }
 const ROOF_KINDS = ['studio', '1br', '2br', '3br', 'penthouse'];
@@ -879,7 +885,7 @@ function renderCard() {
       <div><small>${t('orientation')}</small><b>${a.facing ? orientLabel(a.facing) : '—'}</b></div>
       ${showsPrice(a) && a.price_per_m2_usd ? `<div><small>${t('price')}</small><b>${fmtUsd(a.price_per_m2_usd)} / ${m2()}</b></div>` : ''}
     </div>
-    <p class="note">* ${t('schematicNote')} ${sourceNote(a.block)}</p>
+    <p class="note">${esc(updatedNote())}</p>
     </div>
     <div class="cta-row">${aptActions(a)}</div>`;
 }
@@ -997,7 +1003,7 @@ function renderFilters() {
     <p><b>${shownCount}</b> ${t('results')}</p>
     <ul class="apt-list results" aria-label="${t('list')}">${shown.slice(0, filterLimit).map((a) => `<li><button data-apt="${a.id}"><i class="dot ${a.status}"></i><span><b>№ ${a.number}</b> · ${towerName(a.block)} · ${t('floor')} ${a.floor}<br/><span class="meta">${kindLabel(a.type.kind)} · ${a.area} ${m2()} · ${statusLabel(a.status)}</span></span>${showsPrice(a) ? `<span class="pr">${priceOf(a)}</span>` : ''}</button></li>`).join('') || `<li>${t('noResults')}</li>`}</ul>
     ${shown.length > filterLimit ? `<button type="button" class="btn-ghost more" data-more>${t('showMore')} (+${Math.min(40, shown.length - filterLimit)})</button>` : ''}
-    <p class="note">${t('priceUpdated')} ${snapDate()}</p>
+    <p class="note">${esc(updatedNote())}</p>
     <div class="filter-foot"><button class="btn-ghost" data-reset>${t('reset')}</button><button class="primary" data-close>${t('showList')} (${shownCount})</button></div>`;
   el.scrollTop = scroll;
   placeBlockMenu();

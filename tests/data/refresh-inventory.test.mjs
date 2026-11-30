@@ -36,6 +36,7 @@ test('status and price change; price only kept for available', () => {
   assert.equal(a.price_per_m2_usd, Math.round((123456 / a.area_m2) * 100) / 100);
   const s = next.apartments.find((x) => x.status === 'sold' && x.price_usd != null);
   assert.equal(s, undefined, 'sold apartments carry no price');
+  assert.equal(next.meta.updated, '2030-01-01');
   assert.equal(next.meta.site_snapshot.date, '2030-01-01');
   assert.equal(next.blocks.find((b) => b.id === 'III').snapshot, '2030-01-01');
   assert.equal(next.blocks.find((b) => b.id === 'IV').snapshot, doc.blocks.find((b) => b.id === 'IV').snapshot);
