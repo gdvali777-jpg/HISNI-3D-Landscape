@@ -1242,7 +1242,7 @@ function tourCards() {
 }
 function openAbout() {
   const d = $('#about'); const L = STRINGS[getLang()];
-  const renders = ['aerial-day', 'aerial-night', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
+  const renders = ['aerial-day', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
   d.innerHTML = `<div class="dlg"><div class="dlg-head"><div><p class="eyebrow">${t('brandGroup')}</p><h2>${t('aboutTitle')}</h2></div><button class="x" data-close aria-label="${t('close')}">×</button></div>
     ${tourCards()}
     ${L.aboutBody.slice(0, 3).map((p) => `<p>${esc(p)}</p>`).join('')}

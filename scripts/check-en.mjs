@@ -60,12 +60,10 @@ await page.waitForFunction(() => document.querySelector('#block-btn')?.textConte
 await page.click('#places-btn');
 await page.waitForTimeout(300);
 await scan(page, 'render-day-places');
-await page.click('#night-mode');
-await page.waitForTimeout(800);
 await page.click('#block-btn');
 await page.locator('#block-menu [data-block="I"]').click();
 await page.waitForTimeout(400);
-await scan(page, 'render-night');
+await scan(page, 'render-day-block');
 await browser.close();
 if (hits.length) {
   console.error(JSON.stringify(hits, null, 2));
