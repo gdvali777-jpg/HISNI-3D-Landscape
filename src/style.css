@@ -338,6 +338,7 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 .render-block-menu small { font-size: var(--font-xs); color: var(--text-muted); }
 .render-block-menu button[aria-checked="true"] small { color: inherit; }
 .places-panel { width: min(460px, calc(100vw - 2 * var(--edge))); padding: var(--space-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.places-title { flex: 1 0 100%; margin: 0; padding: 2px 8px 4px; font-size: 14px; font-weight: 700; line-height: 1.3; }
 .places-cats { display: flex; gap: 6px; flex: 1 1 180px; flex-wrap: wrap; min-width: 0; }
 .places-list-toggle { min-height: var(--control-h); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--primary-d); font-weight: 600; text-align: left; padding: 0 var(--space-2); flex: 1 0 100%; }
 .places-cats button { flex: none; min-height: var(--control-h); min-width: var(--control-h); border: 0; border-radius: var(--radius-pill); padding: 0 var(--space-3); background: #fff; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--primary); }
@@ -633,6 +634,8 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .tour-card { flex: 0 0 78%; scroll-snap-align: start; aspect-ratio: 16/9; }
 }
 @media (max-width: 400px) and (min-height: 521px) {
+  .header-nav, .block-picker { flex-wrap: wrap; }
+  #places-btn { max-width: 100%; }
   :root {
     /* The nav wraps onto its own lines, so the breadcrumbs need a third header row. */
     --top-stage: calc(var(--top-safe) + 3 * var(--control-h) + 3 * var(--space-2));
@@ -649,6 +652,11 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
     top: calc(var(--top-stage) + var(--control-h) + var(--space-2));
     bottom: var(--bottom-stage);
     max-height: none;
+  }
+}
+@media (max-width: 370px) and (min-height: 521px) {
+  :root {
+    --top-stage: calc(var(--top-safe) + 4 * var(--control-h) + 4 * var(--space-2));
   }
 }
 @media (max-width: 819px) and (min-height: 521px) and (max-width: 380px) {

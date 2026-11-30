@@ -1520,6 +1520,8 @@ function paintPlaces() {
   btn.textContent = t('places');
   btn.setAttribute('aria-expanded', String(placesOpen));
   btn.setAttribute('aria-label', t('places'));
+  const title = $('#places-title');
+  if (title) title.textContent = t('places');
   panel.hidden = !placesOpen;
   $('#places-panel')?.setAttribute('aria-label', t('places'));
   const buttons = [`<button type="button" data-cat="all" aria-pressed="${allOn}">${t('placesAll')}</button>`];
