@@ -7,6 +7,7 @@ import { apartmentsOnFloor, freeOnFloor, listedOnFloor } from './floor-match.js'
 import { photosFor } from './drone-views.js';
 import { planFiles } from './plan-pdfs.js';
 import { BLOCK_FACT_IDS, BLOCK_FACTS, factLine } from './block-facts.js';
+import { LOBBY_SHOTS } from './lobby.js';
 import { validAptId, validBlock, validFloor, validLight, validQuality, validView } from './params.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -1423,10 +1424,20 @@ function bindFacts(root) {
     bindFacts(root);
   };
 }
+function lobbyHtml() {
+  const shots = LOBBY_SHOTS.map((shot) => {
+    const label = t(shot.key);
+    const alt = shot.n ? `${label} ${shot.n}` : label;
+    const src = BASE + shot.file;
+    return `<a class="floor-shot" href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(alt)}" width="${shot.w}" height="${shot.h}" loading="lazy" decoding="async"><span>${esc(label)}</span></a>`;
+  }).join('');
+  return `<section class="lobby-view" aria-label="${esc(t('lobbyTitle'))}"><h3>${esc(t('lobbyTitle'))}</h3><p class="note">${esc(t('lobbyNote'))}</p><div class="floor-view-row">${shots}</div></section>`;
+}
 function openAbout() {
   const d = $('#about'); const L = STRINGS[getLang()];
   const renders = ['aerial-day', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
   d.innerHTML = `<div class="dlg"><div class="dlg-head"><div><p class="eyebrow">${t('brandGroup')}</p><h2>${t('aboutTitle')}</h2></div><button class="x" data-close aria-label="${t('close')}">×</button></div>
+    ${lobbyHtml()}
     ${factsHtml()}
     ${tourCards()}
     ${L.aboutBody.slice(0, 3).map((p) => `<p>${esc(p)}</p>`).join('')}
