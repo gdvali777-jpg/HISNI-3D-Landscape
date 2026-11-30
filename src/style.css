@@ -67,7 +67,7 @@ button { cursor: pointer; }
 #viewport { position: absolute; inset: 0; }
 #isometry-view { position: absolute; inset: 0; z-index: 1; display: flex; align-items: center; justify-content: center; background: #fff; overflow: hidden; }
 .floor-range { position: absolute; z-index: 6; left: 50%; top: calc(var(--top-stage) + 6px); transform: translateX(-50%); margin: 0; padding: 6px 12px; border-radius: 50px; background: #1c1322; color: #f4efe4; font-size: 14px; font-weight: 700; line-height: 1.2; pointer-events: none; white-space: nowrap; }
-#scene-range { left: 8px; transform: none; top: calc(var(--top-stage) + 48px); z-index: 8; }
+#scene-range { left: 50%; right: auto; transform: translateX(-50%); top: calc(var(--top-stage) + 8px); z-index: 8; max-width: calc(100vw - 180px); }
 #isometry-view[hidden] { display: none !important; }
 #app.is-render #isometry-view, #app.is-render #scene-legend { display: none !important; }
 #render-floors { position: absolute; z-index: 5; left: var(--edge); bottom: calc(var(--bottom-safe) + 64px); top: auto; height: var(--control-h); padding: 0 14px; border-radius: var(--radius-pill); border: 1px solid var(--border); background: var(--surface); font-weight: 700; box-shadow: var(--elev-1); }
