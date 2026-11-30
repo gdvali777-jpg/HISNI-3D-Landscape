@@ -21,13 +21,13 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 // Points of interest. Coordinates: local metres (x east, z south) from the OSM snapshot.
 // Walking times for metro/school are the client's figures; others = straight-line × 1.3 at 80 m/min (approx.).
 const POI_ICON = {
-  metro: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8A9B48"/><path fill="#fff" d="M8 20V8h2.4l3.6 6.2L17.6 8H20v12h-2.1v-7.2L14.6 20h-1.2l-3.3-7.2V20H8z"/></svg>',
-  school: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8A9B48"/><path fill="#fff" d="M14 7 6 11l8 4 8-4-8-4zm-6 6.2V18c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.8l-6 3-6-3z"/></svg>',
-  kinder: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#E78E75"/><circle cx="14" cy="11" r="3" fill="#fff"/><path fill="#fff" d="M8.5 20c.6-2.6 2.8-4 5.5-4s4.9 1.4 5.5 4H8.5z"/></svg>',
-  health: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#E78E75"/><path fill="#fff" d="M12 8h4v4h4v4h-4v4h-4v-4H8v-4h4V8z"/></svg>',
-  bus: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8A9B48"/><path fill="#fff" d="M9 9h10a2 2 0 0 1 2 2v7h-1.2a1.8 1.8 0 0 1-3.6 0h-4.4a1.8 1.8 0 0 1-3.6 0H7v-7a2 2 0 0 1 2-2zm1.2 2.2V14h7.6v-2.8H10.2zm8.8 0V14H19v-2.8h-.0z"/></svg>',
-  shop: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#E78E75"/><path fill="#fff" d="M9 11h10l-1 8H10l-1-8zm2.2-2.2a2.8 2.8 0 0 1 5.6 0V11h-2V8.8a.8.8 0 0 0-1.6 0V11h-2V8.8z"/></svg>',
-  bank: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8A9B48"/><path fill="#fff" d="M14 7 7 11v1.4h14V11L14 7zm-5.2 4.2V18H11v-6.8H8.8zm4.1 0V18h2.2v-6.8h-2.2zm4.2 0V18H19v-6.8h-2zm-9 7.2h12.2V20H8.1v-1.6z"/></svg>',
+  metro: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M8 20V8h2.4l3.6 6.2L17.6 8H20v12h-2.1v-7.2L14.6 20h-1.2l-3.3-7.2V20H8z"/></svg>',
+  school: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M14 7 6 11l8 4 8-4-8-4zm-6 6.2V18c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.8l-6 3-6-3z"/></svg>',
+  kinder: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><circle cx="14" cy="11" r="3" fill="#fff"/><path fill="#fff" d="M8.5 20c.6-2.6 2.8-4 5.5-4s4.9 1.4 5.5 4H8.5z"/></svg>',
+  health: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M12 8h4v4h4v4h-4v4h-4v-4H8v-4h4V8z"/></svg>',
+  bus: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M9 9h10a2 2 0 0 1 2 2v7h-1.2a1.8 1.8 0 0 1-3.6 0h-4.4a1.8 1.8 0 0 1-3.6 0H7v-7a2 2 0 0 1 2-2zm1.2 2.2V14h7.6v-2.8H10.2zm8.8 0V14H19v-2.8h-.0z"/></svg>',
+  shop: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M9 11h10l-1 8H10l-1-8zm2.2-2.2a2.8 2.8 0 0 1 5.6 0V11h-2V8.8a.8.8 0 0 0-1.6 0V11h-2V8.8z"/></svg>',
+  bank: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M14 7 7 11v1.4h14V11L14 7zm-5.2 4.2V18H11v-6.8H8.8zm4.1 0V18h2.2v-6.8h-2.2zm4.2 0V18H19v-6.8h-2zm-9 7.2h12.2V20H8.1v-1.6z"/></svg>',
 };
 const POIS = [
   { id: 'metro', cat: 'metro', icon: 'M', x: 151, z: -82, ka: 'მეტროსადგური „ისანი“', en: 'Isani metro station', ru: 'Станция метро «Исани»', short: { ka: 'მეტრო ისანი', en: 'Isani metro', ru: 'Метро Исани' }, ska: 'მეტრო', sen: 'Metro', min: 2, src: 'client' },
@@ -1285,6 +1285,7 @@ function renderLabels() {
     if (tower) { el.querySelector('span').textContent = tower; el.querySelector('button').setAttribute('aria-label', towerName(tower)); }
     if (el.classList.contains('project')) el.querySelector('span').textContent = t('projectName');
   });
+  paintIsoPois();
 }
 function makeLabels(S) {
   const root = $('#labels');
@@ -1321,13 +1322,88 @@ function makeLabels(S) {
   // Scene labels sit before the header in the DOM. Keep them out of the first Tab pass.
   root.querySelectorAll('button').forEach((b) => { b.tabIndex = -1; });
 }
+let poiPop = null;
+function closePoiPop() {
+  poiPop?.remove();
+  poiPop = null;
+  document.querySelectorAll('#iso-pois button.is-on').forEach((b) => { b.classList.remove('is-on'); b.setAttribute('aria-expanded', 'false'); });
+}
+function placePoiPop(btn) {
+  if (!poiPop || !btn) return;
+  const r = btn.getBoundingClientRect();
+  poiPop.style.left = '0px';
+  poiPop.style.top = '0px';
+  const w = poiPop.offsetWidth;
+  const h = poiPop.offsetHeight;
+  let left = r.left - w - 8;
+  if (left < 8) left = Math.min(r.right + 8, window.innerWidth - w - 8);
+  left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+  let top = r.top + r.height / 2 - h / 2;
+  top = Math.max(8, Math.min(window.innerHeight - h - 8, top));
+  poiPop.style.left = `${left}px`;
+  poiPop.style.top = `${top}px`;
+}
+function openPoiPop(p, btn) {
+  closePoiPop();
+  const pop = document.createElement('div');
+  pop.className = 'poi-pop';
+  pop.dataset.id = p.id;
+  const L = getLang();
+  pop.innerHTML = `<p class="poi-pop-name">${esc(p[L])}</p><p class="poi-pop-min">${p.min} ${esc(t('walk'))}</p>`;
+  app.appendChild(pop);
+  poiPop = pop;
+  if (btn) {
+    btn.classList.add('is-on');
+    btn.setAttribute('aria-expanded', 'true');
+    placePoiPop(btn);
+  }
+  state.hotPoi = p.id;
+}
+function paintIsoPois() {
+  const box = $('#iso-pois');
+  const root = $('#isometry-view');
+  if (!box || !root) return;
+  const hideAll = app.classList.contains('hide-labels') || app.classList.contains('is-render') || root.hidden;
+  const rows = POIS.filter((p) => enabledCats.has(p.cat));
+  box.hidden = hideAll || !rows.length;
+  if (box.hidden) { closePoiPop(); return; }
+  const L = getLang();
+  const openId = poiPop?.dataset.id || '';
+  box.innerHTML = rows.map((p) => {
+    const label = `${p[L]}, ${p.min} ${t('walk')}`;
+    const on = openId === p.id;
+    return `<button type="button" data-poi="${esc(p.id)}" aria-expanded="${on}" aria-label="${esc(label)}" class="${on ? 'is-on' : ''}"><i class="poi-ico">${POI_ICON[p.cat] || ''}</i></button>`;
+  }).join('');
+  if (openId && !rows.some((p) => p.id === openId)) closePoiPop();
+  else if (openId) {
+    const btn = box.querySelector(`[data-poi="${openId}"]`);
+    if (btn) placePoiPop(btn);
+  }
+}
 function focusPoi(p) {
   state.hotPoi = p.id;
   labelEls.forEach(({ el, poi }) => { if (poi) el.classList.toggle('is-hot', poi.id === p.id); });
   if (renderMode) { showPlace(p); return; }
-  state.scene?.focusPoint(p.x, p.z);
-  state.scene?.request();
+  const btn = document.querySelector(`#iso-pois [data-poi="${p.id}"]`);
+  if (btn) openPoiPop(p, btn);
 }
+$('#iso-pois')?.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-poi]');
+  if (!b) return;
+  const p = POIS.find((x) => x.id === b.dataset.poi);
+  if (!p) return;
+  if (poiPop?.dataset.id === p.id) closePoiPop();
+  else openPoiPop(p, b);
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!poiPop || e.target.closest('.poi-pop, #iso-pois')) return;
+  closePoiPop();
+});
+window.addEventListener('resize', () => {
+  if (!poiPop) return;
+  const btn = document.querySelector(`#iso-pois [data-poi="${poiPop.dataset.id}"]`);
+  if (btn) placePoiPop(btn);
+});
 function showPlace(p) {
   state.place = p;
   const el = $('#place-card'); const L = getLang();
@@ -1382,6 +1458,7 @@ $('#reset').addEventListener('touchend', onHome, { passive: false });
 $('#reset').addEventListener('pointerup', (e) => { if (e.pointerType === 'touch') return; onHome(e); });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && tourOpen) { e.preventDefault(); requestCloseTour(); return; }
+  if (e.key === 'Escape' && poiPop) { e.preventDefault(); closePoiPop(); return; }
   if (e.target.closest('input, dialog, #render-block-menu')) return;
   if (e.key === 'Escape') { if (!$('#apt-card').hidden) closeApt(); else if (!$('#filters').hidden || !$('#place-card').hidden) { showOnly(basePanel()); syncHistory(); } else if (renderMode) { /* render view clears its own selection */ } else if (state.view === 'floor') setView('block'); else if (state.view === 'block') setView('towers', { tower: null }); else if (state.view === 'towers') setView('intro'); }
   if (renderMode) {
@@ -1491,6 +1568,7 @@ function syncPoi() {
   const box = document.querySelector('[data-layer="labels"]');
   if (box) box.checked = enabledCats.size > 0 && !hideAll;
   state.scene?.request();
+  paintIsoPois();
 }
 function markTowerBadges() {
   labelEls.forEach(({ el, tower }) => {
@@ -1637,6 +1715,8 @@ function renderHooks() {
 async function openRender() {
   renderMode = true;
   app.classList.add('is-render', 'render-armed');
+  closePoiPop();
+  paintIsoPois();
   $('#viewport').tabIndex = -1;
   paintViewToggle();
   closeRenderSheet();
@@ -1714,6 +1794,7 @@ async function leaveRender() {
   else if (hadScene && state.view === 'intro') setView('intro', { tower: null, floor: null });
   blockMenu?.refresh();
   syncHistory();
+  paintIsoPois();
 }
 $('#view-toggle')?.addEventListener('click', () => { if (renderMode) leaveRender(); else openRender().then(() => syncHistory()); });
 
@@ -1762,6 +1843,7 @@ async function startIsometry() {
   isoApi.show();
   $('#loading').classList.add('done');
   app.classList.remove('scene-loading');
+  paintIsoPois();
 }
 function startFallback() {
     app.classList.add('fallback'); app.classList.remove('scene-loading'); $('#loading').classList.add('done');
