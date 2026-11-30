@@ -634,10 +634,10 @@ function recolor() {
 
 function renderCrumbs() {
   const c = $('#crumbs'); c.hidden = state.view === 'intro'; if (c.hidden) { c.innerHTML = ''; return; }
-  const items = [['intro', t('neighborhood')], ['towers', t('towers')]];
+  const items = [['intro', t('neighborhood')]];
   if (state.tower) items.push(['block', towerName(state.tower)]);
   if (state.view === 'floor') items.push(['floor', `${t('floor')} ${state.floor}`]);
-  const cut = items.findIndex(([k]) => k === state.view);
+  const cut = state.view === 'towers' ? 0 : items.findIndex(([k]) => k === state.view);
   const close = renderMode && state.tower && $('#explorer').hidden
     ? `<button type="button" class="crumb-x" data-close-block aria-label="${esc(t('close'))}">×</button>`
     : '';
