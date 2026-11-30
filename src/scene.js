@@ -9,7 +9,7 @@ const TOP_Y = FLOORS * FLOOR_H;               // 124.2 m + 3 m crown ≈ 127.3 m
 
 const C = {
   terracotta: 0xb06e4b, terracottaDark: 0x8e5236, cream: 0xebe3d2, fiber: 0xe7dfd0,
-  glass: 0x30343a, ground: 0xe4e0d3, site: 0xd9d6c4, grass: 0xb0b888, road: 0xa7a49c, foot: 0xd2cdbf,
+  glass: 0x30343a, ground: 0xe4e0d3, site: 0xd9d6c4, grass: 0xc3d5ad, road: 0xa7a49c, foot: 0xd2cdbf,
   primary: 0x8a9b48, secondary: 0xe78e75, navy: 0x1c1322,
 };
 export const STATUS_COLOR = { available: 0x8a9b48, reserved: 0xe2a54b, queue: 0x4f6fa8, sold: 0xb5524a, nfs: 0x9a9a9a, unknown: 0x9a9a9a };
@@ -253,7 +253,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   // project site
   const site = ctx.site; const sitePoly = site.boundary; const podPoly = site.podium;
   const projectDress = [];
-  const siteMesh = new THREE.Mesh(flatShapeGeo(sitePoly, 0.12), new THREE.MeshStandardMaterial({ color: 0xb8c898, roughness: 1 })); siteMesh.receiveShadow = true; layers.project.add(siteMesh); projectDress.push(siteMesh);
+  const siteMesh = new THREE.Mesh(flatShapeGeo(sitePoly, 0.12), new THREE.MeshStandardMaterial({ color: 0xc3d5ad, roughness: 1 })); siteMesh.receiveShadow = true; layers.project.add(siteMesh); projectDress.push(siteMesh);
   const archT = archTexture(); archT.repeat.set(1 / 9, 1 / PODIUM_H);
   const podGeo = extrudeY(podPoly, 0, PODIUM_H);
   const podMats = [new THREE.MeshStandardMaterial({ color: 0xd9d4c2, roughness: 0.9 }), new THREE.MeshStandardMaterial({ map: archT, roughness: 0.8 })];
@@ -261,7 +261,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   // terrace greens on podium (simple patches)
   const patches = [];
   for (let i = 0; i < 26; i++) { const x = -110 + rand() * 230, z = -20 + rand() * 80; if (pointIn([x, z], podPoly)) patches.push(new THREE.CircleGeometry(3 + rand() * 5, 12).rotateX(-Math.PI / 2).translate(x, PODIUM_H + 0.05, z)); }
-  if (patches.length) { const pm = new THREE.Mesh(mergeGeos(patches), new THREE.MeshStandardMaterial({ color: 0x90a860, roughness: 1 })); layers.project.add(pm); projectDress.push(pm); }
+  if (patches.length) { const pm = new THREE.Mesh(mergeGeos(patches), new THREE.MeshStandardMaterial({ color: 0x82975e, roughness: 1 })); layers.project.add(pm); projectDress.push(pm); }
 
   // football pitch in the yard + padel courts on the terrace (positions from the master plan)
   const court = (x, z, w, d, rot, y, col) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })); m.position.set(x, y, z); m.rotation.y = rot; m.receiveShadow = true; layers.project.add(m); projectDress.push(m); };
@@ -312,11 +312,12 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   for (const k of ['primary', 'trunk', 'secondary']) for (const l of ctx.roads[k] || []) { const p = pairs(l); for (let i = 0; i < p.length - 1; i++) { const [x0, z0] = p[i], [x1, z1] = p[i + 1]; const L = Math.hypot(x1 - x0, z1 - z0); for (let s = 0; s < L; s += 14) { const t = s / L, nx = -(z1 - z0) / L, nz = (x1 - x0) / L; const off = (roadW[k] / 2 + 2.5) * (rand() < 0.5 ? 1 : -1); const x = x0 + (x1 - x0) * t + nx * off, z = z0 + (z1 - z0) * t + nz * off; if (Math.hypot(x, z) < 650 && !pointIn([x, z], podPoly)) treePts.push([x, z]); } } }
   const maxTrees = weak ? 1400 : 3200; const tp = treePts.slice(0, maxTrees);
   const crownGeo = new THREE.IcosahedronGeometry(1, weak ? 0 : 1); const trunkGeo = new THREE.CylinderGeometry(0.18, 0.25, 1, 5).translate(0, 0.5, 0);
-  // Foliage sampled from the Hisni floor-picker isometry: leaf #90A860, lawn #B0B888.
-  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0x90a860, roughness: 1, flatShading: true }), tp.length);
+  // Foliage sampled from the white SharePoint isometry: leaf #82975E,
+  // dark crowns #6E834A, bright crowns #8BAD60, lawn wash #C3D5AD.
+  const crowns = new THREE.InstancedMesh(crownGeo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, flatShading: true }), tp.length);
   const trunks = new THREE.InstancedMesh(trunkGeo, new THREE.MeshStandardMaterial({ color: 0x6b5643, roughness: 1 }), tp.length);
   const tm = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), ps = new THREE.Vector3(), cc = new THREE.Color();
-  tp.forEach(([x, z], i) => { const s = 2.4 + rand() * 2.4; const h = 2 + rand() * 2; sc.set(s, s * (1.05 + rand() * 0.3), s); ps.set(x, h + s * 0.9, z); tm.compose(ps, q, sc); crowns.setMatrixAt(i, tm); cc.setHSL(0.20 + rand() * 0.06, 0.22 + rand() * 0.16, 0.42 + rand() * 0.18); crowns.setColorAt(i, cc); sc.set(1, h + s * 0.4, 1); ps.set(x, 0, z); tm.compose(ps, q, sc); trunks.setMatrixAt(i, tm); });
+  tp.forEach(([x, z], i) => { const s = 2.4 + rand() * 2.4; const h = 2 + rand() * 2; sc.set(s, s * (1.05 + rand() * 0.3), s); ps.set(x, h + s * 0.9, z); tm.compose(ps, q, sc); crowns.setMatrixAt(i, tm); cc.setHSL(0.228 + rand() * 0.014, 0.23 + rand() * 0.09, 0.40 + rand() * 0.13); crowns.setColorAt(i, cc); sc.set(1, h + s * 0.4, 1); ps.set(x, 0, z); tm.compose(ps, q, sc); trunks.setMatrixAt(i, tm); });
   crowns.castShadow = trunks.castShadow = !weak; crowns.receiveShadow = true; layers.vegetation.add(crowns, trunks);
 
   await step(0.9);
