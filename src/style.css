@@ -131,6 +131,9 @@ button { cursor: pointer; }
 #block-btn[aria-expanded="true"], #places-btn[aria-expanded="true"] { background: var(--navy); color: var(--cream); border-color: var(--navy); }
 .header-right .icon-i { width: var(--control-h); padding: 0; border-radius: 50%; font-style: italic; font-weight: 700; font-size: 19px; }
 .header-right .chip.lang { width: var(--control-h); padding: 0; font-size: 13px; }
+#map-share { display: flex; align-items: center; gap: 6px; flex: none; }
+.map-share-btn { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: transparent; display: inline-flex; box-shadow: 0 2px 8px rgba(28, 19, 34, .18); }
+.map-share-btn svg { width: 40px; height: 40px; display: block; }
 .view-switch svg { width: 18px; height: 18px; flex: none; display: block; }
 .view-switch .ico-render { display: none; }
 .view-switch:not(.to-3d) .ico-3d { display: none; }
@@ -561,6 +564,7 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .brand { margin-right: 0; }
   .brand img { height: 38px; max-width: min(120px, 32vw); }
   .header-right { gap: 6px; }
+  #map-share { position: absolute; top: calc(100% + 6px); right: 0; }
   .header-right .chip:not(.lang):not(.icon-i) { padding: 0 var(--space-3); }
   .header-right #view-toggle { width: var(--control-h); padding: 0; }
   .view-switch .view-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -656,7 +660,7 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
 }
 @media (max-width: 370px) and (min-height: 521px) {
   :root {
-    --top-stage: calc(var(--top-safe) + 4 * var(--control-h) + 4 * var(--space-2));
+    --top-stage: calc(var(--top-safe) + 4 * var(--control-h) + 4 * var(--space-2) + 40px);
   }
 }
 @media (max-width: 819px) and (min-height: 521px) and (max-width: 380px) {
