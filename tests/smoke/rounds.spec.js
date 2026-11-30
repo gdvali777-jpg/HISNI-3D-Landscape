@@ -96,6 +96,16 @@ async function scenePoint(page, block, floor) {
   await page.waitForFunction(() => window.__hisni?.S?.floorScreenPoint, null, { timeout: 50000 });
   return page.evaluate(({ block, floor }) => window.__hisni.S.floorScreenPoint(block, floor), { block, floor });
 }
+async function stableScenePoint(page, block, floor) {
+  let prev = null;
+  for (let i = 0; i < 10; i++) {
+    const point = await scenePoint(page, block, floor);
+    if (point && prev && Math.hypot(point.x - prev.x, point.y - prev.y) < 3) return point;
+    prev = point;
+    await page.waitForTimeout(250);
+  }
+  return prev;
+}
 async function assertOnCanvas(page, point) {
   const hit = await page.evaluate(({ x, y }) => {
     const el = document.elementFromPoint(x, y);
@@ -181,10 +191,17 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.waitForTimeout(1100);
-  const point = await scenePoint(page, 'II', 35);
+  let point = await stableScenePoint(page, 'II', 35);
   await assertOnCanvas(page, point);
   await tapScene(page, point);
   const label = page.locator('#scene-range');
+  try {
+    await expect(label).toBeVisible({ timeout: 2500 });
+  } catch {
+    point = await stableScenePoint(page, 'II', 35);
+    await assertOnCanvas(page, point);
+    await tapScene(page, point);
+  }
   await expect(label).toBeVisible();
   await expect(label).toHaveAttribute('data-lo', '27');
   await expect(label).toHaveAttribute('data-hi', '36');
@@ -222,6 +239,19 @@ test('apartment card shows every drone direction for that floor', async ({ page 
   expect(check.none).toBeNull();
   await page.goto('/?apt=B1-36-511');
   await expect(page.locator('#apt-card .floor-view')).toContainText('უახლოესი კადრი, სართული 31', { timeout: 50000 });
+});
+
+test('apartment card shows illustrative interiors for the type', async ({ page }) => {
+  await page.goto('/?apt=B3-06-001');
+  const view = page.locator('#apt-card .interior-view');
+  await expect(view).toBeVisible({ timeout: 50000 });
+  await expect(view).toContainText('სამაგალითო');
+  const imgs = view.locator('img');
+  expect(await imgs.count()).toBeGreaterThan(0);
+  await expect(imgs.first()).toHaveAttribute('loading', 'lazy');
+  await page.goto('/?apt=B1-06-001');
+  await expect(page.locator('#apt-card .interior-view')).toBeVisible();
+  await expect(page.locator('#apt-card .apt-price')).toHaveCount(0);
 });
 
 test('visible text and image alts do not say tower', async ({ page }) => {

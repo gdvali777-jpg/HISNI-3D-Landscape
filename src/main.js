@@ -968,6 +968,19 @@ function floorViewHtml(a) {
   }).join('');
   return `<section class="floor-view" aria-label="${esc(t('droneTitle'))}"><h3>${esc(t('droneTitle'))}</h3><p class="note">${esc(t('droneAll'))}</p>${nearest}<div class="floor-view-row">${shots}</div></section>`;
 }
+let interiorIndex = null;
+function interiorHtml(a) {
+  if (!a || a.block === 'IV' || !interiorIndex) return '';
+  const files = interiorIndex[a.block]?.[a.type?.kind] || [];
+  if (!files.length) return '';
+  const kind = kindLabel(a.type.kind);
+  const shots = files.map((file, i) => {
+    const src = BASE + file;
+    const alt = `${t('interiorTitle')}, ${kind}, ${i + 1}`;
+    return `<button type="button" class="floor-shot" data-shot="${esc(src)}" data-shot-alt="${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}" width="1200" height="800" loading="lazy" decoding="async"><span>${esc(kind)}</span></button>`;
+  }).join('');
+  return `<section class="interior-view" aria-label="${esc(t('interiorTitle'))}"><h3>${esc(t('interiorTitle'))}</h3><p class="note">${esc(t('interiorNote'))}</p><div class="floor-view-row">${shots}</div></section>`;
+}
 function renderCard() {
   const el = $('#apt-card'); const a = state.apt && aptById(state.apt);
   if (!a) { if (!$('#apt-card').hidden) showOnly(basePanel()); return; }
@@ -979,6 +992,7 @@ function renderCard() {
     <div class="tabs" role="group">${ty.plan_2d ? `<button data-tab="2d" aria-pressed="${tab === '2d'}">${t('plan2d')}</button>` : ''}${ty.plan_3d ? `<button data-tab="3d" aria-pressed="${tab === '3d'}">${t('plan3d')}</button>` : ''}<button type="button" data-tour-view="1">${t('tourView')}</button></div>
     <div class="plan"><img src="${src}" alt="${kindLabel(ty.kind)}, ${a.area} ${m2()}" loading="lazy" referrerpolicy="no-referrer" /></div>
     ${floorViewHtml(a)}
+    ${interiorHtml(a)}
     <div class="facts">
       <div><small>${t('area')}</small><b>${a.area} ${m2()}</b></div>
       <div><small>${t('rooms')}</small><b>${kindLabel(ty.kind)}</b></div>
@@ -1032,7 +1046,7 @@ $('#apt-card').addEventListener('click', (e) => {
 });
 $('#apt-card').addEventListener('error', (e) => {
   const img = e.target;
-  if (img?.tagName !== 'IMG' || img.dataset.broken || img.closest('.floor-view')) return;
+  if (img?.tagName !== 'IMG' || img.dataset.broken || img.closest('.floor-view, .interior-view')) return;
   img.dataset.broken = '1';
   const box = document.createElement('div');
   box.className = 'plan-fallback';
@@ -1981,6 +1995,8 @@ async function boot() {
   try {
     const droneRes = await fetch(`${BASE}data/drone-views.json`, { cache: 'no-cache' });
     if (droneRes.ok) droneIndex = await droneRes.json();
+    const interiorRes = await fetch(`${BASE}data/interiors.json`, { cache: 'no-cache' });
+    if (interiorRes.ok) interiorIndex = await interiorRes.json();
   } catch { /* the card still opens without the floor photos */ }
   blockMenu?.refresh();
   paintPlaces();
