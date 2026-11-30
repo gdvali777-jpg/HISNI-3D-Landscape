@@ -458,6 +458,12 @@ export async function createRenderView(opts) {
     return compact ? `${id} ${n}` : `${id} ${n} ${opts.t('avail')}`;
   }
 
+  function frameCopy(frame, key) {
+    const bag = frame?.[key] || (key === 'alt' ? frame?.label : null);
+    if (!bag) return '';
+    const lang = opts.lang();
+    return bag[lang] || (lang === 'ru' ? bag.en : '') || bag.ka || '';
+  }
   function paintModes() {
     const day = document.querySelector('#day-mode');
     const night = document.querySelector('#night-mode');
@@ -476,9 +482,9 @@ export async function createRenderView(opts) {
     spin?.querySelectorAll('[data-spin]').forEach((b) => { b.hidden = single; });
     if (dots) {
       dots.hidden = single;
-      if (!single) dots.innerHTML = frames.map((f, i) => `<button type="button" data-frame="${i}" class="${i === index ? 'is-on' : ''} ${f.stop ? 'is-stop' : ''}" aria-label="${f.label?.[opts.lang()] || f.id}" aria-current="${i === index ? 'true' : 'false'}"></button>`).join('');
+      if (!single) dots.innerHTML = frames.map((f, i) => `<button type="button" data-frame="${i}" class="${i === index ? 'is-on' : ''} ${f.stop ? 'is-stop' : ''}" aria-label="${frameCopy(f, 'label') || f.id}" aria-current="${i === index ? 'true' : 'false'}"></button>`).join('');
     }
-    if (label) label.textContent = frame.label?.[opts.lang()] || '';
+    if (label) label.textContent = frameCopy(frame, 'label');
     if (ph) { ph.hidden = !frame.placeholder; ph.textContent = opts.t('placeholderFrame'); }
     const floorsBtn = document.querySelector('#render-floors');
     if (floorsBtn) {
@@ -601,7 +607,7 @@ export async function createRenderView(opts) {
     if (frames[index] !== frame) return;
     setImage(full);
     readySrc = full;
-    img.alt = frame.label?.[opts.lang()] || 'Hisni';
+    img.alt = frameCopy(frame, 'alt') || 'Hisni';
   }
 
   function selectBlock(id, { toggle = true, notify = false, soon = true } = {}) {

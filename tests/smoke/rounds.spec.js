@@ -202,17 +202,23 @@ test('visible text and image alts do not say tower', async ({ page }) => {
   });
   expect(hit.text).toBe(false);
   expect(hit.alts).toBe(false);
+  await expect(page.locator('#render-frame-label')).toHaveText('4 ბლოკი');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', '4 ბლოკი');
 });
 
 test('english and russian range labels', async ({ page }, info) => {
   test.skip(info.project.name !== '390', 'one phone width');
   await page.goto('/?lang=en&view=render');
+  await expect(page.locator('#render-frame-label')).toHaveText('4 blocks');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', '4 blocks');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.locator('#render-svg [data-floor="35"]').first().waitFor();
   await clickFloor(page, '35');
   await expect(page.locator('#floor-range')).toHaveText('Floors 27–36');
   await page.goto('/?lang=ru&view=render');
+  await expect(page.locator('#render-frame-label')).toHaveText('4 блока');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', '4 блока');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.locator('#render-svg [data-floor="35"]').first().waitFor();
