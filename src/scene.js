@@ -373,8 +373,8 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     aptMeshes = [];
   }
   const platePreview = typeof location !== 'undefined' && new URLSearchParams(location.search).get('cutaway') === '1';
-  const plateFiles = { II: 'plans/block2-plan-preview.png', III: 'plans/block3-axon-preview.png' };
-  const plateTurn = { II: Math.PI / 2, III: Math.PI * 0.22 };
+  const plateFiles = { I: 'plans/block1-plan-preview.png', II: 'plans/block2-plan-preview.png', III: 'plans/block3-axon-preview.png' };
+  const plateTurn = { I: 0, II: Math.PI / 2, III: Math.PI * 0.22 };
   const plateMaps = {};
   if (platePreview) {
     await Promise.all(Object.entries(plateFiles).map(([id, file]) => new Promise((resolve, reject) => {
