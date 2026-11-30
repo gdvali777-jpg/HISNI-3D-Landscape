@@ -270,10 +270,11 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   court(64, -20, 20, 10, THREE.MathUtils.degToRad(-4), PODIUM_H + 0.1, 0x4f7db0);
   court(-71, 5, 20, 10, THREE.MathUtils.degToRad(-35), PODIUM_H + 0.1, 0x4f7db0);
 
-  // Towers are plain massing. No facade, window grid, or slab edges.
-  // Each residential floor is only a green or red band.
+  // Hisni towers stand out: window facade and a slab edge on each floor.
+  // Availability is a green or red tint over that facade. Context buildings stay plain.
   const BAND_GREEN = 0x8b9b46;
   const BAND_RED = 0xd22a24;
+  const ft = facadeTextures();
   const towers = new Map();
   const floorBands = [];
   for (const T of ctx.towers) {
@@ -281,18 +282,28 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     const outline = T.shape === 'ellipse' ? ellipsePts(T.a, T.b) : rrectPts(T.w, T.d, 13);
     const body = offsetPts(outline, -0.6);
     const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), 1e5), gclip = new THREE.Plane(new THREE.Vector3(0, 1, 0), -1e5);
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92, metalness: 0, clippingPlanes: [clip] });
+    const tex = ft.day.clone(); tex.repeat.set(1 / 16, 1 / 8); tex.needsUpdate = true;
+    const bodyMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62, metalness: 0.05, clippingPlanes: [clip] });
     const bodyMesh = new THREE.Mesh(stripGeo(body, PODIUM_H, TOP_Y, 1.9, FLOOR_H), bodyMat); bodyMesh.castShadow = !weak; bodyMesh.receiveShadow = true;
     bodyMesh.userData = { kind: 'tower', id: T.id }; g.add(bodyMesh);
+    const slabGeo = extrudeY(offsetPts(outline, 0.12), 0, 0.28, { curveSegments: 4 });
+    const slabMat = new THREE.MeshStandardMaterial({ color: C.fiber, roughness: 0.85, clippingPlanes: [clip] });
+    const nSl = FLOORS - 4;
+    const slabs = new THREE.InstancedMesh(slabGeo, slabMat, nSl);
+    const m4 = new THREE.Matrix4();
+    for (let i = 0; i < nSl; i++) { m4.makeTranslation(0, PODIUM_H + i * FLOOR_H + FLOOR_H - 0.28, 0); slabs.setMatrixAt(i, m4); }
+    slabs.castShadow = !weak;
+    slabs.userData = { kind: 'tower', id: T.id };
+    g.add(slabs);
     for (let floor = 6; floor <= FLOORS; floor++) {
       const state = floorBandState(apartments, T.id, floor);
-      const gap = 0.16;
+      const gap = 0.22;
       const y0 = (floor - 1) * FLOOR_H + gap / 2;
       const mat = new THREE.MeshStandardMaterial({
         color: state === 'free' ? BAND_GREEN : BAND_RED,
         transparent: true,
-        opacity: state === 'nodata' ? 0 : (floor % 2 === 0 ? 0.66 : 0.46),
-        roughness: 0.9,
+        opacity: state === 'nodata' ? 0 : (floor % 2 === 0 ? 0.5 : 0.38),
+        roughness: 0.85,
         metalness: 0,
         depthWrite: false,
         polygonOffset: true,
@@ -300,20 +311,19 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
         polygonOffsetUnits: -2,
         clippingPlanes: [clip],
       });
-      const band = new THREE.Mesh(stripGeo(offsetPts(outline, 0.08), y0, y0 + FLOOR_H - gap, 8, 8), mat);
+      const band = new THREE.Mesh(stripGeo(offsetPts(outline, 0.2), y0, y0 + FLOOR_H - gap, 8, 8), mat);
       band.castShadow = false;
       band.visible = state !== 'nodata';
       band.userData = { kind: 'floor', id: T.id, floor };
       g.add(band);
       floorBands.push(band);
     }
-    const mass = new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92 });
     const roofG = new THREE.Group();
-    const roof = new THREE.Mesh(flatShapeGeo(outline, TOP_Y + 0.1), mass);
+    const roof = new THREE.Mesh(flatShapeGeo(outline, TOP_Y + 0.1), new THREE.MeshStandardMaterial({ color: 0x8f8a83, roughness: 0.9 }));
     roofG.add(roof);
-    const crown = new THREE.Mesh(stripGeo(offsetPts(outline, 0.2), TOP_Y, TOP_Y + 3.1, 4, 4), new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92, side: THREE.DoubleSide }));
+    const crown = new THREE.Mesh(stripGeo(offsetPts(outline, 0.2), TOP_Y, TOP_Y + 3.1, 4, 4), new THREE.MeshStandardMaterial({ color: C.terracottaDark, roughness: 0.7, side: THREE.DoubleSide }));
     roofG.add(crown);
-    const mech = new THREE.Mesh(new THREE.BoxGeometry(T.shape === 'ellipse' ? 16 : 14, 4.5, 7), new THREE.MeshStandardMaterial({ color: 0xe4e0d6, roughness: 0.92 }));
+    const mech = new THREE.Mesh(new THREE.BoxGeometry(T.shape === 'ellipse' ? 16 : 14, 4.5, 7), new THREE.MeshStandardMaterial({ color: 0xdcd6c9, roughness: 0.9 }));
     mech.position.y = TOP_Y + 2.3;
     roofG.add(mech);
     roofG.traverse((o) => { if (o.isMesh) { o.castShadow = !weak; o.userData = { kind: 'roof', id: T.id }; } });
@@ -334,7 +344,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
       const above = openFloor && band.userData.id === openFloor.id && band.userData.floor > openFloor.floor;
       band.visible = state !== 'nodata' && !above;
       band.material.color.setHex(state === 'free' ? BAND_GREEN : BAND_RED);
-      band.material.opacity = state === 'nodata' ? 0 : (band.userData.floor % 2 === 0 ? 0.66 : 0.46);
+      band.material.opacity = state === 'nodata' ? 0 : (band.userData.floor % 2 === 0 ? 0.5 : 0.38);
     }
     request();
   }
