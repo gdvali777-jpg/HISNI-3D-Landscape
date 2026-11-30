@@ -62,10 +62,13 @@ test('switches from render to 3D and back', async ({ page }) => {
   await expect(page.locator('#render-view')).toBeVisible();
 });
 
-test('light switch changes the scene to night', async ({ page }) => {
-  await open3d(page);
-  await page.locator('.light button[data-light="night"]').click();
-  await expect(page.locator('#app')).toHaveClass(/night/);
+test('sunset and night links open the daytime 3D view', async ({ page }) => {
+  for (const light of ['night', 'golden']) {
+    const errors = await open3d(page, `view=3d&light=${light}`);
+    await expect(page.locator('#app')).not.toHaveClass(/night/);
+    await expect(page.locator('.light [data-light="night"], .light [data-light="golden"]')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  }
 });
 
 test('360° button is named "360° ხედი" / "360° View"', async ({ page }) => {
