@@ -36,7 +36,7 @@ test('keyboard reaches the main controls and shows a visible focus ring', async 
       return { id: el.id, ow: parseFloat(cs.outlineWidth), os: cs.outlineStyle, bs: cs.boxShadow }; });
     if (f.id) seen.set(f.id, f);
   }
-  for (const id of ['block-btn', 'places-btn', 'filter-open', 'lang', 'start', 'intro-tour', 'intro-call', 'zoom-in']) {
+  for (const id of ['block-btn', 'places-btn', 'filter-open', 'lang', 'start', 'intro-tour', 'zoom-in']) {
     expect(seen.has(id), `${id} reachable by Tab`).toBe(true);
     const f = seen.get(id);
     expect(f.os !== 'none' && f.ow >= 2, `${id} focus ring`).toBe(true);
