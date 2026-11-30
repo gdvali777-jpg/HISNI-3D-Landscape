@@ -77,6 +77,15 @@ button { cursor: pointer; }
 #iso-svg .iso-roof:hover { fill: rgba(255,255,255,.55); }
 #iso-svg .iso-badge { pointer-events: none; }
 .iso-tip { position: absolute; z-index: 5; pointer-events: none; background: #1a1120; color: #f0ebd4; border-radius: 50px; padding: 8px 14px; font-size: 14px; font-weight: 700; }
+#iso-pois { position: absolute; z-index: 4; top: calc(var(--top-stage) + 52px); right: 12px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+#iso-pois[hidden] { display: none !important; }
+#iso-pois button { pointer-events: auto; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(28, 19, 34, .18); }
+#iso-pois button.is-on { box-shadow: 0 0 0 2px #8B9B46, 0 2px 8px rgba(28, 19, 34, .18); }
+#iso-pois .poi-ico, #iso-pois .poi-ico svg { width: 40px; height: 40px; display: block; }
+.poi-pop { position: absolute; z-index: var(--z-popover); width: max-content; max-width: min(240px, calc(100vw - 24px)); margin: 0; padding: 10px 12px; border-radius: 12px; background: #fff; color: var(--text); box-shadow: 0 8px 24px rgba(28, 19, 34, .18); pointer-events: auto; }
+.poi-pop p { margin: 0; }
+.poi-pop-name { font-weight: 700; font-size: 14px; line-height: 1.3; }
+.poi-pop-min { margin-top: 4px; color: #8B9B46; font-weight: 700; font-size: 13px; }
 #viewport canvas { display: block; touch-action: none; }
 #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: var(--z-labels); }
 .panel { background: var(--surface); backdrop-filter: blur(10px); border-radius: var(--radius-lg); box-shadow: var(--elev-2); border: 1px solid rgba(255, 255, 255, .6); }
