@@ -472,6 +472,7 @@ dialog::backdrop { background: rgba(28, 19, 34, .5); }
 
 /* Bottom bar in the render view: day/night (left), frame stepper (centre), tool rail (right). */
 .day-night { position: absolute; z-index: var(--z-chrome); left: var(--edge); bottom: var(--bottom-safe); display: flex; flex-direction: row; gap: 2px; padding: var(--space-1); border-radius: var(--radius-lg); background: var(--surface); border: 1px solid rgba(255, 255, 255, .6); box-shadow: var(--elev-2); }
+#day-night[hidden] { display: none !important; }
 .day-night button { min-height: 40px; min-width: var(--control-h); border: 0; border-radius: var(--radius-sm); padding: 0 var(--space-4); background: transparent; color: var(--text); font-size: var(--font-sm); }
 .day-night button[aria-pressed="true"] { background: var(--navy); color: var(--cream); }
 .render-spin { position: absolute; z-index: 4; left: 50%; bottom: var(--bottom-safe); transform: translateX(-50%); display: flex; align-items: center; gap: var(--space-1); background: var(--surface-inverse); color: var(--cream); border-radius: var(--radius-pill); padding: var(--space-1); max-width: calc(100vw - 2 * var(--edge) - 2 * 170px); }

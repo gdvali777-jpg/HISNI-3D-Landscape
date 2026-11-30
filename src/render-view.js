@@ -141,12 +141,13 @@ export async function createRenderView(opts) {
   // Every screen drops the courtyard (ეზო / view-04) and the old phone-only still.
   const pickFrames = () => {
     const list = allFrames.filter((f) => {
-      if ((f.mode || 'day') !== mode) return false;
+      // Night and sunset frames stay in the data file. The site shows the day still only.
+      if ((f.mode || 'day') !== 'day') return false;
       if (f.only === 'narrow') return false;
       if (f.id === 'view-04') return false;
       return true;
     });
-    return list.length ? list : allFrames.filter((f) => (f.mode || 'day') === mode && f.id !== 'view-04' && f.only !== 'narrow');
+    return list.length ? list : allFrames.filter((f) => (f.mode || 'day') === 'day' && f.id !== 'view-04' && f.only !== 'narrow');
   };
   let frames = pickFrames();
   const QUICK_KEY = 'hisni-quick-filter';
@@ -666,25 +667,6 @@ export async function createRenderView(opts) {
     draw();
   });
 
-  document.querySelector('#day-night')?.addEventListener('click', (e) => {
-    const day = e.target.closest('#day-mode');
-    const night = e.target.closest('#night-mode');
-    if (!day && !night) return;
-    const next = day ? 'day' : 'night';
-    if (next === mode) return;
-    mode = next;
-    frames = pickFrames();
-    index = 0;
-    selected = null;
-    zoom = null;
-    viewZoom = 1;
-    panX = 0;
-    panY = 0;
-    opts.onBlock?.(null);
-    const nightFrame = allFrames.find((f) => f.mode === 'night');
-    if (nightFrame) preload(`${BASE}${nightFrame.thumb}`);
-    showFrame(0, { immediate: true });
-  });
   window.addEventListener('keydown', (e) => {
     if (root.hidden) return;
     if (e.target.matches('input, textarea')) return;
@@ -715,10 +697,6 @@ export async function createRenderView(opts) {
       const dropBoot = () => { root.style.backgroundImage = 'none'; };
       if (img.decode) img.decode().then(() => requestAnimationFrame(dropBoot)).catch(dropBoot);
       else dropBoot();
-      const nightFrame = allFrames.find((f) => f.mode === 'night');
-      const preloadNight = () => { if (nightFrame) preload(`${BASE}${nightFrame.thumb}`); };
-      if (window.requestIdleCallback) requestIdleCallback(preloadNight, { timeout: 1500 });
-      else setTimeout(preloadNight, 600);
     },
     hide() {
       root.hidden = true;

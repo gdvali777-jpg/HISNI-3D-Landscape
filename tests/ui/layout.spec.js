@@ -56,13 +56,11 @@ test('map layers sit behind a toggle; sunset and night are not offered', async (
   await expect(page.locator('#layer-options input').first()).toBeVisible();
 });
 
-test('render: day/night is a horizontal switch in the bottom bar and nothing overlaps', async ({ page }) => {
+test('render: the day/night switch is hidden and the day still does not overlap', async ({ page }) => {
   await openRender(page);
-  const vp = page.viewportSize();
-  const dn = (await boxes(page, ['#day-night']))[0];
-  expect(dn.w).toBeGreaterThan(dn.h);
-  expect(dn.y + dn.h).toBeGreaterThan(vp.height - 120);
-  const list = await boxes(page, ['.brand', '#back-list', '#block-btn', '#places-btn', '.header-right', '#day-night', '.render-spin', '.tools', '.render-panel']);
+  await expect(page.locator('#day-night')).toBeHidden();
+  await expect(page.locator('#render-img')).toHaveAttribute('src', /aerial-day/);
+  const list = await boxes(page, ['.brand', '#back-list', '#block-btn', '#places-btn', '.header-right', '.render-spin', '.tools', '.render-panel']);
   expect(overlapPairs(list)).toEqual([]);
 });
 
