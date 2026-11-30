@@ -119,7 +119,7 @@ function applyI18n() {
   document.querySelectorAll('[data-call]').forEach(wireCall);
   $('#layers-toggle')?.setAttribute('aria-label', t('layers'));
   paintHisniButton();
-  paintCallBar();
+  $('#call-fab-btn')?.setAttribute('aria-label', t('call'));
   document.querySelector('.header-nav')?.setAttribute('aria-label', t('navLabel'));
   refreshIntroToggle();
   const srcLink = document.querySelector('#stat-src');
@@ -312,13 +312,6 @@ function paintHisniButton() {
   if (!btn) return;
   const open = state.view === 'intro' && !$('#intro').hidden && !document.documentElement.classList.contains('overview-shut');
   btn.setAttribute('aria-expanded', String(open));
-}
-function paintCallBar() {
-  const btn = $('#call-bar');
-  if (!btn) return;
-  const label = t('callRequest');
-  btn.setAttribute('aria-label', label);
-  btn.title = label;
 }
 function setOverviewOpen(open) {
   document.documentElement.classList.toggle('overview-shut', !open);
@@ -1222,7 +1215,7 @@ function apartmentComment(a) {
   return `${towerName(a.block)} · ${t('floor')} ${a.floor} · ${t('apartment')} ${a.number} · 3D Tour`;
 }
 function applyBitrixComment(form) {
-  if (!form || typeof form.setValues !== 'function') return false;
+  if (!form || !leadComment || typeof form.setValues !== 'function') return false;
   try {
     form.setValues({ DEAL_COMMENTS: leadComment });
     return true;
@@ -1326,28 +1319,21 @@ function wireCall(a) {
 function callName() { return `${t('call')}, ${CONTACT.phone}`; }
 function paintCallLink(a) {
   if (a.dataset.via === 'whatsapp') { a.textContent = t('whatsapp'); return; }
+  if ('keepLabel' in a.dataset) {
+    a.setAttribute('aria-label', `${a.textContent.trim()}, ${CONTACT.phone}`);
+    return;
+  }
   a.textContent = t('call');
   a.setAttribute('aria-label', callName());
 }
 function callLink(place) {
   return `<span class="call-pair"><a class="call-btn" href="${CONTACT.tel}" data-call="${place}" data-via="tel" aria-label="${esc(callName())}">${esc(t('call'))}</a><a class="call-btn wa" href="${CONTACT.whatsapp}" target="_blank" rel="noopener" data-call="${place}" data-via="whatsapp">${esc(t('whatsapp'))}</a></span>`;
 }
-function placeComment() {
-  if (state.view === 'floor' && state.tower && state.floor != null) return `${towerName(state.tower)} · ${t('floor')} ${state.floor}`;
-  if (state.tower && (state.view === 'block' || state.view === 'floor')) return towerName(state.tower);
-  return '';
-}
-function openRequestCall() {
-  openLead(state.apt || '');
-}
 function openLead(id, { notify = false } = {}) {
-  const a = id ? aptById(id) : null;
-  if (id && !a) return;
-  const d = $('#lead');
-  track(notify ? 'notify_open' : 'lead_open', { apartment_id: a?.id || '' });
-  leadApartmentId = a?.id || '';
-  leadComment = a ? apartmentComment(a) : placeComment();
-  d.dataset.leadComment = leadComment;
+  const a = aptById(id); const d = $('#lead');
+  track(notify ? 'notify_open' : 'lead_open', { apartment_id: a.id });
+  leadApartmentId = a.id;
+  leadComment = apartmentComment(a);
   let slot = d.querySelector('#b24-form-slot');
   if (!slot) {
     d.innerHTML = `<div class="dlg lead"><div class="dlg-head"><h2>${notify ? t('notifyMe') : t('formTitle')}</h2><button class="x" data-close aria-label="${t('close')}">×</button></div>
@@ -1368,14 +1354,7 @@ function openLead(id, { notify = false } = {}) {
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-call]');
-  if (!a) return;
-  const via = a.dataset.via || 'tel';
-  track('call_click', { place: a.dataset.call, via });
-  // A phone link does nothing on a desktop browser. Open the request form instead.
-  // The copy inside the form stays a real tel: link.
-  if (via === 'whatsapp' || a.closest('#lead')) return;
-  e.preventDefault();
-  openRequestCall();
+  if (a) track('call_click', { place: a.dataset.call, via: a.dataset.via || 'tel' });
 });
 
 // ---------- about ----------
@@ -1555,7 +1534,18 @@ function showPlace(p) {
 // ---------- controls ----------
 $('#start').addEventListener('click', () => setView('towers'));
 $('#layers-toggle').addEventListener('click', (e) => { const o = $('#layer-options'); o.hidden = !o.hidden; e.currentTarget.setAttribute('aria-expanded', String(!o.hidden)); });
-$('#call-bar')?.addEventListener('click', () => openRequestCall());
+function setCallFab(open) {
+  const root = $('#call-fab');
+  const links = $('#call-fab-links');
+  const btn = $('#call-fab-btn');
+  if (!root || !links || !btn) return;
+  root.classList.toggle('is-open', open);
+  links.hidden = !open;
+  btn.setAttribute('aria-expanded', String(open));
+}
+$('#call-fab-btn')?.addEventListener('click', () => setCallFab(!$('#call-fab')?.classList.contains('is-open')));
+document.addEventListener('click', (e) => { if (!e.target.closest('#call-fab')) setCallFab(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setCallFab(false); });
 $('#hisni-panel')?.addEventListener('click', () => {
   const open = state.view === 'intro' && !document.documentElement.classList.contains('overview-shut');
   if (open) { setOverviewOpen(false); return; }

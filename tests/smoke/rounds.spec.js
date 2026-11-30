@@ -231,14 +231,13 @@ test('phone: Hisni sits beside the burger and the overview starts closed', async
   await expect(page.locator('#intro')).toBeHidden();
   const place = await page.evaluate(() => {
     const burger = document.querySelector('#layers-toggle').getBoundingClientRect();
-    const call = document.querySelector('#call-bar').getBoundingClientRect();
     const hisni = document.querySelector('#hisni-panel').getBoundingClientRect();
     const canvas = document.querySelector('#viewport canvas').getBoundingClientRect();
     const x = Math.round(canvas.left + canvas.width * 0.42);
     const y = Math.round(canvas.bottom - 120);
     const el = document.elementFromPoint(x, y);
     return {
-      beside: call.left >= burger.right - 4 && hisni.left >= call.right - 4 && Math.abs(call.top - burger.top) < 12 && Math.abs(hisni.top - burger.top) < 12,
+      beside: hisni.left >= burger.right - 4 && Math.abs(hisni.top - burger.top) < 12,
       covered: !!el?.closest?.('#intro'),
     };
   });
@@ -273,67 +272,72 @@ test('desktop: the overview stays open and the bar has no Hisni button', async (
   await expect(page.locator('#layer-options')).toBeVisible();
 });
 
-async function blockBitrix(page) {
-  await page.route('**://crm.biograpi.ge/**', (route) => route.abort());
+async function openCallFab(page) {
+  const links = page.locator('#call-fab-links');
+  if (await links.isHidden()) await page.locator('#call-fab-btn').click();
+  await expect(links).toBeVisible();
 }
 
-test('phone: the call icon sits by the burger and opens the request form', async ({ page }, info) => {
+test('phone: the call circle sits above the caption and opens WhatsApp and the office number', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', '768 and below');
-  await blockBitrix(page);
-  await page.goto('/?view=3d&utm_source=gd&utm_medium=cpc');
-  const call = page.locator('#call-bar');
-  await expect(call).toBeVisible();
-  await expect(call).toHaveAttribute('aria-label', 'დარეკვა');
-  await call.click();
-  const lead = page.locator('#lead');
-  await expect(lead).toBeVisible();
-  await expect(lead.locator('script[data-b24-form]')).toHaveAttribute('data-b24-form', 'inline/6/k7hgdm');
-  await expect(page).toHaveURL(/utm_source=gd/);
-  await expect(page).toHaveURL(/utm_medium=cpc/);
-  const events = await page.evaluate(() => (window.dataLayer || []).map((e) => e.event));
-  expect(events).toContain('lead_open');
-  expect(events).not.toContain('lead_submit');
-  await page.locator('#lead [data-close]').click();
-  await page.locator('#hisni-panel').click();
-  await page.locator('#intro-call').click();
-  await expect(lead).toBeVisible();
-  await expect(page).not.toHaveURL(/^tel:/);
+  await page.goto('/?view=render');
+  await page.locator('#render-frame-label').waitFor();
+  const fab = page.locator('#call-fab-btn');
+  await expect(fab).toBeVisible();
+  await expect(page.locator('#call-fab-links')).toBeHidden();
+  const place = await page.evaluate(() => {
+    const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
+    const caption = document.querySelector('.render-spin').getBoundingClientRect();
+    const zoom = document.querySelector('#zoom-in').getBoundingClientRect();
+    const capHit = document.elementFromPoint(caption.left + Math.min(caption.width / 2, 80), caption.top + caption.height / 2);
+    return {
+      above: circle.bottom <= caption.top + 8,
+      left: circle.left <= caption.left + 8 && circle.right < caption.left + caption.width * 0.45,
+      clearZoom: circle.right < zoom.left - 8,
+      captionHit: capHit?.id || capHit?.closest?.('#render-frame-label')?.id || capHit?.tagName || '',
+    };
+  });
+  expect(place.above).toBe(true);
+  expect(place.left).toBe(true);
+  expect(place.clearZoom).toBe(true);
+  expect(place.captionHit).not.toBe('call-fab-btn');
+  await fab.click();
+  await expect(page.locator('#call-fab-wa')).toBeVisible();
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', 'https://api.whatsapp.com/send?phone=995577353581');
+  await expect(page.locator('#call-fab-tel')).toHaveAttribute('href', 'tel:+995322500505');
+  await expect(page.locator('#call-fab-tel')).toHaveText('0322 500 505');
+  await expect(page.locator('#lead')).toBeHidden();
+  await page.locator('#call-fab-wa').evaluate((a) => a.addEventListener('click', (e) => e.preventDefault(), { once: true }));
+  await page.locator('#call-fab-wa').click();
+  const events = await page.evaluate(() => (window.dataLayer || []).filter((e) => e.event === 'call_click'));
+  expect(events.some((e) => e.via === 'whatsapp')).toBe(true);
 });
 
-test('phone: a call keeps the floor and follows the language', async ({ page }, info) => {
-  test.skip(info.project.name !== '390', 'one phone width');
-  await blockBitrix(page);
-  await page.goto('/?lang=en&view=3d');
-  await expect(page.locator('#call-bar')).toHaveAttribute('aria-label', 'Request a call');
-  await page.locator('#call-bar').click();
-  await expect(page.locator('#lead script[data-b24-form]')).toHaveAttribute('data-b24-form', 'inline/7/u63o72');
-  await page.goto('/?lang=ru&view=3d');
-  await expect(page.locator('#call-bar')).toHaveAttribute('aria-label', 'Заказать звонок');
-  await page.goto('/?lang=ka&view=floor&tower=II&floor=20&utm_source=gd');
-  await page.locator('#call-bar').click();
-  await expect(page.locator('#lead')).toHaveAttribute('data-lead-comment', /ბლოკი II/);
-  await expect(page.locator('#lead')).toHaveAttribute('data-lead-comment', /სართული 20/);
-  await expect(page.locator('#lead script[data-b24-form]')).toHaveAttribute('data-b24-form', 'inline/6/k7hgdm');
-  await expect(page).toHaveURL(/utm_source=gd/);
-  const events = await page.evaluate(() => (window.dataLayer || []).map((e) => e.event));
-  expect(events).not.toContain('lead_submit');
+test('phone 3d: the call circle stays clear of the bottom bar', async ({ page }, info) => {
+  test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
+  await page.goto('/?view=3d');
+  await page.locator('#viewport canvas').waitFor();
+  const fab = page.locator('#call-fab-btn');
+  await expect(fab).toBeVisible();
+  const place = await page.evaluate(() => {
+    const circle = document.querySelector('#call-fab-btn').getBoundingClientRect();
+    const bar = document.querySelector('#layers').getBoundingClientRect();
+    const zoom = document.querySelector('#zoom-in').getBoundingClientRect();
+    return { above: circle.bottom <= bar.top + 4, left: circle.left <= bar.left + 8, clearZoom: circle.right < zoom.left - 8 };
+  });
+  expect(place.above).toBe(true);
+  expect(place.left).toBe(true);
+  expect(place.clearZoom).toBe(true);
 });
 
-test('desktop: the call icon sits beside the burger and opens the same form', async ({ page }, info) => {
+test('desktop: the call circle opens the same two links and leaves the overview', async ({ page }, info) => {
   test.skip(phone(info), 'desktop only');
-  await blockBitrix(page);
   await page.goto('/?view=3d');
   await expect(page.locator('#intro')).toBeVisible();
-  const order = await page.evaluate(() => {
-    const burger = document.querySelector('#layers-toggle').getBoundingClientRect();
-    const call = document.querySelector('#call-bar').getBoundingClientRect();
-    return call.left >= burger.right - 4 && Math.abs(call.top - burger.top) < 12;
-  });
-  expect(order).toBe(true);
-  await page.locator('#call-bar').click();
-  await expect(page.locator('#lead')).toBeVisible();
+  await expect(page.locator('#call-fab-btn')).toBeVisible();
+  await page.locator('#call-fab-btn').click();
+  await expect(page.locator('#call-fab-tel')).toHaveAttribute('href', 'tel:+995322500505');
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', 'https://api.whatsapp.com/send?phone=995577353581');
   await expect(page.locator('#intro')).toBeVisible();
-  await page.locator('#lead [data-close]').click();
-  await page.locator('#intro-call').click();
-  await expect(page.locator('#lead')).toBeVisible();
+  await expect(page.locator('#lead')).toBeHidden();
 });

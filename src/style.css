@@ -198,8 +198,13 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--navy); outline-
 .layers-ico { width: 18px; height: 14px; border-top: 2px solid currentColor; border-bottom: 2px solid currentColor; position: relative; display: inline-block; flex: none; }
 .layers-ico::after { content: ''; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid currentColor; }
 #hisni-panel { display: none; }
-#call-bar { width: var(--control-h); min-width: var(--control-h); padding: 0; justify-content: center; }
-#call-bar svg { width: 18px; height: 18px; display: block; }
+.call-fab { position: absolute; z-index: var(--z-chrome); left: var(--edge); bottom: calc(var(--bottom-safe) + 64px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.call-fab-btn { width: 60px; height: 60px; border: 0; border-radius: 50%; background: #1a1120; color: #fff; display: grid; place-items: center; padding: 0; box-shadow: var(--elev-2); }
+.call-fab-btn svg { width: 26px; height: 26px; display: block; }
+.call-fab-links { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.call-fab-links[hidden] { display: none; }
+.call-fab-links a { color: #1a1120; background: #f0ebd4; border: 2px solid #1a1120; border-radius: 100px; min-height: 34px; padding: 5px 13px; font-size: 13px; line-height: 18px; text-decoration: none; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+#app.is-render .call-fab { bottom: calc(var(--bottom-safe) + 72px); }
 #layer-options { position: absolute; left: 0; bottom: calc(100% + var(--space-2)); min-width: 240px; padding: var(--space-2) var(--space-3); display: grid; gap: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); box-shadow: var(--elev-2); }
 #layer-options label { min-height: var(--control-h); display: flex; align-items: center; gap: var(--space-3); font-size: 14px; cursor: pointer; }
 #layer-options input { width: 18px; height: 18px; accent-color: var(--primary-d); }
@@ -640,6 +645,9 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .render-spin { left: var(--edge); right: var(--sheet-right); transform: none; justify-content: center; max-width: none; }
   .render-frame-label { max-width: 40vw; }
   #app.is-render .tools { bottom: var(--bottom-safe); }
+  #app:not(.is-render) .call-fab { bottom: calc(var(--bottom-stage) + 12px); }
+  #app:not(.is-render):has(#explorer:not([hidden])) .call-fab { bottom: calc(var(--bottom-stage) + 56px); }
+  #app.is-render .call-fab { bottom: calc(var(--bottom-safe) + 72px); }
   .bg-switch { top: var(--top-stage); left: var(--edge); right: var(--edge); transform: none; justify-content: center; }
   .bg-switch button { min-width: 36px; padding: 0 var(--space-2); font-size: var(--font-xs); }
   .label .full { display: none; } .label .short { display: inline; }
