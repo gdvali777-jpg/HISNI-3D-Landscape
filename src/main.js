@@ -703,8 +703,7 @@ function renderExplorer() {
     const hint = t('chooseTowerHint');
     const sub = hint && hint !== t('chooseTower') ? `<p>${hint}</p>` : '';
     el.innerHTML = `<p class="eyebrow">${t('towers')}</p><h2>${t('chooseTower')}</h2>${sub}
-      <div class="tower-list">${state.doc.blocks.map((b) => `<button data-tower="${b.id}" class="${b.has_data ? 'has-data' : 'is-soon'}"><strong>${b.id}</strong><small>${b.has_data ? `${freeCount(b.id)}<br>${t('avail')}` : t('soon')}</small></button>`).join('')}</div>
-      <p class="note">${t('labelKey')}</p>`;
+      <div class="tower-list">${state.doc.blocks.map((b) => `<button data-tower="${b.id}" class="${b.has_data ? 'has-data' : 'is-soon'}"><strong>${b.id}</strong><small>${b.has_data ? `${freeCount(b.id)}<br>${t('avail')}` : t('soon')}</small></button>`).join('')}</div>`;
   } else if (state.view === 'block' && state.roof) {
     el.innerHTML = roofPanel();
   } else if (state.view === 'block') {
