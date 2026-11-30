@@ -341,6 +341,52 @@ test('apartment card shows illustrative interiors for the type', async ({ page }
   await expect(page.locator('#apt-card .apt-price')).toHaveCount(0);
 });
 
+test('tapping an interior photo opens the lightbox', async ({ page }, info) => {
+  await page.goto('/?apt=B3-06-001');
+  const shot = page.locator('#apt-card .interior-view .floor-shot').first();
+  await shot.scrollIntoViewIfNeeded();
+  await shot.click();
+  const box = page.locator('#shot-lightbox');
+  await expect(box).toBeVisible();
+  await expect(box.locator('.shot-lightbox-note')).toContainText('სამაგალითო');
+  const close = box.locator('.shot-lightbox-x');
+  const next = box.locator('.shot-lightbox-next');
+  const prev = box.locator('.shot-lightbox-prev');
+  for (const button of [close, next, prev]) {
+    const size = await button.boundingBox();
+    expect(size.width).toBeGreaterThanOrEqual(44);
+    expect(size.height).toBeGreaterThanOrEqual(44);
+  }
+  const first = await box.locator('img').getAttribute('src');
+  await next.click();
+  await expect(box.locator('img')).not.toHaveAttribute('src', first);
+  const stage = box.locator('.shot-lightbox-stage');
+  const bounds = await stage.boundingBox();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + 200, { steps: 8 });
+  await page.mouse.up();
+  await expect(box).toBeHidden();
+  await shot.scrollIntoViewIfNeeded();
+  await shot.click();
+  await expect(box).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(box).toBeHidden();
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  if (info.project.name === '390' || info.project.name === '360') {
+    await page.goto('/?lang=en&apt=B3-06-001');
+    await page.locator('#apt-card .interior-view .floor-shot').first().click();
+    await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toContainText('Illustrative');
+    await page.keyboard.press('Escape');
+    await page.goto('/?lang=ru&apt=B3-06-001');
+    await page.locator('#apt-card .interior-view .floor-shot').first().click();
+    await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toContainText('Иллюстрация');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+  }
+});
+
 test('visible text and image alts do not say tower', async ({ page }) => {
   await page.goto('/?view=render');
   await page.locator('#render-img').waitFor();

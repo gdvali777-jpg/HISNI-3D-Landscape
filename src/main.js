@@ -1015,7 +1015,7 @@ function interiorHtml(a) {
   const shots = files.map((file, i) => {
     const src = BASE + file;
     const alt = `${t('interiorTitle')}, ${kind}, ${i + 1}`;
-    return `<button type="button" class="floor-shot" data-shot="${esc(src)}" data-shot-alt="${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}" width="1200" height="800" loading="lazy" decoding="async"><span>${esc(kind)}</span></button>`;
+    return `<button type="button" class="floor-shot" data-interior="${i}"><img src="${esc(src)}" alt="${esc(alt)}" width="1200" height="800" loading="lazy" decoding="async"><span>${esc(kind)}</span></button>`;
   }).join('');
   return `<section class="interior-view" aria-label="${esc(t('interiorTitle'))}"><h3>${esc(t('interiorTitle'))}</h3><p class="note">${esc(t('interiorNote'))}</p><div class="floor-view-row">${shots}</div></section>`;
 }
@@ -1076,12 +1076,81 @@ function toast(msg) {
   el.textContent = msg; el.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { el.hidden = true; }, 2200);
 }
+let interiorViewer = null;
+function ensureInteriorViewer() {
+  let box = $('#shot-lightbox');
+  if (box) return box;
+  box = document.createElement('div');
+  box.id = 'shot-lightbox';
+  box.hidden = true;
+  box.setAttribute('role', 'dialog');
+  box.innerHTML = `<div class="shot-lightbox-bar"><p class="shot-lightbox-note"></p><button type="button" class="shot-lightbox-x" aria-label="${esc(t('close'))}">×</button></div><div class="shot-lightbox-stage"><button type="button" class="shot-lightbox-prev" aria-label="${esc(t('interiorPrev'))}">‹</button><img alt=""><button type="button" class="shot-lightbox-next" aria-label="${esc(t('interiorNext'))}">›</button></div>`;
+  document.body.appendChild(box);
+  box.querySelector('.shot-lightbox-x').addEventListener('click', closeInteriorViewer);
+  box.querySelector('.shot-lightbox-prev').addEventListener('click', () => stepInterior(-1));
+  box.querySelector('.shot-lightbox-next').addEventListener('click', () => stepInterior(1));
+  const stage = box.querySelector('.shot-lightbox-stage');
+  let swipe = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    swipe = { x: e.clientX, y: e.clientY };
+  });
+  stage.addEventListener('pointerup', (e) => {
+    if (!swipe) return;
+    const dx = e.clientX - swipe.x;
+    const dy = e.clientY - swipe.y;
+    swipe = null;
+    if (dy > 72 && Math.abs(dy) > Math.abs(dx)) { closeInteriorViewer(); return; }
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) stepInterior(dx < 0 ? 1 : -1);
+  });
+  return box;
+}
+function paintInteriorViewer() {
+  if (!interiorViewer) return;
+  const box = ensureInteriorViewer();
+  const { files, index } = interiorViewer;
+  const img = box.querySelector('img');
+  img.src = BASE + files[index];
+  img.alt = `${t('interiorTitle')} ${index + 1}`;
+  box.querySelector('.shot-lightbox-note').textContent = t('interiorNote');
+  box.querySelector('.shot-lightbox-x').setAttribute('aria-label', t('close'));
+  box.querySelector('.shot-lightbox-prev').setAttribute('aria-label', t('interiorPrev'));
+  box.querySelector('.shot-lightbox-next').setAttribute('aria-label', t('interiorNext'));
+  box.hidden = false;
+}
+function openInteriorViewer(files, index) {
+  interiorViewer = { files, index: Math.max(0, Math.min(index, files.length - 1)) };
+  paintInteriorViewer();
+}
+function closeInteriorViewer() {
+  interiorViewer = null;
+  const box = $('#shot-lightbox');
+  if (box) box.hidden = true;
+}
+function stepInterior(delta) {
+  if (!interiorViewer?.files.length) return;
+  const n = interiorViewer.files.length;
+  interiorViewer.index = (interiorViewer.index + delta + n) % n;
+  paintInteriorViewer();
+}
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !interiorViewer) return;
+  e.preventDefault();
+  e.stopPropagation();
+  closeInteriorViewer();
+});
 $('#apt-card').addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) { closeApt(); return; }
   if (e.target.closest('[data-copy]')) { copyLink(); return; }
   if (e.target.closest('[data-similar]')) { const a = aptById(state.apt); showSimilar(a); return; }
   if (e.target.closest('[data-notify]')) { openLead(state.apt, { notify: true }); return; }
   const tab = e.target.closest('[data-tab]'); if (tab) { state.planTab = tab.dataset.tab; renderCard(); return; }
+  const interior = e.target.closest('[data-interior]');
+  if (interior) {
+    const files = interiorIndex?.[aptById(state.apt)?.block]?.[aptById(state.apt)?.type?.kind] || [];
+    if (files.length) openInteriorViewer(files, Number(interior.dataset.interior) || 0);
+    return;
+  }
   const shot = e.target.closest('[data-shot]');
   if (shot) {
     const img = $('#apt-card .plan img');
