@@ -222,6 +222,58 @@ test('phone 3d: first tap frames a floor range, second tap opens that floor', as
   });
 });
 
+async function rangeFit(page, block, lo, hi) {
+  return page.evaluate(({ block, lo, hi }) => {
+    const points = [];
+    for (let floor = lo; floor <= hi; floor++) points.push(window.__hisni.S.floorScreenPoint(block, floor));
+    const explorer = document.querySelector('#explorer')?.getBoundingClientRect();
+    const header = document.querySelector('.header')?.getBoundingClientRect();
+    const label = document.querySelector('#scene-range');
+    const legend = document.querySelector('#scene-legend');
+    const labelBox = label && !label.hidden ? label.getBoundingClientRect() : null;
+    const legendBox = legend && !legend.hidden ? legend.getBoundingClientRect() : null;
+    const ys = points.filter(Boolean).map((p) => p.y);
+    const gaps = [];
+    for (let i = 1; i < ys.length; i++) gaps.push(Math.abs(ys[i - 1] - ys[i]));
+    const overlap = !!(labelBox && legendBox && labelBox.right > legendBox.left && labelBox.left < legendBox.right && labelBox.bottom > legendBox.top && labelBox.top < legendBox.bottom);
+    return {
+      missing: points.filter((p) => !p).length,
+      abovePanel: points.every((p) => p && (!explorer || explorer.height < 8 || p.y < explorer.top - 2)),
+      belowHeader: points.every((p) => p && (!header || p.y > header.bottom + 2)),
+      minGap: gaps.length ? Math.min(...gaps) : 0,
+      overlap,
+    };
+  }, { block, lo, hi });
+}
+
+test('phone 3d: floors 27–36 stay above the bottom panel', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', '768 and below');
+  for (const block of ['I', 'II']) {
+    await page.goto('/?view=3d');
+    await page.waitForFunction(() => window.__hisni?.S?.fitBlock, null, { timeout: 50000 });
+    await page.locator('#block-btn').click();
+    await page.locator(`#block-menu button[data-block="${block}"]`).click();
+    await page.waitForTimeout(1100);
+    const point = await stableScenePoint(page, block, 35);
+    await assertOnCanvas(page, point);
+    await tapFloor(page, block, 35);
+    await expect(page.locator('#scene-range')).toHaveAttribute('data-lo', '27');
+    await page.waitForTimeout(800);
+    const high = await rangeFit(page, block, 27, 36);
+    expect(high.missing, `${block} 27–36 missing`).toBe(0);
+    expect(high.abovePanel, `${block} 27–36 under the panel`).toBe(true);
+    expect(high.belowHeader, `${block} 27–36 under the header`).toBe(true);
+    expect(high.minGap, `${block} band`).toBeGreaterThanOrEqual(26.5);
+    expect(high.overlap, `${block} label covers the legend`).toBe(false);
+    await page.evaluate((id) => window.__hisni.S.focusFloorSpan(id, 6, 15), block);
+    await page.waitForTimeout(800);
+    const low = await rangeFit(page, block, 6, 15);
+    expect(low.missing, `${block} floor 6 off-screen`).toBe(0);
+    expect(low.abovePanel, `${block} 6–15 under the panel`).toBe(true);
+    expect(low.belowHeader, `${block} 6–15 under the header`).toBe(true);
+  }
+});
+
 test('apartment card shows every drone direction for that floor', async ({ page }) => {
   await page.goto('/?apt=B1-16-171');
   const view = page.locator('#apt-card .floor-view');

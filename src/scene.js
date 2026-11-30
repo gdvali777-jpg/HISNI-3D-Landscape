@@ -1460,16 +1460,23 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   }
   function clearBand() {
     const canvas = renderer.domElement.getBoundingClientRect();
+    const inMiddle = (rect) => rect.width > 8 && rect.height > 8 && rect.right > canvas.left + canvas.width * 0.28 && rect.left < canvas.left + canvas.width * 0.72;
     let top = 8;
-    const header = document.querySelector('.header');
-    if (header) top = Math.max(top, header.getBoundingClientRect().bottom - canvas.top + 8);
-    const crumbs = document.querySelector('#crumbs');
-    if (crumbs && !crumbs.hidden && crumbs.offsetParent) top = Math.max(top, crumbs.getBoundingClientRect().bottom - canvas.top + 8);
+    for (const sel of ['.header', '#crumbs', '#scene-range']) {
+      const el = document.querySelector(sel);
+      if (!el || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (r.bottom <= canvas.top || r.top > canvas.top + canvas.height * 0.55) continue;
+      if (sel !== '.header' && !inMiddle(r)) continue;
+      top = Math.max(top, r.bottom - canvas.top + 4);
+    }
     let bot = canvas.height - 8;
-    const explorer = document.querySelector('#explorer');
-    if (explorer && !explorer.hidden) {
-      const r = explorer.getBoundingClientRect();
-      if (r.height > 8 && r.top > canvas.top + 40 && r.top < canvas.bottom) bot = Math.min(bot, r.top - canvas.top - 8);
+    for (const sel of ['#explorer', '.layers', 'footer', '.hint']) {
+      const el = document.querySelector(sel);
+      if (!el || el.hidden) continue;
+      const r = el.getBoundingClientRect();
+      if (!inMiddle(r) || r.top >= canvas.bottom || r.bottom < canvas.top + canvas.height * 0.4) continue;
+      bot = Math.min(bot, r.top - canvas.top - 4);
     }
     if (bot - top < 96) bot = Math.min(canvas.height - 8, top + 96);
     return { top, bot, h: canvas.height, w: canvas.width };
@@ -1491,26 +1498,37 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   function frameTowerSpan(id, yLow, yHigh) {
     const tw = towers.get(id); if (!tw) return;
     const p = tw.group.position;
+    const T = tw.T;
     const band = clearBand();
     const aspect = band.w / Math.max(1, band.h);
-    const high = new THREE.Vector3(p.x, yHigh, p.z);
-    const low = new THREE.Vector3(p.x, yLow, p.z);
+    const pad = 2;
+    const topLimit = band.top + pad;
+    const botLimit = Math.max(topLimit + 80, band.bot - pad);
+    const avail = botLimit - topLimit;
     const dir = new THREE.Vector3(-0.42, 0.08, 1).normalize();
+    const front = dir.clone(); front.y = 0; if (front.lengthSq() > 0) front.normalize();
+    const rad = T.shape === 'ellipse' ? Math.max(T.a, T.b) : Math.hypot(T.w, T.d) / 2;
+    const high = new THREE.Vector3(p.x, yHigh, p.z).addScaledVector(front, rad * 0.9);
+    const low = new THREE.Vector3(p.x, yLow, p.z).addScaledVector(front, rad * 0.9);
     const span = Math.max(FLOOR_H, yHigh - yLow);
-    const avail = Math.max(48, band.bot - band.top);
+    const floors = Math.max(1, Math.round(span / FLOOR_H));
     const fov = THREE.MathUtils.degToRad(camera.fov);
-    let dist = (span * band.h / avail) / (2 * Math.tan(fov / 2));
     let aimY = (yLow + yHigh) / 2;
-    for (let i = 0; i < 8; i++) {
-      const aim = new THREE.Vector3(p.x, aimY, p.z);
-      const eye = aim.clone().addScaledVector(dir, dist);
-      const yTop = screenYOf(eye, aim, high, band.h, aspect);
-      const yBot = screenYOf(eye, aim, low, band.h, aspect);
-      if (!Number.isFinite(yTop) || !Number.isFinite(yBot) || yBot <= yTop + 2) { dist *= 0.8; continue; }
-      const spanPx = yBot - yTop;
-      dist *= Math.min(1.4, Math.max(0.7, spanPx / avail));
-      const shift = ((yTop + yBot) / 2 - (band.top + band.bot) / 2) * (span / spanPx);
-      aimY -= Math.min(40, Math.max(-40, shift * 0.85));
+    let dist = (span * band.h / Math.max(48, avail)) / (2 * Math.tan(fov / 2));
+    const sample = (d, ay) => {
+      const aim = new THREE.Vector3(p.x, ay, p.z);
+      const eye = aim.clone().addScaledVector(dir, d);
+      return { yTop: screenYOf(eye, aim, high, band.h, aspect), yBot: screenYOf(eye, aim, low, band.h, aspect) };
+    };
+    for (let i = 0; i < 12; i++) {
+      const view = sample(dist, aimY);
+      if (!Number.isFinite(view.yTop) || !Number.isFinite(view.yBot) || view.yBot <= view.yTop + 4) { dist *= 1.12; continue; }
+      const spanPx = view.yBot - view.yTop;
+      const mid = (view.yTop + view.yBot) / 2;
+      aimY -= Math.min(22, Math.max(-22, (mid - (topLimit + botLimit) / 2) * (span / spanPx)));
+      const target = Math.min(avail, Math.max(floors * 27, avail * 0.88));
+      if (view.yTop < topLimit || view.yBot > botLimit || spanPx > avail) dist *= Math.max(1.06, spanPx / Math.max(40, avail - 4));
+      else if (spanPx < target - 6) dist *= Math.max(0.94, spanPx / target);
     }
     dist = Math.max(40, Math.min(2400, dist));
     const aim = new THREE.Vector3(p.x, aimY, p.z);
