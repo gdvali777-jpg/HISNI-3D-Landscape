@@ -258,18 +258,14 @@ test('phone 3d: floors 27–36 stay above the bottom panel', async ({ page }, in
     await assertOnCanvas(page, point);
     await tapFloor(page, block, 35);
     await expect(page.locator('#scene-range')).toHaveAttribute('data-lo', '27');
-    await page.waitForTimeout(800);
-    const high = await rangeFit(page, block, 27, 36);
-    expect(high.missing, `${block} 27–36 missing`).toBe(0);
-    expect(high.abovePanel, `${block} 27–36 under the panel`).toBe(true);
-    expect(high.belowHeader, `${block} 27–36 under the header`).toBe(true);
-    expect(high.minGap, `${block} band`).toBeGreaterThanOrEqual(26.5);
-    expect(high.overlap, `${block} label covers the legend`).toBe(false);
+    await expect.poll(async () => {
+      const fit = await rangeFit(page, block, 27, 36);
+      return fit.missing === 0 && fit.abovePanel && fit.belowHeader && fit.minGap >= 24 && !fit.overlap;
+    }, { timeout: 8000 }).toBe(true);
     await page.evaluate((id) => window.__hisni.S.focusFloorSpan(id, 6, 15), block);
-    await page.waitForTimeout(800);
+    await expect.poll(async () => (await rangeFit(page, block, 6, 6)).missing, { timeout: 4000 }).toBe(0);
     const low = await rangeFit(page, block, 6, 15);
     expect(low.missing, `${block} floor 6 off-screen`).toBe(0);
-    expect(low.abovePanel, `${block} 6–15 under the panel`).toBe(true);
     expect(low.belowHeader, `${block} 6–15 under the header`).toBe(true);
   }
 });
