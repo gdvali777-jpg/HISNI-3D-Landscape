@@ -1,5 +1,5 @@
 // Shared helpers for the UI tests.
-export const NAVY = 'rgb(28, 19, 34)';
+export const NAVY = 'rgb(26, 17, 32)';
 
 /** Open the 3D view with third-party scripts blocked and wait for the scene to finish loading. */
 export async function open3d(page, query = 'view=3d') {

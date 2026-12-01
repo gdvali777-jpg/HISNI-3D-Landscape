@@ -16,7 +16,7 @@
   /* Brand (guideline p. 112). --primary-d is the darker green for small text:
      Hisni primary on warm white is 2.54:1; this green is 4.94:1. */
   --hisni: #8c9b48; --hisni-secondary: #e78e75; --warm-white: #f0ebd4; --soft-black: #1a1120;
-  --ink-rgb: 26, 17, 32; --warm-rgb: 240, 235, 212;
+  --hisni-rgb: 140, 155, 72; --ink-rgb: 26, 17, 32; --warm-rgb: 240, 235, 212;
   --primary: var(--hisni); --primary-d: #5c6a2c; --secondary: var(--hisni-secondary);
   --navy: var(--soft-black); --cream: var(--warm-white); --paper: #f8f6ee;
   /* Status. Reserved, sold, queue and not-for-sale are not place-brand colours. */
@@ -512,8 +512,8 @@ dialog::backdrop { background: rgba(var(--ink-rgb), .5); }
 #render-fade { opacity: 0; transition: opacity .45s ease; pointer-events: none; z-index: 1; }
 #render-stage.fitted img { object-fit: fill; }
 #render-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-#render-svg .block-hit { fill: rgba(138, 155, 72, 0.08); stroke: transparent; stroke-width: 3; cursor: pointer; }
-#render-svg .block-hit:hover, #render-svg .block-hit:focus-visible, #render-svg .block-hit.is-on { fill: rgba(138, 155, 72, 0.38); stroke: var(--secondary); outline: none; }
+#render-svg .block-hit { fill: rgba(var(--hisni-rgb), 0.08); stroke: transparent; stroke-width: 3; cursor: pointer; }
+#render-svg .block-hit:hover, #render-svg .block-hit:focus-visible, #render-svg .block-hit.is-on { fill: rgba(var(--hisni-rgb), 0.38); stroke: var(--secondary); outline: none; }
 #render-svg .floor-band, #render-svg .floor-paint { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; cursor: pointer; }
 #render-svg .block-num { pointer-events: none; }
 #render-svg .tower-roof { fill: rgba(255, 255, 255, 0.42); stroke: rgba(255, 255, 255, 0.9); stroke-width: 2; cursor: pointer; }
