@@ -673,6 +673,39 @@ test('phone: the call circle sits above the caption and opens WhatsApp and the o
   expect(events.some((e) => e.via === 'whatsapp')).toBe(true);
 });
 
+test('render range: floors 7 and 8 are clear of the call circle', async ({ page }, info) => {
+  test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
+  for (const block of ['I', 'II']) {
+    await openRenderBlock(page, block);
+    await clickFloor(page, '6');
+    await expect(page.locator('#floor-range')).toHaveAttribute('data-lo', '6');
+    await expect(page.locator('#floor-range')).toHaveAttribute('data-hi', '15');
+    for (const floor of ['7', '8']) {
+      const hit = await page.evaluate(({ block, floor }) => {
+        const el = document.querySelector(`#render-svg .floor-paint[data-block="${block}"][data-floor="${floor}"]`)
+          || document.querySelector(`#render-svg [data-block="${block}"][data-floor="${floor}"]`);
+        if (!el?.getScreenCTM) return { missing: true };
+        const ctm = el.getScreenCTM();
+        const pts = [...el.points].map((p) => new DOMPoint(p.x, p.y).matrixTransform(ctm));
+        const x = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+        const y = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+        const node = document.elementFromPoint(x, y);
+        return {
+          missing: false,
+          fab: !!node?.closest?.('#call-fab'),
+          floor: node?.closest?.('[data-floor]')?.dataset?.floor || '',
+          id: node?.id || '',
+          range: document.querySelector('#app')?.classList.contains('is-render-range') || false,
+        };
+      }, { block, floor });
+      expect(hit.missing, `${block} floor ${floor}`).toBe(false);
+      expect(hit.range, `${block} floor ${floor}`).toBe(true);
+      expect(hit.fab, `${block} floor ${floor} ${hit.id}`).toBe(false);
+      expect(hit.floor, `${block} floor ${floor}`).toBe(floor);
+    }
+  }
+});
+
 test('360 render: tapping block I floor 6 selects that floor', async ({ page }, info) => {
   test.skip(info.project.name !== '360', '360 only');
   await openRenderBlock(page, 'I');
