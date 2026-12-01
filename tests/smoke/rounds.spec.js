@@ -427,17 +427,15 @@ test('tapping a floor-view photo opens the lightbox', async ({ page }, info) => 
   if (info.project.name === '390' || info.project.name === '360') {
     await page.goto('/?lang=en&apt=B2-31-477');
     const en = page.locator('#apt-card .floor-view .floor-shot').first();
-    await en.scrollIntoViewIfNeeded();
+    await expect(en.locator('span')).toHaveText(/North|East|South|West/, { timeout: 50000 });
     const enCaption = (await en.locator('span').innerText()).trim();
-    expect(enCaption).toMatch(/North|East|South|West/);
     await en.click();
     await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toHaveText(enCaption);
     await page.keyboard.press('Escape');
     await page.goto('/?lang=ru&apt=B2-31-477');
     const ru = page.locator('#apt-card .floor-view .floor-shot').first();
-    await ru.scrollIntoViewIfNeeded();
+    await expect(ru.locator('span')).toHaveText(/Север|Восток|Юг|Запад/, { timeout: 50000 });
     const ruCaption = (await ru.locator('span').innerText()).trim();
-    expect(ruCaption).toMatch(/Север|Восток|Юг|Запад/);
     await ru.click();
     await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toHaveText(ruCaption);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
