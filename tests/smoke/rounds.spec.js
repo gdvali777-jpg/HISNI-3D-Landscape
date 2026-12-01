@@ -695,7 +695,7 @@ test('phone: the call circle sits above the caption and opens WhatsApp and the o
   expect(place.clearList).toBe(true);
   await fab.click();
   await expect(page.locator('#call-fab-wa')).toBeVisible();
-  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', 'https://api.whatsapp.com/send?phone=995577353581');
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', `https://api.whatsapp.com/send?phone=995577353581&text=${encodeURIComponent('გამარჯობა, Hisni 3D ტურიდან გწერთ. [HISNI-3D]')}`);
   await expect(page.locator('#call-fab-tel')).toHaveAttribute('href', 'tel:+995322500505');
   await expect(page.locator('#call-fab-tel')).toHaveText('0322 500 505');
   await expect(page.locator('#lead')).toBeHidden();
@@ -868,6 +868,38 @@ test('phone 3d: the call circle stays clear of the bottom bar', async ({ page },
   expect(place.clearZoom).toBe(true);
 });
 
+test('WhatsApp links carry the tour source in the current language', async ({ page }) => {
+  const base = 'https://api.whatsapp.com/send?phone=995577353581&text=';
+  const intro = {
+    ka: 'გამარჯობა, Hisni 3D ტურიდან გწერთ. [HISNI-3D]',
+    en: "Hello, I'm writing from the Hisni 3D tour. [HISNI-3D]",
+    ru: 'Здравствуйте, пишу из 3D-тура Hisni. [HISNI-3D]',
+  };
+  const apt = {
+    ka: 'გამარჯობა, Hisni 3D ტურიდან გწერთ (ბლოკი II, სართული 6, ბინა 12). [HISNI-3D]',
+    en: "Hello, I'm writing from the Hisni 3D tour (Block II, floor 6, apt 12). [HISNI-3D]",
+    ru: 'Здравствуйте, пишу из 3D-тура Hisni (блок II, этаж 6, кв. 12). [HISNI-3D]',
+  };
+  const href = (text) => `${base}${encodeURIComponent(text)}`;
+  await page.goto('/?view=render&apt=B2-06-012');
+  await expect(page.locator('#apt-card .call-btn.wa')).toHaveAttribute('href', href(apt.ka));
+  await expect(page.locator('#apt-card .call-btn[data-via="tel"]')).toHaveAttribute('href', 'tel:+995322500505');
+  await page.locator('#apt-card [data-lead]').click();
+  await expect(page.locator('#lead .call-btn.wa')).toHaveAttribute('href', href(apt.ka));
+  await page.locator('#lead [data-close]').click();
+  await expect(page.locator('#render-filters .call-btn.wa')).toHaveAttribute('href', href(apt.ka));
+  await page.locator('#lang').click();
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', href(intro.en));
+  await expect(page.locator('#apt-card .call-btn.wa')).toHaveAttribute('href', href(apt.en));
+  await page.goto('/?lang=ru&view=render&apt=B2-06-012');
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', href(intro.ru));
+  await expect(page.locator('#apt-card .call-btn.wa')).toHaveAttribute('href', href(apt.ru));
+  const raw = await page.locator('#apt-card .call-btn.wa').getAttribute('href');
+  expect(raw).not.toContain('$');
+  expect(raw).not.toContain('B2-');
+  expect(decodeURIComponent(raw)).toContain('[HISNI-3D]');
+});
+
 test('desktop: the call circle opens the same two links and leaves the overview', async ({ page }, info) => {
   test.skip(phone(info), 'desktop only');
   await page.goto('/?view=3d');
@@ -875,7 +907,7 @@ test('desktop: the call circle opens the same two links and leaves the overview'
   await expect(page.locator('#call-fab-btn')).toBeVisible();
   await page.locator('#call-fab-btn').click();
   await expect(page.locator('#call-fab-tel')).toHaveAttribute('href', 'tel:+995322500505');
-  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', 'https://api.whatsapp.com/send?phone=995577353581');
+  await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', `https://api.whatsapp.com/send?phone=995577353581&text=${encodeURIComponent('გამარჯობა, Hisni 3D ტურიდან გწერთ. [HISNI-3D]')}`);
   await expect(page.locator('#intro')).toBeVisible();
   await expect(page.locator('#lead')).toBeHidden();
 });
