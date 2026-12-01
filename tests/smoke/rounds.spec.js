@@ -522,6 +522,61 @@ test('phone: the Hisni button follows the language', async ({ page }, info) => {
   await expect(page.locator('#hisni-panel')).toHaveText('Хисни');
 });
 
+test('the project card closes with X and reopens from the bar', async ({ page }, info) => {
+  await page.goto('/?view=3d');
+  if (info.project.name !== 'desktop') await page.locator('#hisni-panel').click();
+  const card = page.locator('#intro');
+  const close = page.locator('#intro-close');
+  await expect(card).toBeVisible();
+  await expect(close).toBeVisible();
+  const size = await close.boundingBox();
+  expect(size.width).toBeGreaterThanOrEqual(44);
+  expect(size.height).toBeGreaterThanOrEqual(44);
+  const overlap = await page.evaluate(() => {
+    const x = document.querySelector('#intro-close').getBoundingClientRect();
+    const intro = document.querySelector('#intro').getBoundingClientRect();
+    const inside = x.left >= intro.left - 1 && x.right <= intro.right + 1 && x.top >= intro.top - 1 && x.bottom <= intro.bottom + 1;
+    const hit = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el || el.hidden) return false;
+      const style = getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') return false;
+      const r = el.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2) return false;
+      return x.left < r.right && x.right > r.left && x.top < r.bottom && x.bottom > r.top;
+    };
+    return { inside, legend: hit('#scene-legend'), tools: hit('.tools'), layers: hit('.layers'), zoom: hit('#zoom-in') };
+  });
+  expect(overlap.inside).toBe(true);
+  expect(overlap.legend).toBe(false);
+  expect(overlap.tools).toBe(false);
+  expect(overlap.layers).toBe(false);
+  expect(overlap.zoom).toBe(false);
+  const before = await page.locator('#intro-toggle').getAttribute('aria-expanded');
+  await page.locator('#intro-toggle').click();
+  await expect(page.locator('#intro-toggle')).not.toHaveAttribute('aria-expanded', before);
+  await expect(card).toBeVisible();
+  await page.locator('#intro-toggle').click();
+  await expect(card).toBeVisible();
+  await close.click();
+  await expect(card).toBeHidden();
+  const bar = page.locator('#hisni-panel');
+  await expect(bar).toBeVisible();
+  await bar.click();
+  await expect(card).toBeVisible();
+  await expect(close).toBeVisible();
+  if (info.project.name === '390' || info.project.name === '360') {
+    await page.goto('/?lang=en&view=3d');
+    await page.locator('#hisni-panel').click();
+    await expect(page.locator('#intro-close')).toHaveAttribute('aria-label', 'Close');
+    await page.goto('/?lang=ru&view=3d');
+    await page.locator('#hisni-panel').click();
+    await expect(page.locator('#intro-close')).toHaveAttribute('aria-label', 'Закрыть');
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+  }
+});
+
 test('desktop: the overview stays open and the bar has no Hisni button', async ({ page }, info) => {
   test.skip(phone(info), 'desktop only');
   await page.goto('/?view=3d');
