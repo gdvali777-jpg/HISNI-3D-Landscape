@@ -201,6 +201,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--navy); outline-
 .layers-ico::after { content: ''; position: absolute; left: 0; right: 0; top: 4px; border-top: 2px solid currentColor; }
 #hisni-panel { display: none; }
 .call-fab { position: absolute; z-index: var(--z-chrome); left: var(--edge); bottom: calc(var(--bottom-safe) + 64px); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+#app.is-range .call-fab { display: none; }
 .call-fab-btn { width: 60px; height: 60px; border: 0; border-radius: 50%; background: #1a1120; color: #fff; display: grid; place-items: center; padding: 0; box-shadow: var(--elev-2); }
 .call-fab-btn svg { width: 26px; height: 26px; display: block; }
 .call-fab-links { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }

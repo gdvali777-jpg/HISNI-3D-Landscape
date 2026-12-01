@@ -427,17 +427,15 @@ test('tapping a floor-view photo opens the lightbox', async ({ page }, info) => 
   if (info.project.name === '390' || info.project.name === '360') {
     await page.goto('/?lang=en&apt=B2-31-477');
     const en = page.locator('#apt-card .floor-view .floor-shot').first();
-    await en.scrollIntoViewIfNeeded();
+    await expect(en.locator('span')).toHaveText(/North|East|South|West/, { timeout: 50000 });
     const enCaption = (await en.locator('span').innerText()).trim();
-    expect(enCaption).toMatch(/North|East|South|West/);
     await en.click();
     await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toHaveText(enCaption);
     await page.keyboard.press('Escape');
     await page.goto('/?lang=ru&apt=B2-31-477');
     const ru = page.locator('#apt-card .floor-view .floor-shot').first();
-    await ru.scrollIntoViewIfNeeded();
+    await expect(ru.locator('span')).toHaveText(/Север|Восток|Юг|Запад/, { timeout: 50000 });
     const ruCaption = (await ru.locator('span').innerText()).trim();
-    expect(ruCaption).toMatch(/Север|Восток|Юг|Запад/);
     await ru.click();
     await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toHaveText(ruCaption);
     const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -682,6 +680,27 @@ test('the call circle stays off open cards and panels', async ({ page }, info) =
     });
     expect(about).toBe(false);
   }
+});
+
+test('phone 3d: floor 8 in a range is clear of the call circle', async ({ page }, info) => {
+  test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
+  await page.goto('/?view=3d');
+  await page.waitForFunction(() => window.__hisni?.S?.fitBlock, null, { timeout: 50000 });
+  await page.locator('#block-btn').click();
+  await page.locator('#block-menu button[data-block="I"]').click();
+  await page.waitForTimeout(1100);
+  await stableScenePoint(page, 'I', 8);
+  await tapFloor(page, 'I', 8);
+  await expect(page.locator('#scene-range')).toHaveAttribute('data-lo', '6');
+  await expect(page.locator('#scene-range')).toHaveAttribute('data-hi', '15');
+  await expect.poll(async () => page.evaluate(() => {
+    const p = window.__hisni.S.floorScreenPoint('I', 8);
+    if (!p) return '';
+    const el = document.elementFromPoint(p.x, p.y);
+    if (el?.closest?.('#call-fab')) return 'call';
+    return el?.tagName || '';
+  }), { timeout: 8000 }).toBe('CANVAS');
+  await expect(page.locator('#call-fab-links')).toBeHidden();
 });
 
 test('phone 3d: the call circle stays clear of the bottom bar', async ({ page }, info) => {
