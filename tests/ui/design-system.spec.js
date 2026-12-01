@@ -30,7 +30,7 @@ test.describe('header controls', () => {
     await open3d(page);
     const fills = await page.evaluate(() => ['#back-list', '#block-btn', '#places-btn', '#view-toggle', '#filter-open', '#about-open']
       .map((s) => [s, getComputedStyle(document.querySelector(s)).backgroundColor]));
-    for (const [s, bg] of fills) expect(bg, `${s} background`).not.toMatch(/^rgba?\(28, 19, 34/);
+    for (const [s, bg] of fills) expect(bg, `${s} background`).not.toMatch(/^rgba?\(26, 17, 32/);
   });
 });
 
@@ -40,7 +40,7 @@ test.describe('intro hierarchy', () => {
     const r = await page.evaluate(() => {
       const st = (s) => { const el = document.querySelector(s); const cs = getComputedStyle(el); const b = el.getBoundingClientRect();
         return { bg: cs.backgroundColor, border: cs.borderTopColor + ' ' + cs.borderTopWidth, h: Math.round(b.height), w: Math.round(b.width), top: Math.round(b.top) }; };
-      const filled = [...document.querySelectorAll('#intro button, #intro a')].filter((el) => el.offsetParent && /^rgb\(28, 19, 34\)$/.test(getComputedStyle(el).backgroundColor)).map((el) => el.id);
+      const filled = [...document.querySelectorAll('#intro button, #intro a')].filter((el) => el.offsetParent && /^rgb\(26, 17, 32\)$/.test(getComputedStyle(el).backgroundColor)).map((el) => el.id);
       return { start: st('#start'), tour: st('#intro-tour'), call: document.querySelector('#intro-call'), filled };
     });
     expect(r.filled).toEqual(['start']);
