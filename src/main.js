@@ -255,6 +255,7 @@ function refreshIntroToggle() {
   const collapsed = $('#intro').classList.contains('is-collapsed');
   btn.setAttribute('aria-expanded', String(!collapsed));
   btn.setAttribute('aria-label', t(collapsed ? 'introExpand' : 'introCollapse'));
+  $('#intro-close')?.setAttribute('aria-label', t('close'));
 }
 applyIntroCollapsed(introCollapsedDefault(), false);
 {
@@ -1814,6 +1815,7 @@ function setCallFab(open) {
 $('#call-fab-btn')?.addEventListener('click', () => setCallFab(!$('#call-fab')?.classList.contains('is-open')));
 document.addEventListener('click', (e) => { if (!e.target.closest('#call-fab')) setCallFab(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setCallFab(false); });
+$('#intro-close')?.addEventListener('click', () => setOverviewOpen(false));
 $('#hisni-panel')?.addEventListener('click', () => {
   const open = state.view === 'intro' && !document.documentElement.classList.contains('overview-shut');
   if (open) { setOverviewOpen(false); return; }
