@@ -9,6 +9,7 @@ import { planFiles, combinedFile } from './plan-pdfs.js';
 import { BLOCK_FACT_IDS, BLOCK_FACTS, factLine } from './block-facts.js';
 import { LOBBY_SHOTS } from './lobby.js';
 import { validAptId, validBlock, validFloor, validLight, validQuality, validView } from './params.js';
+import { HISNI_NUM } from './brand.js';
 
 const BASE = import.meta.env.BASE_URL;
 const $ = (s, r = document) => r.querySelector(s);
@@ -72,13 +73,13 @@ window.addEventListener('unhandledrejection', (event) => {
 // Points of interest. Coordinates: local metres (x east, z south) from the OSM snapshot.
 // Walking times for metro/school are the client's figures; others = straight-line × 1.3 at 80 m/min (approx.).
 const POI_ICON = {
-  metro: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M8 20V8h2.4l3.6 6.2L17.6 8H20v12h-2.1v-7.2L14.6 20h-1.2l-3.3-7.2V20H8z"/></svg>',
-  school: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M14 7 6 11l8 4 8-4-8-4zm-6 6.2V18c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.8l-6 3-6-3z"/></svg>',
-  kinder: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><circle cx="14" cy="11" r="3" fill="#fff"/><path fill="#fff" d="M8.5 20c.6-2.6 2.8-4 5.5-4s4.9 1.4 5.5 4H8.5z"/></svg>',
-  health: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M12 8h4v4h4v4h-4v4h-4v-4H8v-4h4V8z"/></svg>',
-  bus: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M9 9h10a2 2 0 0 1 2 2v7h-1.2a1.8 1.8 0 0 1-3.6 0h-4.4a1.8 1.8 0 0 1-3.6 0H7v-7a2 2 0 0 1 2-2zm1.2 2.2V14h7.6v-2.8H10.2zm8.8 0V14H19v-2.8h-.0z"/></svg>',
-  shop: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M9 11h10l-1 8H10l-1-8zm2.2-2.2a2.8 2.8 0 0 1 5.6 0V11h-2V8.8a.8.8 0 0 0-1.6 0V11h-2V8.8z"/></svg>',
-  bank: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="#8B9B46"/><path fill="#fff" d="M14 7 7 11v1.4h14V11L14 7zm-5.2 4.2V18H11v-6.8H8.8zm4.1 0V18h2.2v-6.8h-2.2zm4.2 0V18H19v-6.8h-2zm-9 7.2h12.2V20H8.1v-1.6z"/></svg>',
+  metro: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="var(--hisni)"/><path fill="#fff" d="M8 20V8h2.4l3.6 6.2L17.6 8H20v12h-2.1v-7.2L14.6 20h-1.2l-3.3-7.2V20H8z"/></svg>',
+  school: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="var(--hisni)"/><path fill="#fff" d="M14 7 6 11l8 4 8-4-8-4zm-6 6.2V18c0 1.6 2.7 3 6 3s6-1.4 6-3v-4.8l-6 3-6-3z"/></svg>',
+  kinder: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="var(--hisni)"/><circle cx="14" cy="11" r="3" fill="#fff"/><path fill="#fff" d="M8.5 20c.6-2.6 2.8-4 5.5-4s4.9 1.4 5.5 4H8.5z"/></svg>',
+  health: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="var(--hisni)"/><path fill="#fff" d="M12 8h4v4h4v4h-4v4h-4v-4H8v-4h4V8z"/></svg>',
+  bus: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="var(--hisni)"/><path fill="#fff" d="M9 9h10a2 2 0 0 1 2 2v7h-1.2a1.8 1.8 0 0 1-3.6 0h-4.4a1.8 1.8 0 0 1-3.6 0H7v-7a2 2 0 0 1 2-2zm1.2 2.2V14h7.6v-2.8H10.2zm8.8 0V14H19v-2.8h-.0z"/></svg>',
+  shop: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="var(--hisni)"/><path fill="#fff" d="M9 11h10l-1 8H10l-1-8zm2.2-2.2a2.8 2.8 0 0 1 5.6 0V11h-2V8.8a.8.8 0 0 0-1.6 0V11h-2V8.8z"/></svg>',
+  bank: '<svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="13" fill="var(--hisni)"/><path fill="#fff" d="M14 7 7 11v1.4h14V11L14 7zm-5.2 4.2V18H11v-6.8H8.8zm4.1 0V18h2.2v-6.8h-2.2zm4.2 0V18H19v-6.8h-2zm-9 7.2h12.2V20H8.1v-1.6z"/></svg>',
 };
 const POIS = [
   { id: 'metro', cat: 'metro', icon: 'M', x: 151, z: -82, ka: 'მეტროსადგური „ისანი“', en: 'Isani metro station', ru: 'Станция метро «Исани»', short: { ka: 'მეტრო ისანი', en: 'Isani metro', ru: 'Метро Исани' }, ska: 'მეტრო', sen: 'Metro', min: 2, src: 'client' },
@@ -296,7 +297,7 @@ applyIntroCollapsed(introCollapsedDefault(), false);
 const kindLabel = (k) => t(k);
 const STATUSES = ['available', 'reserved', 'queue', 'sold', 'nfs'];
 const statusLabel = (s) => ({ available: t('avail'), reserved: t('reserved'), sold: t('sold'), nfs: t('nfs'), queue: t('queue') }[s] || s);
-const statusColorHex = { available: 0x8a9b48, reserved: 0xe2a54b, queue: 0x4f6fa8, sold: 0xb5524a, nfs: 0x9a9a9a };
+const statusColorHex = { available: HISNI_NUM, reserved: 0xe2a54b, queue: 0x4f6fa8, sold: 0xb5524a, nfs: 0x9a9a9a };
 // A dollar amount is shown only for available apartments and for waitlist rows that have a price.
 // Sold, reserved, and not-for-sale never show a price.
 const showsPrice = (a) => (a.status === 'available' || a.status === 'queue') && a.price_usd != null && a.price_usd !== '';

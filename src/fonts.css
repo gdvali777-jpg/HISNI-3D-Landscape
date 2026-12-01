@@ -1,0 +1,6 @@
+/* Official cuts, already subset. Ping GeL Regular/Bold and Effra Regular/Bold (Dalton Maag). */
+@font-face { font-family: 'Hisni Fallback'; src: local('Arial'); size-adjust: 98%; ascent-override: 92%; descent-override: 22%; line-gap-override: 0%; }
+@font-face { font-family: 'PingL'; src: url('/fonts/pingl-400.woff2') format('woff2'); font-weight: 300 500; font-display: swap; }
+@font-face { font-family: 'PingL'; src: url('/fonts/pingl-700.woff2') format('woff2'); font-weight: 600 800; font-display: swap; }
+@font-face { font-family: 'Effra'; src: url('/fonts/effra-400.woff2') format('woff2'); font-weight: 300 500; font-display: swap; }
+@font-face { font-family: 'Effra'; src: url('/fonts/effra-700.woff2') format('woff2'); font-weight: 600 800; font-display: swap; }
