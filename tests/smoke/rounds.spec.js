@@ -443,6 +443,42 @@ test('tapping a floor-view photo opens the lightbox', async ({ page }, info) => 
   }
 });
 
+async function pointerSwipe(page, dx, dy) {
+  const bounds = await page.locator('#shot-lightbox .shot-lightbox-stage').boundingBox();
+  const x = bounds.x + bounds.width / 2;
+  const y = bounds.y + Math.min(90, bounds.height / 2);
+  await page.evaluate(({ x, y, dx, dy }) => {
+    const el = document.elementFromPoint(x, y);
+    const fire = (type, cx, cy) => el.dispatchEvent(new PointerEvent(type, {
+      bubbles: true, cancelable: true, clientX: cx, clientY: cy, pointerId: 7, pointerType: 'touch',
+    }));
+    fire('pointerdown', x, y);
+    fire('pointerup', x + dx, y + dy);
+  }, { x, y, dx, dy });
+}
+
+test('a lightbox swipe does not swallow the next tap', async ({ page }) => {
+  const check = async (url, shot) => {
+    await page.goto(url);
+    const thumb = page.locator(shot).first();
+    await expect(thumb).toBeVisible({ timeout: 50000 });
+    await thumb.click();
+    const box = page.locator('#shot-lightbox');
+    await expect(box).toBeVisible();
+    const before = await box.locator('img').getAttribute('src');
+    await pointerSwipe(page, -90, 0);
+    const afterSwipe = await box.locator('img').getAttribute('src');
+    expect(afterSwipe).not.toBe(before);
+    await box.locator('.shot-lightbox-next').click();
+    await expect(box.locator('img')).not.toHaveAttribute('src', afterSwipe);
+    await pointerSwipe(page, -90, 0);
+    await box.locator('.shot-lightbox-x').click();
+    await expect(box).toBeHidden();
+  };
+  await check('/?apt=B3-06-001', '#apt-card .interior-view .floor-shot');
+  await check('/?apt=B2-31-477', '#apt-card .floor-view .floor-shot');
+});
+
 test('visible text and image alts do not say tower', async ({ page }) => {
   await page.goto('/?view=render');
   await page.locator('#render-img').waitFor();
