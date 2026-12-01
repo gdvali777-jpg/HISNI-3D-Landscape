@@ -379,7 +379,9 @@ export async function createRenderView(opts) {
       label.className = 'floor-range';
       root.appendChild(label);
     }
-    if (!range || !phoneBands() || !selected) { label.hidden = true; return; }
+    const on = !!(range && phoneBands() && selected);
+    document.querySelector('#app')?.classList.toggle('is-render-range', on);
+    if (!on) { label.hidden = true; return; }
     label.hidden = false;
     label.dataset.lo = String(range.lo);
     label.dataset.hi = String(range.hi);
@@ -845,6 +847,7 @@ export async function createRenderView(opts) {
     hide() {
       root.hidden = true;
       tip.hidden = true;
+      document.querySelector('#app')?.classList.remove('is-render-range');
       // boot-render hides #labels (tower badges and place pills) for the first paint.
       // Leaving the render must drop it or those overlays stay display:none.
       document.documentElement.classList.remove('boot-render');
