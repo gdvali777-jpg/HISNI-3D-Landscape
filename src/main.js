@@ -1558,9 +1558,22 @@ function liftBitrixWindow() {
 }
 new MutationObserver(liftBitrixWindow).observe(document.body, { childList: true });
 // Call is always the office line. WhatsApp is a separate button beside it.
+function apartmentForCall(place) {
+  if (place === 'card') return aptById(state.apt);
+  if (place === 'form') return aptById(leadApartmentId) || aptById(state.apt);
+  if (place === 'render') return aptById(state.apt);
+  return null;
+}
+function waText(apt) {
+  if (!apt) return t('waIntro');
+  return t('waApt').replace('{block}', apt.block).replace('{floor}', apt.floor).replace('{apt}', apt.number);
+}
+function whatsappHref(place) {
+  return `${CONTACT.whatsapp}&text=${encodeURIComponent(waText(apartmentForCall(place)))}`;
+}
 function wireCall(a) {
   if (a.dataset.via === 'whatsapp') {
-    a.href = CONTACT.whatsapp;
+    a.href = whatsappHref(a.dataset.call);
     a.target = '_blank';
     a.rel = 'noopener';
     return;
@@ -1581,7 +1594,7 @@ function paintCallLink(a) {
   a.setAttribute('aria-label', callName());
 }
 function callLink(place) {
-  return `<span class="call-pair"><a class="call-btn" href="${CONTACT.tel}" data-call="${place}" data-via="tel" aria-label="${esc(callName())}">${esc(t('call'))}</a><a class="call-btn wa" href="${CONTACT.whatsapp}" target="_blank" rel="noopener" data-call="${place}" data-via="whatsapp">${esc(t('whatsapp'))}</a></span>`;
+  return `<span class="call-pair"><a class="call-btn" href="${CONTACT.tel}" data-call="${place}" data-via="tel" aria-label="${esc(callName())}">${esc(t('call'))}</a><a class="call-btn wa" href="${esc(whatsappHref(place))}" target="_blank" rel="noopener" data-call="${place}" data-via="whatsapp">${esc(t('whatsapp'))}</a></span>`;
 }
 function openLead(id, { notify = false } = {}) {
   const a = aptById(id); const d = $('#lead');
