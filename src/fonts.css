@@ -1,4 +1,5 @@
-/* Official cuts, already subset. Ping GeL Regular/Bold and Effra Regular/Bold (Dalton Maag). */
+/* Official cuts, subset. Ping GeL Regular/Bold (Georgian and Latin).
+   Effra Regular/Bold (Dalton Maag) includes the Cyrillic that the source files contain. */
 @font-face { font-family: 'Hisni Fallback'; src: local('Arial'); size-adjust: 98%; ascent-override: 92%; descent-override: 22%; line-gap-override: 0%; }
 @font-face { font-family: 'PingL'; src: url('/fonts/pingl-400.woff2') format('woff2'); font-weight: 300 500; font-display: swap; }
 @font-face { font-family: 'PingL'; src: url('/fonts/pingl-700.woff2') format('woff2'); font-weight: 600 800; font-display: swap; }
