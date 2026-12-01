@@ -33,6 +33,7 @@ export const PROPS = { status: 'სტატუსი', floor: 'სართუ�
 
 export const aptId = (block, floor, number) => `${BLOCK_PREFIX[block]}-${String(floor).padStart(2, '0')}-${String(number).padStart(3, '0')}`;
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi' }).format(new Date());
+export const tbilisiTime = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tbilisi', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
 
 /** Apply catalog rows to the data document. Returns { doc, changes, errors } and never mutates the input. */
 export function applyInventory(input, rows, { date, maxChange = 0.25 } = {}) {
@@ -82,7 +83,12 @@ export function applyInventory(input, rows, { date, maxChange = 0.25 } = {}) {
     const d = date || today();
     doc.meta.updated = d;
     for (const b of doc.blocks) if (b.id in BLOCK_PREFIX) b.snapshot = d;
-    if (doc.meta.site_snapshot) doc.meta.site_snapshot.date = d;
+    if (doc.meta.site_snapshot) {
+      doc.meta.site_snapshot.date = d;
+      // An explicit back-dated snapshot has no clock. A live refresh records Tbilisi time.
+      if (date) delete doc.meta.site_snapshot.time;
+      else doc.meta.site_snapshot.time = tbilisiTime();
+    }
     if (doc.meta.bitrix_snapshot) doc.meta.bitrix_snapshot.date = d;
   }
   return { doc, changes, errors: [] };

@@ -17,7 +17,19 @@ const fmtNum = (n) => n.toLocaleString('en-US');
 const m2 = () => (getLang() === 'en' ? 'm²' : getLang() === 'ru' ? 'м²' : 'მ²');
 const typeCode = (ty) => ty.code;
 const srcBadge = (a) => (a.sample ? `<span class="sample-badge">${t('sample')}</span>` : '');
-const snapDate = () => { const d = state.doc?.meta.site_snapshot?.date; return d ? d.split('-').reverse().join('.') : ''; };
+const stampDay = (raw) => {
+  const d = String(raw || '').slice(0, 10);
+  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('.') : '';
+};
+const stampTime = () => {
+  const time = state.doc?.meta?.site_snapshot?.time;
+  return /^\d{2}:\d{2}$/.test(time || '') ? time : '';
+};
+const snapDate = () => {
+  const day = stampDay(state.doc?.meta.site_snapshot?.date);
+  const time = stampTime();
+  return day ? (time ? `${day} ${time}` : day) : '';
+};
 const orientLabel = (o) => (STRINGS[getLang()].dirs || {})[o] || o;
 const fmtUsd = (n) => (n == null ? '—' : '$' + fmtNum(n));
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -779,9 +791,9 @@ $('#crumbs').addEventListener('click', (e) => {
 function blockOf(id) { return state.doc.blocks.find((x) => x.id === id); }
 function blockSource(id) { return blockOf(id)?.source; }
 function updatedOn() {
-  const raw = state.doc?.meta?.updated || state.doc?.meta?.site_snapshot?.date || '';
-  const d = String(raw).slice(0, 10);
-  return /^\d{4}-\d{2}-\d{2}$/.test(d) ? d.split('-').reverse().join('.') : '';
+  const day = stampDay(state.doc?.meta?.updated || state.doc?.meta?.site_snapshot?.date || '');
+  const time = stampTime();
+  return day ? (time ? `${day} ${time}` : day) : '';
 }
 function updatedNote() {
   const d = updatedOn();
