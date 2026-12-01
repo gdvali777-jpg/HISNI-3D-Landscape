@@ -387,6 +387,64 @@ test('tapping an interior photo opens the lightbox', async ({ page }, info) => {
   }
 });
 
+test('tapping a floor-view photo opens the lightbox', async ({ page }, info) => {
+  await page.goto('/?apt=B2-31-477');
+  const row = page.locator('#apt-card .floor-view .floor-view-row');
+  const shot = row.locator('.floor-shot').first();
+  await shot.scrollIntoViewIfNeeded();
+  await expect(shot).toBeVisible({ timeout: 50000 });
+  const wide = await row.evaluate((el) => el.scrollWidth - el.clientWidth);
+  expect(wide).toBeGreaterThan(8);
+  await row.evaluate((el) => { el.scrollLeft = 176; });
+  expect(await row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(8);
+  await row.evaluate((el) => { el.scrollLeft = 0; });
+  const start = await shot.boundingBox();
+  await page.mouse.move(start.x + 40, start.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(start.x - 120, start.y + 42, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator('#shot-lightbox')).toBeHidden();
+  const caption = (await shot.locator('span').innerText()).trim();
+  await shot.click();
+  const box = page.locator('#shot-lightbox');
+  await expect(box).toBeVisible();
+  await expect(box.locator('.shot-lightbox-note')).toHaveText(caption);
+  for (const button of [box.locator('.shot-lightbox-x'), box.locator('.shot-lightbox-next'), box.locator('.shot-lightbox-prev')]) {
+    const size = await button.boundingBox();
+    expect(size.width).toBeGreaterThanOrEqual(44);
+    expect(size.height).toBeGreaterThanOrEqual(44);
+  }
+  const first = await box.locator('img').getAttribute('src');
+  await box.locator('.shot-lightbox-next').click();
+  await expect(box.locator('img')).not.toHaveAttribute('src', first);
+  await expect(box.locator('.shot-lightbox-note')).not.toHaveText(caption);
+  await box.locator('.shot-lightbox-x').click();
+  await expect(box).toBeHidden();
+  const plan = await page.locator('#apt-card .plan img').getAttribute('src');
+  expect(plan).not.toContain(first.split('/').pop());
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow).toBeLessThanOrEqual(1);
+  if (info.project.name === '390' || info.project.name === '360') {
+    await page.goto('/?lang=en&apt=B2-31-477');
+    const en = page.locator('#apt-card .floor-view .floor-shot').first();
+    await en.scrollIntoViewIfNeeded();
+    const enCaption = (await en.locator('span').innerText()).trim();
+    expect(enCaption).toMatch(/North|East|South|West/);
+    await en.click();
+    await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toHaveText(enCaption);
+    await page.keyboard.press('Escape');
+    await page.goto('/?lang=ru&apt=B2-31-477');
+    const ru = page.locator('#apt-card .floor-view .floor-shot').first();
+    await ru.scrollIntoViewIfNeeded();
+    const ruCaption = (await ru.locator('span').innerText()).trim();
+    expect(ruCaption).toMatch(/Север|Восток|Юг|Запад/);
+    await ru.click();
+    await expect(page.locator('#shot-lightbox .shot-lightbox-note')).toHaveText(ruCaption);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(wide).toBeLessThanOrEqual(0);
+  }
+});
+
 test('visible text and image alts do not say tower', async ({ page }) => {
   await page.goto('/?view=render');
   await page.locator('#render-img').waitFor();

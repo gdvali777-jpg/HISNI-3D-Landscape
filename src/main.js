@@ -997,12 +997,10 @@ function floorViewHtml(a) {
   const pack = photosFor(droneIndex, a.block, a.floor);
   if (!pack?.photos.length) return '';
   const nearest = pack.nearest ? `<p class="note">${esc(t('droneNearest').replace('{floor}', pack.floor))}</p>` : '';
-  const shots = pack.photos.map((p) => {
-    const side = p.side === 'L' ? ` · ${t('droneLeft')}` : p.side === 'R' ? ` · ${t('droneRight')}` : '';
-    const label = `${orientLabel(p.dir)}${side}`;
+  const shots = pack.photos.map((p, i) => {
+    const { label, alt } = floorShotText(p, pack.floor);
     const src = BASE + p.file;
-    const alt = `${label}, ${t('floor')} ${pack.floor}`;
-    return `<button type="button" class="floor-shot" data-shot="${esc(src)}" data-shot-alt="${esc(alt)}"><img src="${esc(src)}" alt="${esc(alt)}" width="1100" height="619" loading="lazy" decoding="async"><span>${esc(label)}</span></button>`;
+    return `<button type="button" class="floor-shot" data-floor-shot="${i}"><img src="${esc(src)}" alt="${esc(alt)}" width="1100" height="619" loading="lazy" decoding="async"><span>${esc(label)}</span></button>`;
   }).join('');
   return `<section class="floor-view" aria-label="${esc(t('droneTitle'))}"><h3>${esc(t('droneTitle'))}</h3><p class="note">${esc(t('droneAll'))}</p>${nearest}<div class="floor-view-row">${shots}</div></section>`;
 }
@@ -1076,7 +1074,50 @@ function toast(msg) {
   el.textContent = msg; el.hidden = false;
   clearTimeout(toast._t); toast._t = setTimeout(() => { el.hidden = true; }, 2200);
 }
+function floorShotText(p, floor) {
+  const side = p.side === 'L' ? ` · ${t('droneLeft')}` : p.side === 'R' ? ` · ${t('droneRight')}` : '';
+  const label = `${orientLabel(p.dir)}${side}`;
+  return { label, alt: `${label}, ${t('floor')} ${floor}` };
+}
+function floorSlides(a) {
+  const pack = photosFor(droneIndex, a?.block, a?.floor);
+  if (!pack?.photos.length) return [];
+  return pack.photos.map((p) => {
+    const { label, alt } = floorShotText(p, pack.floor);
+    return { src: BASE + p.file, alt, caption: label };
+  });
+}
+function interiorSlides(a) {
+  const files = interiorIndex?.[a?.block]?.[a?.type?.kind] || [];
+  const kind = a?.type ? kindLabel(a.type.kind) : '';
+  return files.map((file, i) => ({
+    src: BASE + file,
+    alt: `${t('interiorTitle')}, ${kind}, ${i + 1}`,
+    caption: t('interiorNote'),
+  }));
+}
 let interiorViewer = null;
+let shotPress = null;
+let suppressShotClick = false;
+$('#apt-card').addEventListener('pointerdown', (e) => {
+  suppressShotClick = false;
+  if (!e.target.closest('.floor-view .floor-shot, .interior-view .floor-shot')) { shotPress = null; return; }
+  shotPress = { x: e.clientX, y: e.clientY, dragged: false };
+});
+$('#apt-card').addEventListener('pointermove', (e) => {
+  if (!shotPress) return;
+  if (Math.hypot(e.clientX - shotPress.x, e.clientY - shotPress.y) > 10) shotPress.dragged = true;
+});
+$('#apt-card').addEventListener('pointerup', () => {
+  if (shotPress?.dragged) suppressShotClick = true;
+  shotPress = null;
+});
+$('#apt-card').addEventListener('pointercancel', () => { shotPress = null; });
+function shotWasDrag() {
+  const dragged = suppressShotClick;
+  suppressShotClick = false;
+  return dragged;
+}
 function ensureInteriorViewer() {
   let box = $('#shot-lightbox');
   if (box) return box;
@@ -1091,6 +1132,13 @@ function ensureInteriorViewer() {
   box.querySelector('.shot-lightbox-next').addEventListener('click', () => stepInterior(1));
   const stage = box.querySelector('.shot-lightbox-stage');
   let swipe = null;
+  let swallowClick = false;
+  document.addEventListener('click', (e) => {
+    if (!swallowClick) return;
+    swallowClick = false;
+    e.preventDefault();
+    e.stopPropagation();
+  }, true);
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
     swipe = { x: e.clientX, y: e.clientY };
@@ -1100,26 +1148,27 @@ function ensureInteriorViewer() {
     const dx = e.clientX - swipe.x;
     const dy = e.clientY - swipe.y;
     swipe = null;
-    if (dy > 72 && Math.abs(dy) > Math.abs(dx)) { closeInteriorViewer(); return; }
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) stepInterior(dx < 0 ? 1 : -1);
+    if (dy > 72 && Math.abs(dy) > Math.abs(dx)) { swallowClick = true; closeInteriorViewer(); return; }
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) { swallowClick = true; stepInterior(dx < 0 ? 1 : -1); }
   });
   return box;
 }
 function paintInteriorViewer() {
   if (!interiorViewer) return;
   const box = ensureInteriorViewer();
-  const { files, index } = interiorViewer;
+  const slide = interiorViewer.slides[interiorViewer.index];
   const img = box.querySelector('img');
-  img.src = BASE + files[index];
-  img.alt = `${t('interiorTitle')} ${index + 1}`;
-  box.querySelector('.shot-lightbox-note').textContent = t('interiorNote');
+  img.src = slide.src;
+  img.alt = slide.alt;
+  box.querySelector('.shot-lightbox-note').textContent = slide.caption;
   box.querySelector('.shot-lightbox-x').setAttribute('aria-label', t('close'));
   box.querySelector('.shot-lightbox-prev').setAttribute('aria-label', t('interiorPrev'));
   box.querySelector('.shot-lightbox-next').setAttribute('aria-label', t('interiorNext'));
   box.hidden = false;
 }
-function openInteriorViewer(files, index) {
-  interiorViewer = { files, index: Math.max(0, Math.min(index, files.length - 1)) };
+function openInteriorViewer(slides, index) {
+  if (!slides.length) return;
+  interiorViewer = { slides, index: Math.max(0, Math.min(index, slides.length - 1)) };
   paintInteriorViewer();
 }
 function closeInteriorViewer() {
@@ -1128,8 +1177,8 @@ function closeInteriorViewer() {
   if (box) box.hidden = true;
 }
 function stepInterior(delta) {
-  if (!interiorViewer?.files.length) return;
-  const n = interiorViewer.files.length;
+  if (!interiorViewer?.slides.length) return;
+  const n = interiorViewer.slides.length;
   interiorViewer.index = (interiorViewer.index + delta + n) % n;
   paintInteriorViewer();
 }
@@ -1147,14 +1196,14 @@ $('#apt-card').addEventListener('click', (e) => {
   const tab = e.target.closest('[data-tab]'); if (tab) { state.planTab = tab.dataset.tab; renderCard(); return; }
   const interior = e.target.closest('[data-interior]');
   if (interior) {
-    const files = interiorIndex?.[aptById(state.apt)?.block]?.[aptById(state.apt)?.type?.kind] || [];
-    if (files.length) openInteriorViewer(files, Number(interior.dataset.interior) || 0);
+    if (shotWasDrag()) return;
+    openInteriorViewer(interiorSlides(aptById(state.apt)), Number(interior.dataset.interior) || 0);
     return;
   }
-  const shot = e.target.closest('[data-shot]');
-  if (shot) {
-    const img = $('#apt-card .plan img');
-    if (img) { img.src = shot.dataset.shot; img.alt = shot.dataset.shotAlt || ''; }
+  const floorShot = e.target.closest('[data-floor-shot]');
+  if (floorShot) {
+    if (shotWasDrag()) return;
+    openInteriorViewer(floorSlides(aptById(state.apt)), Number(floorShot.dataset.floorShot) || 0);
     return;
   }
   if (e.target.closest('[data-lead]')) openLead(state.apt);
