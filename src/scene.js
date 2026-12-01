@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GroundedSkybox } from 'three/examples/jsm/objects/GroundedSkybox.js';
 import { floorBandState } from './floor-match.js';
+import { HISNI_NUM, HISNI_SECONDARY_NUM, SOFT_BLACK_NUM } from './brand.js';
 
 export const FLOOR_H = 3.45;
 export const FLOORS = 36;
@@ -11,9 +12,9 @@ const TOP_Y = FLOORS * FLOOR_H;               // 124.2 m + 3 m crown ≈ 127.3 m
 const C = {
   terracotta: 0xb06e4b, terracottaDark: 0x8e5236, cream: 0xebe3d2, fiber: 0xe7dfd0,
   glass: 0x30343a, ground: 0xe4e0d3, site: 0xd9d6c4, grass: 0xc3d5ad, road: 0xa7a49c, foot: 0xd2cdbf,
-  primary: 0x8a9b48, secondary: 0xe78e75, navy: 0x1c1322,
+  primary: HISNI_NUM, secondary: HISNI_SECONDARY_NUM, navy: SOFT_BLACK_NUM,
 };
-export const STATUS_COLOR = { available: 0x8a9b48, reserved: 0xe2a54b, queue: 0x4f6fa8, sold: 0xb5524a, nfs: 0x9a9a9a, unknown: 0x9a9a9a };
+export const STATUS_COLOR = { available: HISNI_NUM, reserved: 0xe2a54b, queue: 0x4f6fa8, sold: 0xb5524a, nfs: 0x9a9a9a, unknown: 0x9a9a9a };
 
 const rand = (() => { let s = 1234567; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
 
@@ -272,7 +273,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
 
   // Hisni towers stand out: window facade and a slab edge on each floor.
   // Availability is a green or red tint over that facade. Context buildings stay plain.
-  const BAND_GREEN = 0x8b9b46;
+  const BAND_GREEN = HISNI_NUM;
   const BAND_RED = 0xd22a24;
   const ft = facadeTextures();
   const towers = new Map();

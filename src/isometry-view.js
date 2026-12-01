@@ -4,9 +4,10 @@
 // (scale 16/9, origin shifted by +53.81, -110.333). Green and red are ours.
 
 import { floorIsGreen } from './floor-match.js';
+import { HISNI, SOFT_BLACK, WARM_WHITE } from './brand.js';
 
 const BASE = import.meta.env.BASE_URL;
-const GREEN = 'rgba(139, 155, 70, 0.55)';
+const GREEN = 'rgba(140, 155, 72, 0.55)';
 const RED = 'rgba(210, 42, 36, 0.55)';
 
 export async function createIsometryView(opts) {
@@ -30,8 +31,8 @@ export async function createIsometryView(opts) {
     });
     const badges = cfg.badges.map((b) => {
       const has = opts.block(b.id)?.has_data;
-      const fill = has ? '#8B9B46' : '#1c1322';
-      const color = has ? '#1c1322' : '#f4efe4';
+      const fill = has ? HISNI : SOFT_BLACK;
+      const color = has ? SOFT_BLACK : WARM_WHITE;
       return `<g class="iso-badge" pointer-events="none" aria-hidden="true"><circle cx="${b.x}" cy="${b.y}" r="28" fill="${fill}" stroke="rgba(255,255,255,.92)" stroke-width="3"/><text x="${b.x}" y="${b.y}" text-anchor="middle" dominant-baseline="central" fill="${color}" font-size="${b.id.length > 2 ? 16 : 18}" font-weight="700" font-family="PingL, Effra, system-ui, sans-serif">${b.id}</text></g>`;
     });
     svg.innerHTML = floors.join('') + roofs.join('') + badges.join('');
