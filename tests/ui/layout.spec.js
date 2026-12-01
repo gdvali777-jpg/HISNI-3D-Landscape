@@ -55,7 +55,7 @@ test('phones: the places name is fully visible', async ({ page }, info) => {
     };
   });
   expect(fit.sameRow).toBe(true);
-  expect(fit.text).toBe('სოციალური ინფრასტრუქტურა');
+  expect(fit.text).toBe('ინფრასტრუქტურა');
   expect(fit.full).toBe(true);
   expect(fit.inside).toBe(true);
 });

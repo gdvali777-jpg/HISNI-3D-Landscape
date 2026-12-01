@@ -39,7 +39,7 @@ test('maps link, places name, and block wording stay', async ({ page }) => {
   const map = page.locator('#map-share a[href="https://maps.app.goo.gl/FuXM3omkpV5rqm5J7"]');
   await expect(map).toHaveAttribute('target', '_blank');
   await expect(map).toHaveAttribute('rel', /noopener/);
-  await expect(page.locator('#places-btn')).toHaveText('სოციალური ინფრასტრუქტურა');
+  await expect(page.locator('#places-btn')).toHaveText('ინფრასტრუქტურა');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="IV"]').click();
   await expect(page.locator('#explorer')).toContainText('გაყიდვები მალე დაიწყება');
