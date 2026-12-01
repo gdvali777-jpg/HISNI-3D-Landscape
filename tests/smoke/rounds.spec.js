@@ -479,6 +479,38 @@ test('a lightbox swipe does not swallow the next tap', async ({ page }) => {
   await check('/?apt=B2-31-477', '#apt-card .floor-view .floor-shot');
 });
 
+test('768 touch: a lightbox swipe does not block the next tap', async ({ page }, info) => {
+  test.skip(info.project.name !== 'tablet', '768 touch');
+  const client = await page.context().newCDPSession(page);
+  const swipe = async () => {
+    const bounds = await page.locator('#shot-lightbox .shot-lightbox-stage').boundingBox();
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height * 0.45;
+    await client.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x - 140, y, id: 1 }] });
+    await client.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  const check = async (url, shot) => {
+    await page.goto(url);
+    const thumb = page.locator(shot).first();
+    await expect(thumb).toBeVisible({ timeout: 50000 });
+    await thumb.tap();
+    const box = page.locator('#shot-lightbox');
+    await expect(box).toBeVisible();
+    const before = await box.locator('img').getAttribute('src');
+    await swipe();
+    await expect(box.locator('img')).not.toHaveAttribute('src', before);
+    const mid = await box.locator('img').getAttribute('src');
+    await box.locator('.shot-lightbox-next').tap();
+    await expect(box.locator('img')).not.toHaveAttribute('src', mid);
+    await swipe();
+    await box.locator('.shot-lightbox-x').tap();
+    await expect(box).toBeHidden();
+  };
+  await check('/?apt=B3-06-001', '#apt-card .interior-view .floor-shot');
+  await check('/?apt=B2-31-477', '#apt-card .floor-view .floor-shot');
+});
+
 test('visible text and image alts do not say tower', async ({ page }) => {
   await page.goto('/?view=render');
   await page.locator('#render-img').waitFor();
