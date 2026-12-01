@@ -660,6 +660,9 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .sheet { max-height: min(70dvh, calc(100dvh - var(--top-stage) - var(--bottom-stage))); border-radius: var(--radius-lg); padding: 10px var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom)); animation: up .28s ease-out; }
   .apt-card .plan { max-height: 22dvh; aspect-ratio: auto; }
   .apt-card .cta-row { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
+  /* #map-open hangs under the header, past the rail, and used to cover the 44px close control. */
+  #apt-card .head-actions { position: relative; z-index: 3; margin-right: 24px; }
+  #app:has(#apt-card:not([hidden])) #apt-card { z-index: calc(var(--z-chrome) + 1); }
 
   .layers { left: var(--edge); right: var(--sheet-right); bottom: calc(var(--bottom-safe) + var(--foot-h) + var(--space-2)); height: var(--bar-h); }
   .layers .light { flex: 1 1 auto; }

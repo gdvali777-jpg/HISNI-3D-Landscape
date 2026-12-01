@@ -806,9 +806,16 @@ function paintIntro() {
   const free = state.doc.apartments.filter((a) => a.status === 'available');
   const prices = free.filter(showsPrice).map((a) => a.price_usd);
   const min = prices.length ? Math.min(...prices) : null;
-  const from = min == null ? '' : (getLang() === 'ka' ? ` · ${fmtUsd(min)}-დან` : ` · from ${fmtUsd(min)}`);
+  const lang = getLang();
+  const from = min == null ? ''
+    : lang === 'ka' ? ` · ${fmtUsd(min)}-დან`
+    : lang === 'ru' ? ` · от ${fmtUsd(min)}`
+    : ` · from ${fmtUsd(min)}`;
   const d = snapDate();
-  const asOf = d ? (getLang() === 'ka' ? ` · ${d}-ის მდგომარეობით` : ` · as of ${d}`) : '';
+  const asOf = !d ? ''
+    : lang === 'ka' ? ` · ${d}-ის მდგომარეობით`
+    : lang === 'ru' ? ` · по состоянию на ${d}`
+    : ` · as of ${d}`;
   el.textContent = `${free.length} ${t('freeApts')}${from}${asOf}`;
 }
 function legend(id) {

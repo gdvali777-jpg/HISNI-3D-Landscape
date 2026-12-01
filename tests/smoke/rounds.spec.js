@@ -1066,3 +1066,32 @@ test('a missing chunk reloads once, then explains', async ({ page }, info) => {
     expect(wide).toBeLessThanOrEqual(0);
   }
 });
+
+test('card close stays clear of the map pin', async ({ page }, info) => {
+  test.skip(info.project.name !== '390' && info.project.name !== '360', 'phone widths');
+  await page.goto('/?lang=ka&apt=B3-23-338');
+  await expect(page.locator('#apt-card h2')).toContainText('338', { timeout: 50000 });
+  const box = await page.evaluate(() => {
+    const x = document.querySelector('#apt-card [data-close]').getBoundingClientRect();
+    const m = document.querySelector('#map-open').getBoundingClientRect();
+    const ix = Math.max(0, Math.min(x.right, m.right) - Math.max(x.left, m.left));
+    const iy = Math.max(0, Math.min(x.bottom, m.bottom) - Math.max(x.top, m.top));
+    const hit = document.elementFromPoint(x.left + x.width / 2, x.top + x.height / 2);
+    return { area: ix * iy, w: x.width, h: x.height, top: hit?.closest?.('[data-close]') != null };
+  });
+  expect(box.area).toBe(0);
+  expect(box.w).toBe(44);
+  expect(box.h).toBe(44);
+  expect(box.top).toBe(true);
+});
+
+test('russian intro uses russian price wording', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop', 'wording does not depend on width');
+  await page.goto('/?lang=ru&view=3d');
+  const line = page.locator('#intro-avail');
+  await expect(line).toBeVisible();
+  await expect(line).toContainText('от $');
+  await expect(line).toContainText('по состоянию на');
+  await expect(line).not.toContainText('from');
+  await expect(line).not.toContainText('as of');
+});
