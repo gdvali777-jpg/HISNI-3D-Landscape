@@ -684,6 +684,27 @@ test('the call circle stays off open cards and panels', async ({ page }, info) =
   }
 });
 
+test('phone 3d: floor 8 in a range is clear of the call circle', async ({ page }, info) => {
+  test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
+  await page.goto('/?view=3d');
+  await page.waitForFunction(() => window.__hisni?.S?.fitBlock, null, { timeout: 50000 });
+  await page.locator('#block-btn').click();
+  await page.locator('#block-menu button[data-block="I"]').click();
+  await page.waitForTimeout(1100);
+  await stableScenePoint(page, 'I', 8);
+  await tapFloor(page, 'I', 8);
+  await expect(page.locator('#scene-range')).toHaveAttribute('data-lo', '6');
+  await expect(page.locator('#scene-range')).toHaveAttribute('data-hi', '15');
+  await expect.poll(async () => page.evaluate(() => {
+    const p = window.__hisni.S.floorScreenPoint('I', 8);
+    if (!p) return '';
+    const el = document.elementFromPoint(p.x, p.y);
+    if (el?.closest?.('#call-fab')) return 'call';
+    return el?.tagName || '';
+  }), { timeout: 8000 }).toBe('CANVAS');
+  await expect(page.locator('#call-fab-links')).toBeHidden();
+});
+
 test('phone 3d: the call circle stays clear of the bottom bar', async ({ page }, info) => {
   test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
   await page.goto('/?view=3d');
