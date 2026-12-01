@@ -1135,7 +1135,7 @@ function shotWasDrag() {
 function ensureInteriorViewer() {
   let box = $('#shot-lightbox');
   if (box) return box;
-  box = document.createElement('div');
+  box = document.createElement('dialog');
   box.id = 'shot-lightbox';
   box.hidden = true;
   box.setAttribute('role', 'dialog');
@@ -1211,6 +1211,7 @@ function paintInteriorViewer() {
   box.querySelector('.shot-lightbox-prev').setAttribute('aria-label', t('interiorPrev'));
   box.querySelector('.shot-lightbox-next').setAttribute('aria-label', t('interiorNext'));
   box.hidden = false;
+  if (!box.open) box.showModal();
 }
 function openInteriorViewer(slides, index) {
   if (!slides.length) return;
@@ -1220,7 +1221,9 @@ function openInteriorViewer(slides, index) {
 function closeInteriorViewer() {
   interiorViewer = null;
   const box = $('#shot-lightbox');
-  if (box) box.hidden = true;
+  if (!box) return;
+  box.hidden = true;
+  if (box.open) box.close();
 }
 function stepInterior(delta) {
   if (!interiorViewer?.slides.length) return;
@@ -1233,7 +1236,7 @@ document.addEventListener('keydown', (e) => {
   e.preventDefault();
   e.stopPropagation();
   closeInteriorViewer();
-});
+}, true);
 $('#apt-card').addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) { closeApt(); return; }
   if (e.target.closest('[data-copy]')) { copyLink(); return; }
@@ -1658,18 +1661,34 @@ function bindExteriorVideo(root) {
     video.closest('.exterior-video')?.classList.add('is-playing');
   });
 }
+function lobbyLabel(shot) {
+  const label = t(shot.key);
+  return shot.n ? `${label} ${shot.n}` : label;
+}
+function lobbySlides() {
+  return LOBBY_SHOTS.map((shot) => {
+    const caption = lobbyLabel(shot);
+    return { src: BASE + shot.file, alt: caption, caption };
+  });
+}
+const ABOUT_RENDERS = ['aerial-day', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
+function renderSlides() {
+  return ABOUT_RENDERS.map((id, i) => {
+    const caption = `${t('gallery')} ${i + 1}`;
+    return { src: `${BASE}renders/${id}.webp`, alt: caption, caption };
+  });
+}
 function lobbyHtml() {
-  const shots = LOBBY_SHOTS.map((shot) => {
+  const shots = LOBBY_SHOTS.map((shot, i) => {
     const label = t(shot.key);
-    const alt = shot.n ? `${label} ${shot.n}` : label;
+    const caption = lobbyLabel(shot);
     const src = BASE + shot.file;
-    return `<a class="floor-shot" href="${esc(src)}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(alt)}" width="${shot.w}" height="${shot.h}" loading="lazy" decoding="async"><span>${esc(label)}</span></a>`;
+    return `<button type="button" class="floor-shot" data-lobby-shot="${i}"><img src="${esc(src)}" alt="${esc(caption)}" width="${shot.w}" height="${shot.h}" loading="lazy" decoding="async"><span>${esc(label)}</span></button>`;
   }).join('');
   return `<section class="lobby-view" aria-label="${esc(t('lobbyTitle'))}"><h3>${esc(t('lobbyTitle'))}</h3><p class="note">${esc(t('lobbyNote'))}</p><div class="floor-view-row">${shots}</div></section>`;
 }
 function openAbout() {
   const d = $('#about'); const L = STRINGS[getLang()];
-  const renders = ['aerial-day', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
   d.innerHTML = `<div class="dlg"><div class="dlg-head"><div><p class="eyebrow">${t('brandGroup')}</p><h2>${t('aboutTitle')}</h2></div><button class="x" data-close aria-label="${t('close')}">×</button></div>
     ${lobbyHtml()}
     ${exteriorHtml()}
@@ -1681,14 +1700,42 @@ function openAbout() {
     <p>${esc(L.aboutBody[3])}</p>
     <p>${esc(L.aboutSchedule)}</p>
     <p class="note"><a href="${t('investSrcUrl')}" target="_blank" rel="noopener">* ${esc(t('investSrc'))}</a></p>
-    <h3>${t('gallery')}</h3><div class="gallery">${renders.map((r) => `<a href="${BASE}renders/${r}.webp" target="_blank" rel="noopener"><img src="${BASE}renders/${r}-thumb.webp" alt="Hisni render ${r}" loading="lazy"/></a>`).join('')}</div>
+    <h3>${t('gallery')}</h3><div class="gallery">${ABOUT_RENDERS.map((id, i) => `<button type="button" data-render-shot="${i}"><img src="${BASE}renders/${id}-thumb.webp" alt="${esc(t('gallery'))} ${i + 1}" loading="lazy"/></button>`).join('')}</div>
     <h3>${t('method')}</h3><p style="font-size:13px;color:var(--muted)">${t('methodBody')}</p>
     <p style="font-size:13px;color:var(--muted)">${t('address')}</p></div>`;
   d.showModal(); d.querySelector('[data-close]').onclick = () => d.close();
   bindFacts(d);
   bindExteriorVideo(d);
 }
-$('#about').addEventListener('close', stopExteriorVideo);
+$('#about').addEventListener('pointerdown', (e) => {
+  suppressShotClick = false;
+  if (!e.target.closest('.lobby-view .floor-shot, .gallery [data-render-shot]')) { shotPress = null; return; }
+  shotPress = { x: e.clientX, y: e.clientY, dragged: false };
+});
+$('#about').addEventListener('pointermove', (e) => {
+  if (!shotPress) return;
+  if (Math.hypot(e.clientX - shotPress.x, e.clientY - shotPress.y) > 10) shotPress.dragged = true;
+});
+$('#about').addEventListener('pointerup', () => {
+  if (shotPress?.dragged) suppressShotClick = true;
+  shotPress = null;
+});
+$('#about').addEventListener('pointercancel', () => { shotPress = null; });
+$('#about').addEventListener('click', (e) => {
+  const lobby = e.target.closest('[data-lobby-shot]');
+  if (lobby) {
+    e.preventDefault();
+    if (shotWasDrag()) return;
+    openInteriorViewer(lobbySlides(), Number(lobby.dataset.lobbyShot) || 0);
+    return;
+  }
+  const renderShot = e.target.closest('[data-render-shot]');
+  if (!renderShot) return;
+  e.preventDefault();
+  if (shotWasDrag()) return;
+  openInteriorViewer(renderSlides(), Number(renderShot.dataset.renderShot) || 0);
+});
+$('#about').addEventListener('close', () => { stopExteriorVideo(); closeInteriorViewer(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopExteriorVideo(); });
 window.addEventListener('pagehide', stopExteriorVideo);
 $('#about-open').addEventListener('click', openAbout);
