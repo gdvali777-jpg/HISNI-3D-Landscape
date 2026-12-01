@@ -738,6 +738,53 @@ test('render range: floors 7 and 8 are clear of the call circle', async ({ page 
   }
 });
 
+test('render range: the second tap on floor 7 opens that floor', async ({ page }, info) => {
+  test.skip(!['390', '360'].includes(info.project.name), '390 and 360');
+  const blocks = info.project.name === '360' ? ['II', 'III'] : ['II'];
+  for (const block of blocks) {
+    await openRenderBlock(page, block);
+    await clickFloor(page, '7');
+    await expect(page.locator('#floor-range')).toHaveAttribute('data-lo', '6');
+    await expect(page.locator('#floor-range')).toHaveAttribute('data-hi', '15');
+    const hit = await page.evaluate((block) => {
+      const el = document.querySelector(`#render-svg .floor-paint[data-block="${block}"][data-floor="7"]`)
+        || document.querySelector(`#render-svg [data-block="${block}"][data-floor="7"]`);
+      const ctm = el.getScreenCTM();
+      const pts = [...el.points].map((p) => new DOMPoint(p.x, p.y).matrixTransform(ctm));
+      const x = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+      const y = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+      const node = document.elementFromPoint(x, y);
+      return {
+        x, y,
+        fab: !!node?.closest?.('#call-fab'),
+        list: node?.id === 'render-floors',
+        floor: node?.closest?.('[data-floor]')?.dataset?.floor || '',
+      };
+    }, block);
+    expect(hit.fab, `${block} call circle`).toBe(false);
+    expect(hit.list, `${block} floor list`).toBe(false);
+    expect(hit.floor, `${block} floor 7`).toBe('7');
+    if (block === 'II') {
+      const eight = await page.evaluate(() => {
+        const el = document.querySelector('#render-svg .floor-paint[data-block="II"][data-floor="8"]')
+          || document.querySelector('#render-svg [data-block="II"][data-floor="8"]');
+        if (!el) return { missing: true, fab: false, floor: '' };
+        const ctm = el.getScreenCTM();
+        const pts = [...el.points].map((p) => new DOMPoint(p.x, p.y).matrixTransform(ctm));
+        const x = pts.reduce((s, p) => s + p.x, 0) / pts.length;
+        const y = pts.reduce((s, p) => s + p.y, 0) / pts.length;
+        const node = document.elementFromPoint(x, y);
+        return { fab: !!node?.closest?.('#call-fab'), floor: node?.closest?.('[data-floor]')?.dataset?.floor || '' };
+      });
+      expect(eight.missing).not.toBe(true);
+      expect(eight.fab).toBe(false);
+      expect(eight.floor).toBe('8');
+    }
+    await page.mouse.click(hit.x, hit.y);
+    await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 7');
+  }
+});
+
 test('360 render: tapping block I floor 6 selects that floor', async ({ page }, info) => {
   test.skip(info.project.name !== '360', '360 only');
   await openRenderBlock(page, 'I');
