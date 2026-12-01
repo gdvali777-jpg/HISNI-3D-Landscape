@@ -1128,9 +1128,31 @@ function ensureInteriorViewer() {
   box.setAttribute('role', 'dialog');
   box.innerHTML = `<div class="shot-lightbox-bar"><p class="shot-lightbox-note"></p><button type="button" class="shot-lightbox-x" aria-label="${esc(t('close'))}">×</button></div><div class="shot-lightbox-stage"><button type="button" class="shot-lightbox-prev" aria-label="${esc(t('interiorPrev'))}">‹</button><img alt=""><button type="button" class="shot-lightbox-next" aria-label="${esc(t('interiorNext'))}">›</button></div>`;
   document.body.appendChild(box);
-  box.querySelector('.shot-lightbox-x').addEventListener('click', closeInteriorViewer);
-  box.querySelector('.shot-lightbox-prev').addEventListener('click', () => stepInterior(-1));
-  box.querySelector('.shot-lightbox-next').addEventListener('click', () => stepInterior(1));
+  for (const [sel, act] of [
+    ['.shot-lightbox-x', () => closeInteriorViewer()],
+    ['.shot-lightbox-prev', () => stepInterior(-1)],
+    ['.shot-lightbox-next', () => stepInterior(1)],
+  ]) {
+    const btn = box.querySelector(sel);
+    let start = null;
+    let handled = false;
+    btn.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY }; handled = false; });
+    btn.addEventListener('pointerup', (e) => {
+      if (!start) return;
+      const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10;
+      start = null;
+      if (moved) return;
+      // Touch can drop the click that follows a drag. Act on the release itself.
+      handled = true;
+      act();
+    });
+    btn.addEventListener('click', (e) => {
+      if (!handled) { act(); return; }
+      handled = false;
+      e.preventDefault();
+      e.stopPropagation();
+    });
+  }
   const stage = box.querySelector('.shot-lightbox-stage');
   let swipe = null;
   let swallowClick = false;
@@ -1139,16 +1161,17 @@ function ensureInteriorViewer() {
   const armSwallow = () => {
     swallowClick = true;
     clearTimeout(swallowTimer);
-    // A drag often has no click. Drop the guard before the next tap, and on a short timer.
-    swallowTimer = setTimeout(clearSwallow, 400);
+    // Only the click that belongs to this drag. A later tap must not wait out a long guard.
+    swallowTimer = setTimeout(clearSwallow, 32);
   };
+  document.addEventListener('pointerdown', clearSwallow, true);
   document.addEventListener('click', (e) => {
     if (!swallowClick) return;
     clearSwallow();
+    if (e.target.closest?.('.shot-lightbox-x, .shot-lightbox-prev, .shot-lightbox-next')) return;
     e.preventDefault();
     e.stopPropagation();
   }, true);
-  box.addEventListener('pointerdown', clearSwallow);
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
     swipe = { x: e.clientX, y: e.clientY };
