@@ -1134,12 +1134,21 @@ function ensureInteriorViewer() {
   const stage = box.querySelector('.shot-lightbox-stage');
   let swipe = null;
   let swallowClick = false;
+  let swallowTimer = 0;
+  const clearSwallow = () => { swallowClick = false; clearTimeout(swallowTimer); };
+  const armSwallow = () => {
+    swallowClick = true;
+    clearTimeout(swallowTimer);
+    // A drag often has no click. Drop the guard before the next tap, and on a short timer.
+    swallowTimer = setTimeout(clearSwallow, 400);
+  };
   document.addEventListener('click', (e) => {
     if (!swallowClick) return;
-    swallowClick = false;
+    clearSwallow();
     e.preventDefault();
     e.stopPropagation();
   }, true);
+  box.addEventListener('pointerdown', clearSwallow);
   stage.addEventListener('pointerdown', (e) => {
     if (e.target.closest('button')) return;
     swipe = { x: e.clientX, y: e.clientY };
@@ -1149,8 +1158,8 @@ function ensureInteriorViewer() {
     const dx = e.clientX - swipe.x;
     const dy = e.clientY - swipe.y;
     swipe = null;
-    if (dy > 72 && Math.abs(dy) > Math.abs(dx)) { swallowClick = true; closeInteriorViewer(); return; }
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) { swallowClick = true; stepInterior(dx < 0 ? 1 : -1); }
+    if (dy > 72 && Math.abs(dy) > Math.abs(dx)) { armSwallow(); closeInteriorViewer(); return; }
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) { armSwallow(); stepInterior(dx < 0 ? 1 : -1); }
   });
   return box;
 }
