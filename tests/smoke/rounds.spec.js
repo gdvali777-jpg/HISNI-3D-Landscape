@@ -263,10 +263,10 @@ test('phone 3d: floors 27–36 stay above the bottom panel', async ({ page }, in
       return fit.missing === 0 && fit.abovePanel && fit.belowHeader && fit.minGap >= 24 && !fit.overlap;
     }, { timeout: 8000 }).toBe(true);
     await page.evaluate((id) => window.__hisni.S.focusFloorSpan(id, 6, 15), block);
-    await expect.poll(async () => (await rangeFit(page, block, 6, 6)).missing, { timeout: 4000 }).toBe(0);
-    const low = await rangeFit(page, block, 6, 15);
-    expect(low.missing, `${block} floor 6 off-screen`).toBe(0);
-    expect(low.belowHeader, `${block} 6–15 under the header`).toBe(true);
+    await expect.poll(async () => {
+      const fit = await rangeFit(page, block, 6, 15);
+      return fit.missing === 0 && fit.belowHeader;
+    }, { timeout: 4000 }).toBe(true);
   }
 });
 
