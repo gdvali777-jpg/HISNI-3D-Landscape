@@ -40,6 +40,28 @@ export function floorBandFill(apartments, blockId, floor) {
   return state === 'free' ? FLOOR_BAND_GREEN : FLOOR_BAND_RED;
 }
 
+export function floorFreeShare(apartments, blockId, floor) {
+  const rows = apartmentsOnFloor(apartments || [], blockId, floor);
+  const free = rows.filter((a) => a.status === 'available').length;
+  return { free, total: rows.length, share: rows.length ? free / rows.length : 0 };
+}
+
+// SVG fill for a floor band. A floor that is all free or has nothing free keeps the
+// solid colour. A mixed floor gets a hard-stop gradient: green from the left for the
+// free share, red for the rest. Returns { fill, def } where def is the <linearGradient>
+// to put in <defs> (empty when the fill is solid).
+export function floorShareFill(apartments, blockId, floor, green = FLOOR_BAND_GREEN, red = FLOOR_BAND_RED, prefix = 'fs') {
+  const state = floorBandState(apartments, blockId, floor);
+  if (state === 'nodata') return { fill: null, def: '' };
+  const { share } = floorFreeShare(apartments, blockId, floor);
+  if (share <= 0) return { fill: red, def: '' };
+  if (share >= 1) return { fill: green, def: '' };
+  const id = `${prefix}-${String(blockId).replace(/[^A-Za-z0-9_-]/g, '')}-${floor}`;
+  const pct = `${(share * 100).toFixed(2)}%`;
+  const def = `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="${green}"/><stop offset="${pct}" stop-color="${green}"/><stop offset="${pct}" stop-color="${red}"/><stop offset="1" stop-color="${red}"/></linearGradient>`;
+  return { fill: `url(#${id})`, def };
+}
+
 /** What the floor panel lists. An empty status set means every apartment on the floor. */
 export function listedOnFloor(apartments, blockId, floor, statuses) {
   const rows = apartmentsOnFloor(apartments, blockId, floor);
