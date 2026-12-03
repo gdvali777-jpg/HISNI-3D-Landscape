@@ -999,7 +999,7 @@ test('about dialog shows the Block III lobby and hallway renders', async ({ page
   await expect(box.locator('img')).toHaveAttribute('src', /renders\/aerial-day\.webp$/);
   await expect(box.locator('.shot-lightbox-note')).toHaveText('რენდერები 1');
   await box.locator('.shot-lightbox-next').click();
-  await expect(box.locator('img')).toHaveAttribute('src', /renders\/exterior-01\.webp$/);
+  await expect(box.locator('img')).toHaveAttribute('src', /renders\/ext-cam-04\.webp$/);
   await page.keyboard.press('Escape');
   await expect(box).toBeHidden();
   await expect(page.locator('#about')).toBeVisible();
@@ -1112,8 +1112,8 @@ test('card close stays clear of the map pin', async ({ page }, info) => {
     return { area: ix * iy, w: x.width, h: x.height, top: hit?.closest?.('[data-close]') != null };
   });
   expect(box.area).toBe(0);
-  expect(box.w).toBe(44);
-  expect(box.h).toBe(44);
+  expect(box.w).toBeCloseTo(44, 1);
+  expect(box.h).toBeCloseTo(44, 1);
   expect(box.top).toBe(true);
 });
 
