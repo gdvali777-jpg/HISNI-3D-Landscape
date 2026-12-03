@@ -2,7 +2,7 @@
 import { test, expect } from '@playwright/test';
 import { open3d, openRender, boxes, overlapPairs } from './helpers.js';
 
-const CHROME_3D = ['.brand', '#back-list', '#block-btn', '#places-btn', '.header-right', '#intro', '.layers', '.tools', '.map-meta .north', 'footer', '#hint'];
+const CHROME_3D = ['.brand', '#block-btn', '#places-btn', '.header-right', '#intro', '.layers', '.tools', '.map-meta .north', 'footer', '#hint'];
 
 test('3D: chrome elements never overlap and stay inside the viewport', async ({ page }) => {
   await open3d(page);
@@ -32,29 +32,25 @@ test('no horizontal scrolling', async ({ page }) => {
 test('blocks and places live in the app bar row on wide screens', async ({ page }, info) => {
   test.skip(['mobile'].includes(info.project.name), 'phones use a second header row');
   await open3d(page);
-  const tops = await page.evaluate(() => Object.fromEntries(['#filter-open', '#block-btn', '#places-btn', '#back-list']
+  const tops = await page.evaluate(() => Object.fromEntries(['#filter-open', '#block-btn', '#places-btn']
     .map((s) => [s, Math.round(document.querySelector(s).getBoundingClientRect().top)])));
   expect(Math.abs(tops['#block-btn'] - tops['#filter-open'])).toBeLessThanOrEqual(2);
   expect(Math.abs(tops['#places-btn'] - tops['#filter-open'])).toBeLessThanOrEqual(2);
-  expect(Math.abs(tops['#back-list'] - tops['#filter-open'])).toBeLessThanOrEqual(2);
 });
 
 test('phones: the places name is fully visible', async ({ page }, info) => {
   test.skip(info.project.name !== 'mobile', 'phone only');
   await open3d(page);
   const fit = await page.evaluate(() => {
-    const back = document.querySelector('#back-list').getBoundingClientRect();
-    const block = document.querySelector('#block-btn').getBoundingClientRect();
+        const block = document.querySelector('#block-btn').getBoundingClientRect();
     const places = document.querySelector('#places-btn');
     const r = places.getBoundingClientRect();
     return {
-      sameRow: Math.round(back.top) === Math.round(block.top),
       text: places.textContent,
       full: places.scrollWidth <= places.clientWidth + 1,
       inside: r.left >= 0 && r.right <= innerWidth + 0.5,
     };
   });
-  expect(fit.sameRow).toBe(true);
   expect(fit.text).toBe('ინფრასტრუქტურა');
   expect(fit.full).toBe(true);
   expect(fit.inside).toBe(true);
@@ -74,7 +70,7 @@ test('render: the day/night switch is hidden and the day still does not overlap'
   await openRender(page);
   await expect(page.locator('#day-night')).toBeHidden();
   await expect(page.locator('#render-img')).toHaveAttribute('src', /ext-cam-04/);
-  const list = await boxes(page, ['.brand', '#back-list', '#block-btn', '#places-btn', '.header-right', '.render-spin', '.tools', '.render-panel']);
+  const list = await boxes(page, ['.brand', '#block-btn', '#places-btn', '.header-right', '.render-spin', '.tools', '.render-panel']);
   expect(overlapPairs(list)).toEqual([]);
 });
 
