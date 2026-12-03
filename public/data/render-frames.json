@@ -2,7 +2,7 @@
   "version": 2,
   "floorMin": 6,
   "floorMax": 36,
-  "note": "Stop-frames only. Intermediate turntable frames are not invented from the schematic model; see docs/RENDER-FRAMES.md. Block polygons are hand traces in image pixels (facade only, roof excluded). Floor bands are sliced from each block polygon by the viewer. The landing is ExtCam_04 (street-level view of all four towers), then the aerial still; frames marked only:narrow are not shown.",
+  "note": "Stop-frames only. Intermediate turntable frames are not invented from the schematic model; see docs/RENDER-FRAMES.md. Block polygons are hand traces in image pixels (facade only, roof excluded). Floor bands are sliced from each block polygon by the viewer. The landing is ExtCam_04 (street-level view of all four towers), the only day still shown; frames marked only:narrow are not shown.",
   "frames": [
     {
       "id": "ext-cam-04",
@@ -101,91 +101,6 @@
           [1139, 604],
           [1123, 602],
           [1106, 595]
-        ]
-      }
-    },
-    {
-      "id": "aerial-day",
-      "floorK": -0.2,
-      "roofLift": 0.055,
-      "only": "wide",
-      "src": "renders/aerial-day.webp",
-      "thumb": "renders/aerial-day-thumb.webp",
-      "w": 1600,
-      "h": 900,
-      "stop": true,
-      "placeholder": false,
-      "focal": [0.5, 0.45],
-      "label": {
-        "ka": "4 ბლოკი",
-        "en": "4 blocks",
-        "ru": "4 блока"
-      },
-      "blocks": {
-        "I": [
-          [417, 403],
-          [422, 418],
-          [495, 463],
-          [511, 471],
-          [545, 463],
-          [595, 445],
-          [601, 438],
-          [605, 738],
-          [534, 778],
-          [515, 776],
-          [430, 707],
-          [428, 699]
-        ],
-        "II": [
-          [533, 228],
-          [559, 266],
-          [613, 278],
-          [672, 282],
-          [726, 275],
-          [759, 264],
-          [768, 245],
-          [770, 562],
-          [755, 576],
-          [697, 582],
-          [630, 574],
-          [605, 562],
-          [603, 432],
-          [576, 397],
-          [547, 374],
-          [535, 337]
-        ],
-        "III": [
-          [832, 132],
-          [846, 166],
-          [883, 191],
-          [925, 197],
-          [954, 187],
-          [965, 157],
-          [962, 300],
-          [960, 453],
-          [950, 482],
-          [917, 495],
-          [883, 489],
-          [854, 466],
-          [833, 395],
-          [831, 228]
-        ],
-        "IV": [
-          [1069, 216],
-          [1083, 228],
-          [1117, 233],
-          [1175, 216],
-          [1233, 187],
-          [1254, 158],
-          [1250, 300],
-          [1242, 470],
-          [1217, 503],
-          [1175, 524],
-          [1117, 537],
-          [1075, 530],
-          [1063, 516],
-          [1063, 395],
-          [1067, 270]
         ]
       }
     },
