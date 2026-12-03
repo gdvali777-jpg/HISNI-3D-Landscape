@@ -2401,7 +2401,7 @@ async function start3D(params, ctxP) {
   $('#loading').classList.add('mini');
   // The aerial render fills the screen while the model builds. The 3D home view opens on the same angle.
   const poster = $('#poster-3d');
-  if (poster) { poster.style.backgroundImage = `url("${BASE}renders/aerial-day.webp")`; app.classList.add('scene-loading'); }
+  if (poster) { poster.style.backgroundImage = `url("${BASE}renders/ext-cam-04.webp")`; app.classList.add('scene-loading'); }
   const [{ createScene }, ctx] = await Promise.all([import('./scene.js'), ctxP]);
   let tip = null;
   const S = await createScene($('#viewport'), ctx, {

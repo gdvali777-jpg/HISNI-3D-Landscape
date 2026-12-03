@@ -742,6 +742,8 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   }
 }
 @media (max-width: 370px) and (min-height: 521px) {
+  /* The street-level still leaves the tower bases low on 360 px phones: keep the floor list chip short. */
+  #app.is-render #render-floors { padding: 0 10px; font-size: 12px; }
   :root {
     --top-stage: calc(var(--top-safe) + 4 * var(--control-h) + 4 * var(--space-2) + 40px);
   }
