@@ -1691,7 +1691,7 @@ function lobbySlides() {
     return { src: BASE + shot.file, alt: caption, caption };
   });
 }
-const ABOUT_RENDERS = ['aerial-day', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
+const ABOUT_RENDERS = ['aerial-day', 'ext-cam-04', 'exterior-01', 'exterior-02', 'view-04', 'view-07'];
 function renderSlides() {
   return ABOUT_RENDERS.map((id, i) => {
     const caption = `${t('gallery')} ${i + 1}`;

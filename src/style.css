@@ -695,6 +695,12 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .day-night { left: var(--edge); bottom: calc(var(--bottom-safe) + var(--control-h) + var(--space-2) + var(--space-2)); }
   .render-spin { left: var(--edge); right: var(--sheet-right); transform: none; justify-content: center; max-width: none; }
   .render-frame-label { max-width: 40vw; }
+  /* Infrastructure cards over the render: a left-aligned column, readable on narrow screens. */
+  .render-places:not([hidden]) { left: var(--edge); right: var(--sheet-right); bottom: calc(var(--bottom-safe) + var(--control-h) + 12px + 60px + 12px); flex-direction: column; flex-wrap: nowrap; align-items: flex-start; justify-content: flex-end; gap: 4px; }
+  .render-places .place-chip { max-width: 100%; min-height: 38px; padding: 2px 12px 2px 4px; font-size: 13px; }
+  .render-places .place-chip .pc-name { overflow: hidden; text-overflow: ellipsis; }
+  .render-places .place-chip small { flex: none; }
+  .render-places .place-chip-x { width: 38px; height: 38px; }
   #app.is-render .tools { bottom: var(--bottom-safe); }
   /* Keep the call circle off the left tower, and lift the floor-list chip off floors 6–7. */
   #app:not(.is-render) .call-fab { bottom: calc(var(--bottom-stage) + 12px); }
