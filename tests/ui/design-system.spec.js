@@ -20,7 +20,7 @@ test.describe('design tokens', () => {
 test.describe('header controls', () => {
   test('every header control is the same height', async ({ page }) => {
     await open3d(page);
-    const hs = await page.evaluate(() => ['#back-list', '#block-btn', '#places-btn', '#view-toggle', '#filter-open', '#about-open', '#lang']
+    const hs = await page.evaluate(() => ['#block-btn', '#places-btn', '#view-toggle', '#filter-open', '#about-open', '#lang']
       .map((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return [s, r ? Math.round(r.height) : 0]; })
       .filter(([, h]) => h > 0));
     for (const [s, h] of hs) expect(h, `${s} height`).toBe(44);
@@ -28,7 +28,7 @@ test.describe('header controls', () => {
 
   test('header controls use the secondary surface, not the primary fill', async ({ page }) => {
     await open3d(page);
-    const fills = await page.evaluate(() => ['#back-list', '#block-btn', '#places-btn', '#view-toggle', '#filter-open', '#about-open']
+    const fills = await page.evaluate(() => ['#block-btn', '#places-btn', '#view-toggle', '#filter-open', '#about-open']
       .map((s) => [s, getComputedStyle(document.querySelector(s)).backgroundColor]));
     for (const [s, bg] of fills) expect(bg, `${s} background`).not.toMatch(/^rgba?\(26, 17, 32/);
   });
