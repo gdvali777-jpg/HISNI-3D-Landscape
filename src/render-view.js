@@ -1,7 +1,7 @@
 // Frame-sequence spinner. Frames and polygons come from public/data/render-frames.json.
 // Floor bands are clipped out of each block silhouette so a later mask pass can replace them.
 
-import { floorBandFill, floorIsGreen } from './floor-match.js';
+import { floorBandFill, floorIsGreen, floorShareFill, floorFreeShare } from './floor-match.js';
 import { HISNI, SOFT_BLACK, WARM_WHITE } from './brand.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -549,6 +549,7 @@ export async function createRenderView(opts) {
     svg.setAttribute('viewBox', `0 0 ${frame.w} ${frame.h}`);
     const parts = [];
     const badges = [];
+    const defs = [];
     const order = Object.keys(frame.blocks || {});
     const boxNow = root.getBoundingClientRect();
     const fitNow = boxNow.width ? frameBase(frame, boxNow) * viewZoom * (zoom?.scale || 1) : 0;
@@ -567,8 +568,11 @@ export async function createRenderView(opts) {
           if (!fill0) continue;
           const free = floorIsGreen(opts.apartments(), id, band.floor);
           const tone = free ? 'is-free' : 'is-sold';
-          const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}, ${opts.t(free ? 'floorLegendGreen' : 'floorSold')}`;
-          const fill = bandFill(id, band.floor);
+          const cnt = floorFreeShare(opts.apartments(), id, band.floor);
+          const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}, ${opts.t(free ? 'floorLegendGreen' : 'floorSold')} ${cnt.free}/${cnt.total}`;
+          const share = floorShareFill(opts.apartments(), id, band.floor);
+          if (share.def) defs.push(share.def);
+          const fill = share.fill || fill0;
           const grown = expandBand(band.poly, fit)?.map(([x, y]) => [x, Math.max(y, roof.yCut)]);
           if (!grown) {
             parts.push(`<polygon class="floor-band ${tone}" data-block="${id}" data-floor="${band.floor}" points="${pts(band.poly)}" fill="${fill}" tabindex="-1" role="button" aria-label="${label}"/>`);
@@ -582,7 +586,7 @@ export async function createRenderView(opts) {
         parts.push(`<polygon class="block-hit ${active ? 'is-on' : ''}" data-block="${id}" points="${pts(poly)}" tabindex="-1" role="button" aria-label="${chipText(id)}"/>`);
       }
     }
-    svg.innerHTML = parts.join('') + badges.join('');
+    svg.innerHTML = (defs.length ? `<defs>${defs.join('')}</defs>` : '') + parts.join('') + badges.join('');
     paintChrome();
     layout();
     paintRangeLabel();
