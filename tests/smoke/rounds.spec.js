@@ -797,7 +797,8 @@ test('360 render: tapping block I floor 6 selects that floor', async ({ page }, 
 
 test('the call circle stays off open cards and panels', async ({ page }, info) => {
   test.skip(info.project.name === 'desktop', '768 and below');
-  await page.goto('/?apt=B1-15-163');
+  // An available apartment: only those show the call button in the card (B1-15-163 is reserved since 2026-12-05).
+  await page.goto('/?apt=B1-19-234');
   const callBtn = page.locator('#apt-card .call-btn').first();
   await expect(page.locator('#apt-card h2')).toBeVisible({ timeout: 50000 });
   await callBtn.scrollIntoViewIfNeeded();
