@@ -863,3 +863,26 @@ html.overview-shut #hisni-panel { display: inline-flex; padding: 0 14px; font-we
   #hisni-panel { display: inline-flex; padding: 0 14px; font-weight: 700; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Consistency fixes 2026-12-05 */
+/* The gesture hint stays off while an apartment card is open, so it never covers the lead button. */
+#app:has(#apt-card:not([hidden])) #hint { display: none !important; }
+@media (max-width: 819px) and (min-height: 521px) {
+  /* With the apartment card open the map buttons are hidden, so the crumbs may use the full width. */
+  #app:has(#apt-card:not([hidden])) .crumbs { max-width: calc(100vw - 2 * var(--edge)); }
+}
+@media (max-width: 400px) and (min-height: 521px) {
+  .crumbs button:not(.crumb-x) { padding: 0 11px; }
+}
+/* Phones: the filter button is an icon, as on the other project sites. */
+@media (max-width: 430px) and (min-height: 521px) {
+  #filter-open { width: var(--control-h); min-width: var(--control-h); padding: 0; font-size: 0; display: inline-flex; align-items: center; justify-content: center; }
+  #filter-open::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    background: currentColor;
+    -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='black' d='M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z'/></svg>") center / contain no-repeat;
+    mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path fill='black' d='M4 5h16l-6.2 7.2V19l-3.6-2v-4.8L4 5z'/></svg>") center / contain no-repeat;
+  }
+}
