@@ -884,6 +884,62 @@ html.overview-shut #hisni-panel { display: inline-flex; padding: 0 14px; font-we
 @media (max-width: 400px) and (min-height: 521px) {
   .crumbs button:not(.crumb-x) { padding: 0 11px; }
 }
+/* Render view: infrastructure is in the bottom-left corner, on the same row as the phone circle.
+   The 3D bottom bar is unchanged. On a wide screen the phone already occupies that corner, so the
+   label sits just to its right. On a phone the circle is on the right, and the label takes the left margin. */
+#app.is-render .layers {
+  display: flex !important;
+  align-items: center;
+  width: max-content;
+  max-width: calc(100vw - var(--edge) - var(--rail-right) - var(--rail-w) - 16px);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  backdrop-filter: none;
+  pointer-events: none;
+  left: calc(var(--edge) + 60px + 12px);
+  right: auto;
+  bottom: calc(var(--bottom-safe) + 64px + var(--control-h) + 16px);
+  transform: none;
+}
+#app.is-render .layers > :not(.places-wrap) { display: none !important; }
+#app.is-render .layers .places-wrap { pointer-events: auto; }
+#app.is-render .layers #places-btn {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--elev-1);
+  border-radius: var(--radius-pill);
+}
+#app.is-render .layers #places-btn[aria-expanded="true"] { background: var(--navy); color: var(--cream); border-color: var(--navy); }
+#app.is-render .layers .places-panel { left: 0; right: auto; }
+#app.is-render-range .layers { display: none !important; }
+@media (max-width: 819px) and (min-height: 521px) {
+  #app.is-render .layers {
+    left: var(--edge);
+    right: auto;
+    bottom: calc(var(--bottom-safe) + var(--control-h) + 16px);
+    transform: none;
+  }
+  #app.is-render:has(#apt-card:not([hidden])) .layers,
+  #app.is-render:has(#explorer:not([hidden])) .layers,
+  #app.is-render:has(#filters:not([hidden])) .layers,
+  #app.is-render:has(#place-card:not([hidden])) .layers {
+    left: var(--edge);
+    right: auto;
+    bottom: calc(var(--bottom-safe) + 16px);
+  }
+  #app.is-render .places-panel {
+    position: fixed;
+    top: var(--top-stage);
+    bottom: auto;
+    left: var(--edge);
+    right: var(--edge);
+  }
+  /* The caption stays below the infrastructure label so the two stay readable. */
+  #app.is-render .render-spin { max-width: calc(100vw - var(--edge) - var(--rail-right) - var(--rail-w) - 16px); }
+}
+
 /* Phones: the filter button is an icon, as on the other project sites. */
 @media (max-width: 430px) and (min-height: 521px) {
   #filter-open { width: var(--control-h); min-width: var(--control-h); padding: 0; font-size: 0; display: inline-flex; align-items: center; justify-content: center; }

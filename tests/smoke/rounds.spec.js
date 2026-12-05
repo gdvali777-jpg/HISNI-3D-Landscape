@@ -34,6 +34,42 @@ test('invalid quality is dropped from the address', async ({ page }) => {
   await expect(page.locator('#render-img')).toHaveAttribute('src', /ext-cam-04/);
 });
 
+test('render view: infrastructure is on the left, level with the phone button', async ({ page }) => {
+  await page.goto('/?view=render');
+  await expect(page.locator('#render-img')).toBeVisible();
+  const btn = page.locator('#places-btn');
+  await expect(btn).toBeVisible();
+  await expect(btn).toHaveText('ინფრასტრუქტურა');
+  const fit = await page.evaluate(() => {
+    const a = document.querySelector('#places-btn').getBoundingClientRect();
+    const phone = document.querySelector('#call-fab-btn').getBoundingClientRect();
+    const tools = document.querySelector('.tools').getBoundingClientRect();
+    const spin = document.querySelector('.render-spin')?.getBoundingClientRect();
+    const map = document.querySelector('#map-share')?.getBoundingClientRect();
+    const hit = (r) => r && r.width > 2 && a.left < r.right - 1 && a.right > r.left + 1 && a.top < r.bottom - 1 && a.bottom > r.top + 1;
+    return {
+      left: a.left,
+      dy: Math.abs((a.top + a.height / 2) - (phone.top + phone.height / 2)),
+      tools: hit(tools),
+      phone: hit(phone),
+      spin: hit(spin),
+      map: hit(map),
+      inside: a.left >= -1 && a.right <= innerWidth + 1,
+      phoneOnRight: phone.left > innerWidth / 2,
+    };
+  });
+  expect(fit.dy).toBeLessThanOrEqual(2);
+  expect(fit.tools).toBe(false);
+  expect(fit.phone).toBe(false);
+  expect(fit.spin).toBe(false);
+  expect(fit.map).toBe(false);
+  expect(fit.inside).toBe(true);
+  if (fit.phoneOnRight) expect(fit.left).toBeLessThanOrEqual(12);
+  await btn.click();
+  await expect(page.locator('#places-panel')).toBeVisible();
+  await expect(btn).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('the infrastructure button sits in the bottom bar after the project name', async ({ page }) => {
   await page.goto('/?view=3d');
   await expect(page.locator('#places-btn')).toHaveText('ინფრასტრუქტურა');
