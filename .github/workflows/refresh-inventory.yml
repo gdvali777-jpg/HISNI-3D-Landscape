@@ -11,7 +11,7 @@ name: Refresh inventory from Bitrix
 
 on:
   schedule:
-    - cron: '17 * * * *'   # every hour at :17 (UTC)
+    - cron: '0 6,18 * * 1-6'   # 10:00 and 22:00 Asia/Tbilisi, Monday–Saturday (Sunday off)
   workflow_dispatch:
     inputs:
       dry_run:
