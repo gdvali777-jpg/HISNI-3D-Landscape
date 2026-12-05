@@ -1947,7 +1947,7 @@ document.querySelectorAll('[data-layer]').forEach((i) => i.addEventListener('cha
   if (i.dataset.layer === 'labels') {
     app.classList.toggle('hide-labels', !i.checked);
     if (!i.checked) enabledCats.clear();
-    else placeCats().forEach((c) => { if (['metro', 'school', 'bus'].includes(c)) enabledCats.add(c); });
+    else MAIN_PLACE_CATS.forEach((c) => { if (nearestPoi(c)) enabledCats.add(c); });
     paintPlaces();
     syncPoi();
   } else state.scene?.setLayer(i.dataset.layer, i.checked);
@@ -2027,7 +2027,12 @@ function showHint() {
 function hasWebGL() { return !!(window.WebGL2RenderingContext || window.WebGLRenderingContext); }
 
 const PLACE_ORDER = ['metro', 'school', 'kinder', 'health', 'bus', 'shop', 'bank'];
-const enabledCats = new Set(['metro', 'school', 'bus']);
+// Straight-line metres from the project. Walking time is not used, so a missing `m` still ranks the place.
+const poiMetres = (p) => (p.m != null ? p.m : Math.hypot(p.x || 0, p.z || 0));
+// The three main categories. Each contributes only its nearest place; the chips still toggle the whole category.
+const MAIN_PLACE_CATS = ['metro', 'school', 'bus'];
+const nearestPoi = (cat) => POIS.filter((p) => p.cat === cat).reduce((best, p) => (!best || poiMetres(p) < poiMetres(best) ? p : best), null);
+const enabledCats = new Set(MAIN_PLACE_CATS.filter((cat) => nearestPoi(cat)));
 let placesOpen = false;
 let placesListOpen = false;
 // Render view has no map to pin places on, so the chosen categories show as cards over the still.
