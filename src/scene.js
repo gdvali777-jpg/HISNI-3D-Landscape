@@ -527,7 +527,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     });
     return out;
   }
-  const LABEL_AVOID = '#intro, #explorer, .sheet, .layers, .tools, .place-card, .crumbs, .header, .map-meta, footer, #hint, #toast, #bg-switch, #block-picker, #places-panel, .day-night, #view-toggle, #back-list';
+  const LABEL_AVOID = '#intro, #explorer, .sheet, .layers, .tools, .place-card, .crumbs, .header, .map-meta, footer, #hint, #toast, #bg-switch, #block-picker, #places-panel, .day-night, #view-toggle, #back-list, #iso-pois, #scene-legend, #map-share, #call-fab';
   const hit = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
   function updateLabels(precise) {
     const w = container.clientWidth, h = container.clientHeight;
@@ -540,7 +540,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
       const r = el.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
       const box = [r.left - cr.left, r.top - cr.top, r.right - cr.left, r.bottom - cr.top];
-      const pad = el.id === 'places-panel' ? 12 : el.id === 'crumbs' ? 16 : (el.id === 'block-picker' ? 8 : 0);
+      const pad = el.id === 'places-panel' ? 12 : el.id === 'crumbs' ? 16 : (el.id === 'block-picker' || el.id === 'scene-legend' || el.id === 'iso-pois' ? 10 : 0);
       const grown = [box[0] - pad, box[1] - pad, box[2] + pad, box[3] + pad];
       placed.push(grown);
       panels.push({ l: grown[0], t: grown[1], r: grown[2], b: grown[3] });

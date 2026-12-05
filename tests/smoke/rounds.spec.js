@@ -34,6 +34,52 @@ test('invalid quality is dropped from the address', async ({ page }) => {
   await expect(page.locator('#render-img')).toHaveAttribute('src', /ext-cam-04/);
 });
 
+test('the infrastructure button sits in the bottom bar after the project name', async ({ page }) => {
+  await page.goto('/?view=3d');
+  await expect(page.locator('#places-btn')).toHaveText('ინფრასტრუქტურა');
+  const order = await page.evaluate(() => {
+    const bar = document.querySelector('.layers');
+    const ids = [...bar.querySelectorAll('#layers-toggle, #hisni-panel, #places-btn')].map((el) => el.id);
+    const burger = document.querySelector('#layers-toggle').getBoundingClientRect();
+    const places = document.querySelector('#places-btn').getBoundingClientRect();
+    const hisni = document.querySelector('#hisni-panel');
+    const hisniBox = hisni.getBoundingClientRect();
+    const hisniVisible = getComputedStyle(hisni).display !== 'none';
+    return {
+      ids,
+      afterBurger: places.left >= burger.right - 4,
+      sameRow: Math.abs(places.top - burger.top) < 16,
+      afterHisni: !hisniVisible || places.left >= hisniBox.right - 4,
+    };
+  });
+  expect(order.ids).toEqual(['layers-toggle', 'hisni-panel', 'places-btn']);
+  expect(order.afterBurger).toBe(true);
+  expect(order.sameRow).toBe(true);
+  expect(order.afterHisni).toBe(true);
+  await page.locator('#places-btn').click();
+  await expect(page.locator('#places-panel')).toBeVisible();
+  await expect(page.locator('#places-btn')).toHaveAttribute('aria-expanded', 'true');
+});
+
+test('the 3D model marks the nearest metro, school and bus stop', async ({ page }) => {
+  await page.goto('/?view=3d');
+  await page.waitForFunction(() => {
+    const on = [...document.querySelectorAll('.label.poi.poi-on')];
+    return on.length === 3 && on.every((el) => getComputedStyle(el).display !== 'none' && el.querySelector('.poi-name')?.textContent);
+  }, null, { timeout: 20000 });
+  const places = await page.evaluate(() => [...document.querySelectorAll('.label.poi.poi-on')].map((el) => ({
+    cat: [...el.classList].find((c) => !['label', 'poi', 'poi-on', 'is-compact', 'is-icon', 'is-hot'].includes(c)),
+    name: el.querySelector('.poi-name').textContent,
+  })));
+  expect(places.map((p) => p.cat).sort()).toEqual(['bus', 'metro', 'school']);
+  expect(places.find((p) => p.cat === 'metro').name).toContain('ისანი');
+  expect(places.find((p) => p.cat === 'school').name).toContain('87');
+  expect(places.find((p) => p.cat === 'bus').name).toContain('ისანი');
+  await page.locator('#places-btn').click();
+  await page.locator('#places-cats [data-cat="metro"]').click();
+  await expect.poll(() => page.locator('.label.poi.metro.poi-on').count()).toBe(0);
+});
+
 test('maps link, places name, and block wording stay', async ({ page }) => {
   await page.goto('/?view=3d');
   const map = page.locator('#map-share a[href="https://maps.app.goo.gl/FuXM3omkpV5rqm5J7"]');
