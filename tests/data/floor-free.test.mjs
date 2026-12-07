@@ -7,6 +7,25 @@ import { freeOnFloor, floorIsGreen, floorBandState, floorBandFill, FLOOR_BAND_GR
 const doc = JSON.parse(readFileSync(new URL('../../public/data/apartments.json', import.meta.url), 'utf8'));
 const FREE = new Set(['available']);
 
+test('prices are stored only for available apartments, and status totals match the file', () => {
+  const known = new Set(['available', 'reserved', 'sold', 'queue', 'nfs']);
+  const counts = {};
+  for (const a of doc.apartments) {
+    assert.ok(known.has(a.status), `${a.id} ${a.status}`);
+    counts[a.status] = (counts[a.status] || 0) + 1;
+    if (a.status === 'available') {
+      assert.ok(a.price_usd > 0, a.id);
+      assert.ok(a.price_per_m2_usd > 0, a.id);
+    } else {
+      assert.equal(a.price_usd, undefined, a.id);
+      assert.equal(a.price_per_m2_usd, undefined, a.id);
+    }
+  }
+  // Counts move with the catalog. This file runs before Bitrix is read, so a
+  // frozen free-apartment snapshot would stop the refresh after every real change.
+  assert.equal(Object.values(counts).reduce((sum, n) => sum + n, 0), doc.apartments.length);
+});
+
 test('green floors and the free list are the same predicate', () => {
   const report = {};
   for (const block of ['I', 'II', 'III']) {
@@ -29,13 +48,13 @@ test('green floors and the free list are the same predicate', () => {
       // String floor numbers must match the numeric ones. A "36" click cannot miss floor 36.
       assert.equal(freeOnFloor(doc.apartments, block, String(floor)).length, free.length);
     }
+    const available = doc.apartments.filter((a) => a.block === block && a.status === 'available').length;
+    assert.equal(freeApts, available, `${block} free list`);
+    assert.equal(green > 0, available > 0, `${block} green floors`);
     report[block] = { greenFloors: green, freeApartments: freeApts };
   }
-  assert.deepEqual(report, {
-    I: { greenFloors: 13, freeApartments: 25 },
-    II: { greenFloors: 10, freeApartments: 16 },
-    III: { greenFloors: 28, freeApartments: 290 },
-  });
+  const outside = doc.apartments.filter((a) => !['I', 'II', 'III'].includes(a.block) && a.status === 'available');
+  assert.deepEqual(outside.map((a) => a.id), []);
   console.log(JSON.stringify(report));
 });
 

@@ -10,6 +10,9 @@ name: Refresh inventory from Bitrix
 # ruleset accepts that status. Success is recorded only for that passing run.
 # Needs the repository secret BITRIX_WEBHOOK_URL. Without it the job does nothing.
 # The script only calls Bitrix list/get methods.
+# Data tests check invariants of the file (price only on available, green floors
+# match the free list, status totals add up). They do not freeze free counts,
+# so a real availability change does not stop the job before Bitrix is read.
 
 on:
   schedule:
@@ -56,6 +59,10 @@ jobs:
           else
             node scripts/refresh-inventory.mjs --from-bitrix
           fi
+
+      - name: Check the catalog that would be published
+        if: ${{ inputs.dry_run != true }}
+        run: node --test tests/data/*.test.mjs
 
       - name: Open a pull request and merge it after UI smoke
         if: ${{ inputs.dry_run != true }}
@@ -110,10 +117,14 @@ jobs:
           head_sha=$(printf '%s' "$smoke" | jq -r '.headSha')
           event=$(printf '%s' "$smoke" | jq -r '.event')
           run_url=$(printf '%s' "$smoke" | jq -r '.url')
-          if [ "$conclusion" != "success" ] || [ "$head_sha" != "$sha" ] || [ "$event" != "workflow_dispatch" ] || [ -z "$run_url" ] || [ "$run_url" = "null" ]; then
-            echo "Refusing to record UI smoke. run=$run_id conclusion=$conclusion event=$event head=$head_sha expected=$sha url=$run_url"
-            exit 1
-          fi
+          # Same rule as scripts/refresh-gate.mjs: a pull_request run that finishes
+          # action_required, a failed run, or a run on any other SHA cannot be recorded.
+          node scripts/refresh-gate.mjs \
+            --conclusion "$conclusion" \
+            --head "$head_sha" \
+            --event "$event" \
+            --url "$run_url" \
+            --expected "$sha"
           # The ruleset requires a status named "UI smoke" on the head SHA. The
           # dispatched run's own check is not one, so record it only after the
           # checks above. Never record success for any other run or SHA.
