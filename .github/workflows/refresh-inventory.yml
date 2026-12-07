@@ -4,8 +4,10 @@ name: Refresh inventory from Bitrix
 # When the catalog changed, opens a pull request that contains only
 # public/data/apartments.json and squash-merges it after the UI smoke check passes.
 # A direct push to main is not used: the branch ruleset requires a pull request
-# and that check. The workflow token cannot start pull_request workflows, so this
-# job starts UI smoke itself with workflow_dispatch (that event is allowed).
+# and the check "UI smoke". The workflow token cannot start pull_request workflows,
+# so this job starts UI smoke with workflow_dispatch, and after that run passes on
+# the pull request's head SHA it records a commit status named "UI smoke". The
+# ruleset accepts that status. Success is recorded only for that passing run.
 # Needs the repository secret BITRIX_WEBHOOK_URL. Without it the job does nothing.
 # The script only calls Bitrix list/get methods.
 
@@ -23,6 +25,8 @@ permissions:
   contents: write
   pull-requests: write
   actions: write
+  statuses: write
+  checks: write
 
 concurrency:
   group: refresh-inventory
@@ -101,7 +105,44 @@ jobs:
           # The smoke run is started with workflow_dispatch, so it does not appear
           # as a pull-request check named "UI smoke". Watch that run directly.
           gh run watch "$run_id" --exit-status
-          echo "UI smoke run $run_id passed. Merging $url"
-          gh pr merge "$url" --squash --delete-branch
+          smoke=$(gh run view "$run_id" --json conclusion,headSha,event,url)
+          conclusion=$(printf '%s' "$smoke" | jq -r '.conclusion')
+          head_sha=$(printf '%s' "$smoke" | jq -r '.headSha')
+          event=$(printf '%s' "$smoke" | jq -r '.event')
+          run_url=$(printf '%s' "$smoke" | jq -r '.url')
+          if [ "$conclusion" != "success" ] || [ "$head_sha" != "$sha" ] || [ "$event" != "workflow_dispatch" ] || [ -z "$run_url" ] || [ "$run_url" = "null" ]; then
+            echo "Refusing to record UI smoke. run=$run_id conclusion=$conclusion event=$event head=$head_sha expected=$sha url=$run_url"
+            exit 1
+          fi
+          # The ruleset requires a status named "UI smoke" on the head SHA. The
+          # dispatched run's own check is not one, so record it only after the
+          # checks above. Never record success for any other run or SHA.
+          posted=$(gh api --method POST "repos/${{ github.repository }}/statuses/${sha}" \
+            -f state=success \
+            -f context='UI smoke' \
+            -f target_url="$run_url" \
+            -f description="UI smoke passed (${run_id})" \
+            --jq '.state + " " + .context + " " + .target_url')
+          echo "Recorded commit status: $posted"
+          case "$posted" in
+            "success UI smoke $run_url") ;;
+            *)
+              echo "Commit status was not recorded as UI smoke success for $run_url"
+              exit 1
+              ;;
+          esac
+          echo "UI smoke run $run_id passed on $sha. Merging $url"
+          merged=0
+          for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if gh pr merge "$url" --squash --delete-branch; then
+              merged=1
+              break
+            fi
+            sleep 5
+          done
+          if [ "$merged" != 1 ]; then
+            echo "UI smoke passed on $sha but $url did not merge"
+            exit 1
+          fi
           # A merge made with the workflow token does not start other workflows, so start the deploy here.
           gh workflow run pages.yml --ref main
