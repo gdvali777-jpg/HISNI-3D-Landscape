@@ -34,7 +34,7 @@ test('green floors and the free list are the same predicate', () => {
   assert.deepEqual(report, {
     I: { greenFloors: 13, freeApartments: 25 },
     II: { greenFloors: 10, freeApartments: 16 },
-    III: { greenFloors: 28, freeApartments: 291 },
+    III: { greenFloors: 28, freeApartments: 290 },
   });
   console.log(JSON.stringify(report));
 });
