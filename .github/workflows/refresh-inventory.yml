@@ -94,20 +94,10 @@ jobs:
             echo "UI smoke did not start for $branch"
             exit 1
           fi
+          # The smoke run is started with workflow_dispatch, so it does not appear
+          # as a pull-request check named "UI smoke". Watch that run directly.
           gh run watch "$run_id" --exit-status
-          conclusion=""
-          for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
-            conclusion=$(gh pr view "$url" --json statusCheckRollup --jq '[.statusCheckRollup[]? | select(.name == "UI smoke") | .conclusion] | first // empty')
-            if [ "$conclusion" = "SUCCESS" ]; then
-              break
-            fi
-            sleep 3
-          done
-          if [ "$conclusion" != "SUCCESS" ]; then
-            echo "UI smoke did not pass on $url (conclusion: ${conclusion:-missing}). Leaving the pull request open."
-            gh pr checks "$url" || true
-            exit 1
-          fi
+          echo "UI smoke run $run_id passed. Merging $url"
           gh pr merge "$url" --squash --delete-branch
           # A merge made with the workflow token does not start other workflows, so start the deploy here.
           gh workflow run pages.yml --ref main
