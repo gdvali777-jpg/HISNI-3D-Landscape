@@ -81,10 +81,14 @@ jobs:
             --title "Refresh Hisni inventory from Bitrix" \
             --body "Automated inventory refresh. The only file in this pull request is \`public/data/apartments.json\`. UI smoke must pass before merge.")
           echo "Opened $url"
+          sha=$(git rev-parse HEAD)
           gh workflow run pr-smoke.yml --ref "$branch"
           run_id=""
           for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
-            run_id=$(gh run list --workflow=pr-smoke.yml --branch "$branch" --limit 1 --json databaseId --jq '.[0].databaseId')
+            # The pull_request run opened by this token finishes at once with no
+            # jobs. Only the workflow_dispatch run on this commit is the smoke test.
+            run_id=$(gh run list --workflow=pr-smoke.yml --branch "$branch" --event workflow_dispatch --limit 5 \
+              --json databaseId,headSha --jq "map(select(.headSha==\"$sha\"))[0].databaseId")
             if [ -n "$run_id" ] && [ "$run_id" != "null" ]; then
               break
             fi
