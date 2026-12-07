@@ -34,7 +34,7 @@ test('invalid quality is dropped from the address', async ({ page }) => {
   await expect(page.locator('#render-img')).toHaveAttribute('src', /ext-cam-04/);
 });
 
-test('render view: infrastructure is on the left, level with the phone button', async ({ page }) => {
+test('render view: infrastructure is level with the phone button (left on phones, in the bottom-right row on desktop)', async ({ page }) => {
   await page.goto('/?view=render');
   await expect(page.locator('#render-img')).toBeVisible();
   const btn = page.locator('#places-btn');
@@ -56,6 +56,9 @@ test('render view: infrastructure is on the left, level with the phone button', 
       map: hit(map),
       inside: a.left >= -1 && a.right <= innerWidth + 1,
       phoneOnRight: phone.left > innerWidth / 2,
+      wide: innerWidth >= 820,
+      beforePhone: a.right <= phone.left,
+      panel: hit(document.querySelector('.render-panel')?.getBoundingClientRect()),
     };
   });
   expect(fit.dy).toBeLessThanOrEqual(2);
@@ -64,7 +67,10 @@ test('render view: infrastructure is on the left, level with the phone button', 
   expect(fit.spin).toBe(false);
   expect(fit.map).toBe(false);
   expect(fit.inside).toBe(true);
-  if (fit.phoneOnRight) expect(fit.left).toBeLessThanOrEqual(12);
+  if (fit.wide) {
+    expect(fit.beforePhone).toBe(true);
+    expect(fit.panel).toBe(false);
+  } else if (fit.phoneOnRight) expect(fit.left).toBeLessThanOrEqual(12);
   await btn.click();
   await expect(page.locator('#places-panel')).toBeVisible();
   await expect(btn).toHaveAttribute('aria-expanded', 'true');
