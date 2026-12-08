@@ -1220,7 +1220,40 @@ test('russian intro uses russian price wording', async ({ page }, info) => {
   const line = page.locator('#intro-avail');
   await expect(line).toBeVisible();
   await expect(line).toContainText('от $');
-  await expect(line).toContainText('по состоянию на');
+  await expect(line).not.toContainText('по состоянию на');
   await expect(line).not.toContainText('from');
   await expect(line).not.toContainText('as of');
+  await expect(line).toHaveText(/^\d+ свободных квартир · от \$[\d,.]+$/);
+
+  await page.goto('/?lang=en&view=3d');
+  const en = page.locator('#intro-avail');
+  await expect(en).toBeVisible();
+  await expect(en).toContainText('from $');
+  await expect(en).not.toContainText('as of');
+  await expect(en).toHaveText(/^\d+ available apartments · from \$[\d,.]+$/);
+
+  await page.goto('/?lang=ka&view=3d');
+  const ka = page.locator('#intro-avail');
+  await expect(ka).toBeVisible();
+  await expect(ka).toContainText('-დან');
+  await expect(ka).not.toContainText('მდგომარეობით');
+  await expect(ka).toHaveText(/^\d+ თავისუფალი ბინა · \$[\d,.]+-დან$/);
+
+  await page.goto('/?lang=ka&view=floor&tower=I&floor=19');
+  await expect(page.locator('#explorer .apt-list')).toBeVisible();
+  await expect(page.locator('#explorer')).not.toContainText('ინფორმაცია განახლებულია');
+  await expect(page.locator('#explorer .note')).toHaveCount(0);
+
+  await page.goto('/?lang=ka&view=block&tower=III');
+  await expect(page.locator('#explorer .note a')).toHaveAttribute('href', /block3-typical-floor/);
+  await expect(page.locator('#explorer')).not.toContainText('განახლებულია');
+
+  await page.goto('/?lang=en&apt=B3-23-338');
+  await expect(page.locator('#apt-card h2')).toContainText('338', { timeout: 50000 });
+  await expect(page.locator('#apt-card')).not.toContainText('Information updated');
+  await expect(page.locator('#apt-card .apt-body > .note')).toHaveCount(0);
+
+  await page.goto('/?lang=ru&apt=B3-23-338');
+  await expect(page.locator('#apt-card h2')).toContainText('338');
+  await expect(page.locator('#apt-card')).not.toContainText('Информация обновлена');
 });
