@@ -179,8 +179,6 @@ function applyI18n() {
   $('#call-fab-btn')?.setAttribute('aria-label', t('call'));
   document.querySelector('.header-nav')?.setAttribute('aria-label', t('navLabel'));
   refreshIntroToggle();
-  const srcLink = document.querySelector('#stat-src');
-  if (srcLink) srcLink.href = t('statSrcUrl');
   const collapsed = $('#explorer').classList.contains('is-collapsed');
   $('#explorer-close').setAttribute('aria-label', t('close'));
   $('#explorer-close').title = t('close');
