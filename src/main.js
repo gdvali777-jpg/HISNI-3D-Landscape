@@ -2483,7 +2483,8 @@ async function start3D(params, ctxP) {
     },
     onHover: (hit, e) => {
       if (!tip) { tip = document.createElement('div'); tip.className = 'tooltip'; app.appendChild(tip); }
-      if (!hit) { tip.hidden = true; if (state.view === 'towers') S.highlightTower(null); return; }
+      if (!hit) { tip.hidden = true; if (state.view === 'towers') S.highlightTower(null); S.highlightFloor(null); return; }
+      S.highlightFloor(hit.kind === 'floor' ? hit.id : null, hit.kind === 'floor' ? hit.floor : null);
       tip.hidden = false;
       tip.style.left = `${Math.max(8, e.clientX - 28)}px`;
       tip.style.top = `${Math.max(8, e.clientY - 42)}px`;

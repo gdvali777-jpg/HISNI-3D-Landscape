@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GroundedSkybox } from 'three/examples/jsm/objects/GroundedSkybox.js';
-import { floorBandState } from './floor-match.js';
+import { floorBandState, floorFreeShare } from './floor-match.js';
 import { HISNI_NUM, HISNI_SECONDARY_NUM, SOFT_BLACK_NUM } from './brand.js';
 
 export const FLOOR_H = 3.45;
@@ -121,6 +121,40 @@ function stripGeo(pts, y0, y1, uScale, vScale) {
   const nrm = g.attributes.normal; const c = pts.reduce((s, p) => [s[0] + p[0] / n, s[1] + p[1] / n], [0, 0]);
   if ((pts[0][0] - c[0]) * nrm.getX(0) + (pts[0][1] - c[1]) * nrm.getZ(0) < 0) { g.setIndex(idx.map((v, i) => idx[i - (i % 3) + (2 - (i % 3))])); g.computeVertexNormals(); }
   return g;
+}
+
+// One trip around the outline, so a mixed floor can be green for the free share and red after it.
+function bandGeo(pts, y0, y1) {
+  const g = stripGeo(pts, y0, y1, 1, 1);
+  const uv = g.attributes.uv;
+  let maxU = 0;
+  for (let i = 0; i < uv.count; i++) maxU = Math.max(maxU, uv.getX(i));
+  if (maxU > 0) {
+    for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / maxU);
+  }
+  return g;
+}
+
+const shareTextures = new Map();
+function shareTexture(share) {
+  const key = share <= 0 ? 0 : share >= 1 ? 100 : Math.round(share * 100);
+  if (shareTextures.has(key)) return shareTextures.get(key);
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 2;
+  const g = canvas.getContext('2d');
+  const cut = Math.round((key / 100) * canvas.width);
+  g.fillStyle = '#8c9b48';
+  if (cut > 0) g.fillRect(0, 0, cut, 2);
+  g.fillStyle = '#d22a24';
+  if (cut < canvas.width) g.fillRect(cut, 0, canvas.width - cut, 2);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.magFilter = THREE.NearestFilter;
+  tex.minFilter = THREE.NearestFilter;
+  shareTextures.set(key, tex);
+  return tex;
 }
 
 function mergeGeos(geos) {
@@ -272,9 +306,8 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
   court(-71, 5, 20, 10, THREE.MathUtils.degToRad(-35), PODIUM_H + 0.1, 0x4f7db0);
 
   // Hisni towers stand out: window facade and a slab edge on each floor.
-  // Availability is a green or red tint over that facade. Context buildings stay plain.
-  const BAND_GREEN = HISNI_NUM;
-  const BAND_RED = 0xd22a24;
+  // The same rule as the render bands: green for the free share, red for the rest.
+  const BAND_OPACITY = 0.58;
   const ft = facadeTextures();
   const towers = new Map();
   const floorBands = [];
@@ -301,9 +334,9 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
       const gap = 0.22;
       const y0 = (floor - 1) * FLOOR_H + gap / 2;
       const mat = new THREE.MeshStandardMaterial({
-        color: state === 'free' ? BAND_GREEN : BAND_RED,
+        color: 0xffffff,
         transparent: true,
-        opacity: state === 'nodata' ? 0 : (floor % 2 === 0 ? 0.62 : 0.48),
+        opacity: BAND_OPACITY,
         roughness: 0.85,
         metalness: 0,
         depthWrite: false,
@@ -312,10 +345,14 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
         polygonOffsetUnits: -2,
         clippingPlanes: [clip],
       });
-      const band = new THREE.Mesh(stripGeo(offsetPts(outline, 0.2), y0, y0 + FLOOR_H - gap, 8, 8), mat);
+      const band = new THREE.Mesh(bandGeo(offsetPts(outline, 0.2), y0, y0 + FLOOR_H - gap), mat);
       band.castShadow = false;
       band.visible = state !== 'nodata';
       band.userData = { kind: 'floor', id: T.id, floor };
+      if (state !== 'nodata') {
+        mat.map = shareTexture(floorFreeShare(apartments, T.id, floor).share);
+        mat.opacity = BAND_OPACITY;
+      } else mat.opacity = 0;
       g.add(band);
       floorBands.push(band);
     }
@@ -339,13 +376,29 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     towers.set(T.id, { T, group: g, outline, bodyMat, ring, ghost, roofG, clip, gclip, label: new THREE.Vector3(T.x, TOP_Y + 12, T.z) });
   }
   let openFloor = null;
+  let hotFloor = null;
   function paintFloorBands(apartments) {
     for (const band of floorBands) {
-      const state = floorBandState(apartments || [], band.userData.id, band.userData.floor);
+      const rows = apartments || [];
+      const state = floorBandState(rows, band.userData.id, band.userData.floor);
+      const share = floorFreeShare(rows, band.userData.id, band.userData.floor).share;
       const above = openFloor && band.userData.id === openFloor.id && band.userData.floor > openFloor.floor;
+      const hot = hotFloor && band.userData.id === hotFloor.id && band.userData.floor === hotFloor.floor;
       band.visible = state !== 'nodata' && !above;
-      band.material.color.setHex(state === 'free' ? BAND_GREEN : BAND_RED);
-      band.material.opacity = state === 'nodata' ? 0 : (band.userData.floor % 2 === 0 ? 0.62 : 0.48);
+      band.material.map = shareTexture(share);
+      band.material.color.setHex(0xffffff);
+      band.material.opacity = state === 'nodata' ? 0 : BAND_OPACITY;
+      band.material.emissive.setHex(hot ? 0xffffff : 0x000000);
+      band.material.emissiveIntensity = hot ? 0.18 : 0;
+    }
+    request();
+  }
+  function highlightFloor(id, floor) {
+    hotFloor = id ? { id, floor } : null;
+    for (const band of floorBands) {
+      const hot = hotFloor && band.userData.id === hotFloor.id && band.userData.floor === hotFloor.floor;
+      band.material.emissive.setHex(hot ? 0xffffff : 0x000000);
+      band.material.emissiveIntensity = hot ? 0.18 : 0;
     }
     request();
   }
@@ -1772,7 +1825,7 @@ export async function createScene(container, ctx, { weak = false, onPick, onHove
     scene.environment = null;
   }
   return {
-    renderer, camera, controls, setLight, views, focusTower, focusFloor, focusFloorSpan, fitBlock, floorScreenPoint, setRangeSwipe, paintFloorBands, highlightTower, buildFloor, clearFloor, cutawayState, recolorApts, addLabel, request,
+    renderer, camera, controls, setLight, views, focusTower, focusFloor, focusFloorSpan, fitBlock, floorScreenPoint, setRangeSwipe, paintFloorBands, highlightTower, highlightFloor, buildFloor, clearFloor, cutawayState, recolorApts, addLabel, request,
     tourAnchors: [1, 2, 3].map((id) => ({ id, x: REAL_VIEWS[id].pos[0], y: REAL_VIEWS[id].pos[1], z: REAL_VIEWS[id].pos[2] })),
     focusPoint(x, z) { flyTo(new THREE.Vector3(x - 70, 60, z + 110), new THREE.Vector3(x, 8, z), 0.85); },
     setLayer(name, on) { if (name === 'labels') return; layerWant[name] = on; applyLayerVis(); shadowsDirty(); request(); },

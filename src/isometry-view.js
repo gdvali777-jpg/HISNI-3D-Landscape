@@ -3,12 +3,12 @@
 // The SVG viewBox maps that page's coordinates onto the larger white file
 // (scale 16/9, origin shifted by +53.81, -110.333). Green and red are ours.
 
-import { floorIsGreen, floorShareFill } from './floor-match.js';
+import { floorIsGreen, floorShareFill, FLOOR_BAND_GREEN, FLOOR_BAND_RED } from './floor-match.js';
 import { HISNI, SOFT_BLACK, WARM_WHITE } from './brand.js';
 
 const BASE = import.meta.env.BASE_URL;
-const GREEN = 'rgba(140, 155, 72, 0.55)';
-const RED = 'rgba(210, 42, 36, 0.55)';
+const GREEN = FLOOR_BAND_GREEN;
+const RED = FLOOR_BAND_RED;
 
 export async function createIsometryView(opts) {
   const root = document.querySelector('#isometry-view');
