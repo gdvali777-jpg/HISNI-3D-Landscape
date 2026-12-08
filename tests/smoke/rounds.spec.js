@@ -393,27 +393,21 @@ test('apartment card links the official floor and apartment PDFs', async ({ page
   await expect(page.locator('#apt-card a.plan-pdf[data-kind="unit"]')).toHaveAttribute('href', /plans\/sales\/II\/t2-unit-01\.pdf/);
 });
 
-test('Block I combination plans stay on the named apartments', async ({ page }) => {
+test('the apartment card does not show a combined plan', async ({ page }) => {
   await page.goto('/?apt=B1-06-004');
-  const vejini = page.locator('#apt-card a.plan-pdf[data-kind="combined"]');
-  await expect(vejini).toBeVisible({ timeout: 50000 });
-  await expect(vejini).toHaveAttribute('href', /plans\/combined\/I\/vejini-sveri\.pdf/);
-  await page.goto('/?apt=B1-06-005');
-  await expect(page.locator('#apt-card a.plan-pdf[data-kind="combined"]')).toHaveAttribute('href', /plans\/combined\/I\/vejini-sveri\.pdf/);
-  await page.goto('/?apt=B1-06-012');
-  await expect(page.locator('#apt-card a.plan-pdf[data-kind="combined"]')).toHaveAttribute('href', /plans\/combined\/I\/rukhi-skuri\.pdf/);
-  await page.goto('/?apt=B1-06-013');
-  await expect(page.locator('#apt-card a.plan-pdf[data-kind="combined"]')).toHaveAttribute('href', /plans\/combined\/I\/rukhi-skuri\.pdf/);
-  await page.goto('/?apt=B1-06-006');
-  await expect(page.locator('#apt-card h2')).toContainText('6', { timeout: 50000 });
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="floor"]')).toBeVisible({ timeout: 50000 });
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="unit"]')).toBeVisible();
   await expect(page.locator('#apt-card a.plan-pdf[data-kind="combined"]')).toHaveCount(0);
+  await expect(page.locator('#apt-card')).not.toContainText('გაერთიანებული გეგმა');
+  await page.goto('/?lang=en&apt=B1-06-004');
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="floor"]')).toBeVisible({ timeout: 50000 });
+  await expect(page.locator('#apt-card')).not.toContainText('Combined plan');
+  await page.goto('/?lang=ru&apt=B1-06-012');
+  await expect(page.locator('#apt-card a.plan-pdf[data-kind="floor"]')).toBeVisible({ timeout: 50000 });
+  await expect(page.locator('#apt-card')).not.toContainText('План объединения');
   await page.goto('/?apt=B2-16-191');
   await expect(page.locator('#apt-card a.plan-pdf[data-kind="floor"]')).toBeVisible({ timeout: 50000 });
   await expect(page.locator('#apt-card a.plan-pdf[data-kind="combined"]')).toHaveCount(0);
-  await page.goto('/?lang=en&apt=B1-06-004');
-  await expect(page.locator('#apt-card a.plan-pdf[data-kind="combined"]')).toHaveText('Combined plan PDF');
-  await page.goto('/?lang=ru&apt=B1-06-012');
-  await expect(page.locator('#apt-card a.plan-pdf[data-kind="combined"]')).toHaveText('План объединения PDF');
 });
 
 test('apartment card shows illustrative interiors for the type', async ({ page }) => {
