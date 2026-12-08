@@ -100,6 +100,17 @@ POIS.forEach((p) => { if (p.min == null) p.min = Math.max(1, Math.round((p.m * 1
 
 const state = { view: 'intro', tower: null, floor: null, apt: null, roof: false, roofKind: null, light: 'day', filters: null, scene: null, doc: null, planTab: '2d', place: null };
 let renderMode = false;
+let scenePromise = null;
+function ensureScene() {
+  if (state.scene) return Promise.resolve(state.scene);
+  if (!scenePromise) {
+    scenePromise = start3D(bootQuery, ctxPromise).catch((err) => {
+      scenePromise = null;
+      throw err;
+    });
+  }
+  return scenePromise;
+}
 let renderApi = null;
 let renderLoader = null;
 let isoApi = null;
@@ -721,6 +732,8 @@ function setView(v, opts = {}) {
     if (v === 'block') { S.clearFloor(); S.highlightTower(state.tower); clearSceneRange(); }
     if (v === 'floor') { clearSceneRange(); S.highlightTower(null); S.buildFloor(state.tower, state.floor, floorApts(), (a) => statusColorHex[a.status] ?? 0x999999); recolor(); S.focusFloor(state.tower, state.floor); }
   }
+  app.classList.toggle('show-floor-plan', !!(renderMode && v === 'floor' && state.scene));
+  if (renderMode && v === 'floor' && !state.scene) ensureScene();
   if (v !== 'floor') state.apt = null;
   if (renderMode) {
     if (v === 'block' || v === 'floor') renderApi?.setBlock(state.tower || null);

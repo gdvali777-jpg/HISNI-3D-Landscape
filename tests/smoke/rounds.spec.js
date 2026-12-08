@@ -867,6 +867,20 @@ test('render range: the second tap on floor 7 opens that floor', async ({ page }
   }
 });
 
+test('a render floor click opens the same floor plan as the 3D view', async ({ page }, info) => {
+  test.skip(info.project.name === 'tablet', 'desktop and the two phone widths');
+  await openRenderBlock(page, 'I');
+  await clickFloor(page, '19');
+  if (info.project.name !== 'desktop') await clickFloor(page, '19');
+  await expect(page.locator('#explorer .eyebrow')).toContainText('სართული 19', { timeout: 20000 });
+  await expect(page.locator('#app')).toHaveClass(/show-floor-plan/);
+  await expect(page.locator('#viewport canvas')).toBeVisible();
+  const apt = page.locator('#explorer .apt-list button').first();
+  await expect(apt).toBeVisible();
+  await apt.click();
+  await expect(page.locator('#apt-card h2')).toBeVisible();
+});
+
 test('360 render: tapping block I floor 6 selects that floor', async ({ page }, info) => {
   test.skip(info.project.name !== '360', '360 only');
   await openRenderBlock(page, 'I');
