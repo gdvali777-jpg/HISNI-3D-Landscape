@@ -16,6 +16,24 @@ export function smokeAllowsStatus({ conclusion, headSha, event, url, expectedSha
   return { ok: true };
 }
 
+/**
+ * The create-status response has state and context. It does not include the commit SHA.
+ * A missing SHA is not a failed post. Merge still requires the read-back below.
+ */
+export function createStatusAccepted({ state, context }) {
+  if (state !== 'success') return { ok: false, reason: `create status state ${state || 'missing'}` };
+  if (context !== 'UI smoke') return { ok: false, reason: `create status context ${context || 'missing'}` };
+  return { ok: true };
+}
+
+/** The commit itself must list this smoke run as UI smoke success. */
+export function readbackAllows({ statuses, runUrl }) {
+  const list = Array.isArray(statuses) ? statuses : [];
+  const hit = list.some((s) => s && s.context === 'UI smoke' && s.state === 'success' && s.target_url === runUrl);
+  if (!hit) return { ok: false, reason: 'commit has no UI smoke success for this run' };
+  return { ok: true };
+}
+
 /** After a pull request is open, record status, merge, and deploy only for an allowed smoke run. */
 export async function runChangePath(smoke, actions) {
   const decision = smokeAllowsStatus(smoke);
@@ -38,6 +56,30 @@ function arg(name) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (process.argv.includes('--create-state')) {
+    const created = createStatusAccepted({
+      state: arg('--create-state'),
+      context: arg('--create-context'),
+    });
+    if (!created.ok) {
+      console.error(`Refusing to merge: ${created.reason}`);
+      process.exit(1);
+    }
+    let statuses;
+    try {
+      statuses = JSON.parse(arg('--readback') || '[]');
+    } catch {
+      console.error('Refusing to merge: status readback is not JSON');
+      process.exit(1);
+    }
+    const back = readbackAllows({ statuses, runUrl: arg('--url') });
+    if (!back.ok) {
+      console.error(`Refusing to merge: ${back.reason}`);
+      process.exit(1);
+    }
+    console.log('allow');
+    process.exit(0);
+  }
   const decision = smokeAllowsStatus({
     conclusion: arg('--conclusion'),
     headSha: arg('--head'),

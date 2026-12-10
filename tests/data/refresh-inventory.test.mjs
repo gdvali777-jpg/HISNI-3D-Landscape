@@ -2,13 +2,54 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { applyInventory, fetchBitrixRows, aptId } from '../../scripts/refresh-inventory.mjs';
+import { applyInventory, fetchBitrixRows, aptId, today } from '../../scripts/refresh-inventory.mjs';
 
 const doc = JSON.parse(readFileSync(new URL('../../public/data/apartments.json', import.meta.url), 'utf8'));
 const LABEL = { available: 'თავისუფალი', reserved: 'დაჯავშნილი', sold: 'გაყიდული', queue: 'ჯავშნის რიგი', nfs: 'NFS' };
 const BLOCK = { I: 'HISNI1', II: 'HISNI2', III: 'HISNI3' };
 // Rows that describe the file exactly as it is now.
 const asIs = () => doc.apartments.filter((a) => a.block in BLOCK).map((a) => ({ block: BLOCK[a.block], floor: a.floor, number: a.number, status: LABEL[a.status], price: a.price_usd ?? 150000 }));
+
+// Mutation cases use this catalog. They must not read a status off the live file:
+// a normal sale can remove the last queue or sold apartment and the lookup would throw.
+function fixture() {
+  const row = (block, floor, number, status, price) => {
+    const apt = { id: aptId(block, floor, number), block, floor, number, status, area_m2: 50, slot: number, type_key: 't' };
+    if (price != null) {
+      apt.price_usd = price;
+      apt.price_per_m2_usd = Math.round((price / apt.area_m2) * 100) / 100;
+    }
+    return apt;
+  };
+  return {
+    meta: {
+      updated: '2020-01-01',
+      site_snapshot: { date: '2020-01-01', time: '10:00' },
+      bitrix_snapshot: { date: '2020-01-01' },
+    },
+    blocks: [
+      { id: 'I', snapshot: '2020-01-01' },
+      { id: 'III', snapshot: '2020-01-01' },
+      { id: 'IV', snapshot: 'kept' },
+    ],
+    apartments: [
+      row('I', 6, 1, 'available', 100000),
+      row('I', 6, 2, 'sold'),
+      row('I', 6, 3, 'reserved'),
+      row('I', 6, 4, 'queue'),
+      row('I', 6, 5, 'nfs'),
+      row('III', 6, 1, 'available', 90000),
+    ],
+  };
+}
+const rowsOf = (source) => source.apartments.filter((a) => a.block in BLOCK).map((a) => ({
+  block: BLOCK[a.block], floor: a.floor, number: a.number, status: LABEL[a.status], price: a.price_usd ?? 150000,
+}));
+function take(rows, status) {
+  const row = rows.find((r) => r.status === status);
+  assert.ok(row, `fixture includes ${status}`);
+  return row;
+}
 
 test('ids follow the site convention', () => {
   assert.equal(aptId('III', 6, 2), 'B3-06-002');
@@ -22,15 +63,20 @@ test('unchanged catalog: no changes, file bytes identical', () => {
 });
 
 test('status and price change; price only kept for available', () => {
-  const rows = asIs();
-  const sold = rows.find((r) => r.status === LABEL.available);
-  sold.status = LABEL.sold;
-  const freed = rows.find((r) => r.status === LABEL.sold);
-  freed.status = LABEL.available; freed.price = 123456.4;
-  const { doc: next, changes, errors } = applyInventory(doc, rows, { date: '2030-01-01' });
+  const source = fixture();
+  const rows = rowsOf(source);
+  const toSell = rows.find((r) => r.block === 'HISNI3');
+  assert.ok(toSell);
+  toSell.status = LABEL.sold;
+  const freed = rows.find((r) => r.block === 'HISNI1' && r.number === 2);
+  assert.equal(freed.status, LABEL.sold);
+  freed.status = LABEL.available;
+  freed.price = 123456.4;
+  const { doc: next, changes, errors } = applyInventory(source, rows, { date: '2030-01-01', maxChange: 1 });
   assert.deepEqual(errors, []);
   assert.equal(changes.length, 2);
-  const a = next.apartments.find((x) => x.id === aptId('I', freed.floor, freed.number) || x.id === aptId('II', freed.floor, freed.number) || x.id === aptId('III', freed.floor, freed.number));
+  const block = Object.entries(BLOCK).find(([, code]) => code === freed.block)[0];
+  const a = next.apartments.find((x) => x.id === aptId(block, freed.floor, freed.number));
   assert.equal(a.status, 'available');
   assert.equal(a.price_usd, 123456);
   assert.equal(a.price_per_m2_usd, Math.round((123456 / a.area_m2) * 100) / 100);
@@ -38,10 +84,22 @@ test('status and price change; price only kept for available', () => {
   assert.equal(s, undefined, 'sold apartments carry no price');
   assert.equal(next.meta.updated, '2030-01-01');
   assert.equal(next.meta.site_snapshot.date, '2030-01-01');
+  assert.equal(next.meta.site_snapshot.time, undefined);
   assert.equal(next.blocks.find((b) => b.id === 'III').snapshot, '2030-01-01');
-  assert.equal(next.blocks.find((b) => b.id === 'IV').snapshot, doc.blocks.find((b) => b.id === 'IV').snapshot);
-  // Geometry untouched
-  assert.deepEqual(next.apartments.map((x) => [x.id, x.area_m2, x.slot, x.type_key]), doc.apartments.map((x) => [x.id, x.area_m2, x.slot, x.type_key]));
+  assert.equal(next.blocks.find((b) => b.id === 'IV').snapshot, 'kept');
+  assert.deepEqual(next.apartments.map((x) => [x.id, x.area_m2, x.slot, x.type_key]), source.apartments.map((x) => [x.id, x.area_m2, x.slot, x.type_key]));
+});
+
+test('a same-day status change still writes the snapshot clock', () => {
+  const source = fixture();
+  const rows = rowsOf(source);
+  take(rows, LABEL.queue).status = LABEL.sold;
+  const { doc: next, changes, errors } = applyInventory(source, rows);
+  assert.deepEqual(errors, []);
+  assert.equal(changes.length, 1);
+  assert.equal(next.meta.updated, today());
+  assert.equal(next.meta.site_snapshot.date, today());
+  assert.match(next.meta.site_snapshot.time, /^\d{2}:\d{2}$/);
 });
 
 test('refuses: missing apartment', () => {
@@ -51,21 +109,24 @@ test('refuses: missing apartment', () => {
 });
 
 test('refuses: unknown status, duplicate, unknown block, available without price', () => {
-  const rows = asIs();
+  const source = fixture();
+  const rows = rowsOf(source);
   rows[0].status = 'რაღაც';
   rows.push({ ...rows[1] });
   rows.push({ block: 'HISNI9', floor: 6, number: 1, status: 'NFS' });
-  const av = rows.find((r) => r.status === LABEL.available); av.price = '';
-  const r = applyInventory(doc, rows);
+  take(rows, LABEL.available).price = '';
+  const r = applyInventory(source, rows);
   const e = r.errors.join('\n');
   assert.match(e, /unknown status/); assert.match(e, /duplicate/); assert.match(e, /unknown block/); assert.match(e, /available without price/);
+  assert.equal(r.doc, source);
 });
 
 test('refuses a mass status change above the limit', () => {
-  const rows = asIs().map((r) => ({ ...r, status: LABEL.sold }));
-  const r = applyInventory(doc, rows);
+  const source = fixture();
+  const rows = rowsOf(source).map((r) => ({ ...r, status: LABEL.sold }));
+  const r = applyInventory(source, rows);
   assert.match(r.errors.join(), /refusing/);
-  assert.equal(r.doc, doc);
+  assert.equal(r.doc, source);
 });
 
 test('Bitrix REST: maps list properties, follows pages, read-only methods only', async () => {
@@ -103,10 +164,11 @@ test('Bitrix REST: rejects a webhook outside crm.biograpi.ge', async () => {
 });
 
 test('half-dollar rounding is not a price change', () => {
-  const rows = asIs();
-  const av = rows.find((r) => r.status === LABEL.available);
+  const source = fixture();
+  const rows = rowsOf(source);
+  const av = take(rows, LABEL.available);
   av.price = av.price + 0.5;
-  const { changes, errors } = applyInventory(doc, rows);
+  const { changes, errors } = applyInventory(source, rows);
   assert.deepEqual(errors, []);
   assert.equal(changes.length, 0);
 });

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { runChangePath } from '../../scripts/refresh-gate.mjs';
+import { createStatusAccepted, readbackAllows, runChangePath } from '../../scripts/refresh-gate.mjs';
 
 const passed = {
   openedPr: 'https://example.test/pull/1',
@@ -62,6 +62,22 @@ test('no success status, merge, or deploy unless that exact dispatched run passe
   }
 });
 
+test('a create-status response with no sha still allows merge when this run is on the commit', () => {
+  const created = createStatusAccepted({ state: 'success', context: 'UI smoke' });
+  assert.equal(created.ok, true);
+  assert.equal(createStatusAccepted({ state: 'success', context: '' }).ok, false);
+  const back = readbackAllows({
+    statuses: [{ state: 'success', context: 'UI smoke', target_url: passed.url }],
+    runUrl: passed.url,
+  });
+  assert.equal(back.ok, true);
+  assert.equal(readbackAllows({
+    statuses: [{ state: 'success', context: 'UI smoke', target_url: 'https://example.test/actions/runs/1' }],
+    runUrl: passed.url,
+  }).ok, false);
+  assert.equal(readbackAllows({ statuses: [], runUrl: passed.url }).ok, false);
+});
+
 test('the workflow command refuses every run except a passing workflow_dispatch on the expected SHA', () => {
   const run = (args) => spawnSync(process.execPath, ['scripts/refresh-gate.mjs', ...args], { encoding: 'utf8' });
   const ok = run(['--conclusion', 'success', '--head', 'abc123', '--event', 'workflow_dispatch', '--url', passed.url, '--expected', 'abc123']);
@@ -70,4 +86,10 @@ test('the workflow command refuses every run except a passing workflow_dispatch 
   const refused = run(['--conclusion', 'action_required', '--head', 'abc123', '--event', 'pull_request', '--url', passed.url, '--expected', 'abc123']);
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /Refusing to record UI smoke/);
+  const readback = JSON.stringify([{ state: 'success', context: 'UI smoke', target_url: passed.url }]);
+  const posted = run(['--create-state', 'success', '--create-context', 'UI smoke', '--readback', readback, '--url', passed.url]);
+  assert.equal(posted.status, 0, posted.stderr);
+  const missing = run(['--create-state', 'success', '--create-context', 'UI smoke', '--readback', '[]', '--url', passed.url]);
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /Refusing to merge/);
 });

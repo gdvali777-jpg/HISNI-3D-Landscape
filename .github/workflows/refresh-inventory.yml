@@ -8,15 +8,23 @@ name: Refresh inventory from Bitrix
 # so this job starts UI smoke with workflow_dispatch, and after that run passes on
 # the pull request's head SHA it records a commit status named "UI smoke". The
 # ruleset accepts that status. Success is recorded only for that passing run.
+# The create-status response has no commit SHA. This job reads the status back
+# from the commit and merges only when that commit lists this smoke run.
 # Needs the repository secret BITRIX_WEBHOOK_URL. Without it the job does nothing.
 # The script only calls Bitrix list/get methods.
 # Data tests check invariants of the file (price only on available, green floors
 # match the free list, status totals add up). They do not freeze free counts,
 # so a real availability change does not stop the job before Bitrix is read.
+#
+# GitHub often delivers schedule events late, or not at all. The 10:00 and 22:00
+# Asia/Tbilisi slots therefore also have backups at +1h, +2h and +3h. A backup
+# does nothing when a successful refresh already started for that slot.
+# Monday–Saturday only. Sunday stays off. Runs never overlap.
 
 on:
   schedule:
-    - cron: '0 6,18 * * 1-6'   # 10:00 and 22:00 Asia/Tbilisi, Monday–Saturday (Sunday off)
+    # 10:00 and 22:00 Asia/Tbilisi, plus one, two and three hours later. Monday–Saturday.
+    - cron: '0 6,7,8,9,18,19,20,21 * * 1-6'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -38,6 +46,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -47,10 +56,29 @@ jobs:
         with:
           node-version: 22
 
+      - name: Skip when this slot already succeeded
+        id: slot
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          runs=$(gh run list --workflow=refresh-inventory.yml --status success --limit 30 --json databaseId,createdAt,conclusion)
+          decision=$(node scripts/refresh-slot.mjs --event schedule --run-id "${{ github.run_id }}" --runs "$runs")
+          echo "$decision"
+          if [ "$(printf '%s' "$decision" | jq -r .run)" != "true" ]; then
+            printf '%s\n' "$decision" | jq -r .reason | tee "$RUNNER_TEMP/refresh-outcome.txt"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Check data tests
+        if: steps.slot.outputs.skip != 'true'
         run: node --test tests/data/*.test.mjs
 
       - name: Read Bitrix and update the data file
+        if: steps.slot.outputs.skip != 'true'
         env:
           BITRIX_WEBHOOK_URL: ${{ secrets.BITRIX_WEBHOOK_URL }}
         run: |
@@ -61,17 +89,22 @@ jobs:
           fi
 
       - name: Check the catalog that would be published
-        if: ${{ inputs.dry_run != true }}
-        run: node --test tests/data/*.test.mjs
+        if: steps.slot.outputs.skip != 'true' && inputs.dry_run != true
+        run: |
+          if git diff --quiet -- public/data/apartments.json; then
+            echo "Catalog file unchanged, so the preflight tests already cover it."
+            exit 0
+          fi
+          node --test tests/data/*.test.mjs
 
       - name: Open a pull request and merge it after UI smoke
-        if: ${{ inputs.dry_run != true }}
+        if: steps.slot.outputs.skip != 'true' && inputs.dry_run != true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if git diff --quiet -- public/data/apartments.json; then
-            echo "No changes in Bitrix."
+            echo "No catalog change. Nothing to publish." | tee "$RUNNER_TEMP/refresh-outcome.txt"
             exit 0
           fi
           extra=$(git status --porcelain | grep -v 'public/data/apartments.json$' || true)
@@ -128,20 +161,20 @@ jobs:
           # The ruleset requires a status named "UI smoke" on the head SHA. The
           # dispatched run's own check is not one, so record it only after the
           # checks above. Never record success for any other run or SHA.
+          # The create-status response has state and context, and no commit SHA.
           posted=$(gh api --method POST "repos/${{ github.repository }}/statuses/${sha}" \
             -f state=success \
             -f context='UI smoke' \
             -f target_url="$run_url" \
             -f description="UI smoke passed (${run_id})" \
-            --jq '.state + " " + .context + " " + .target_url')
+            --jq '.state + "|" + .context')
           echo "Recorded commit status: $posted"
-          case "$posted" in
-            "success UI smoke $run_url") ;;
-            *)
-              echo "Commit status was not recorded as UI smoke success for $run_url"
-              exit 1
-              ;;
-          esac
+          statuses=$(gh api "repos/${{ github.repository }}/commits/${sha}/statuses")
+          node scripts/refresh-gate.mjs \
+            --create-state "${posted%%|*}" \
+            --create-context "${posted#*|}" \
+            --readback "$statuses" \
+            --url "$run_url"
           echo "UI smoke run $run_id passed on $sha. Merging $url"
           merged=0
           for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
@@ -155,5 +188,20 @@ jobs:
             echo "UI smoke passed on $sha but $url did not merge"
             exit 1
           fi
+          echo "Published ${url} after UI smoke ${run_url} on ${sha}." | tee "$RUNNER_TEMP/refresh-outcome.txt"
           # A merge made with the workflow token does not start other workflows, so start the deploy here.
           gh workflow run pages.yml --ref main
+
+      - name: Write the job summary
+        if: always()
+        run: |
+          {
+            echo "### Inventory refresh"
+            if [ -f "$RUNNER_TEMP/refresh-outcome.txt" ]; then
+              cat "$RUNNER_TEMP/refresh-outcome.txt"
+            elif [ "${{ job.status }}" != "success" ]; then
+              echo "Failed before the catalog was published. The failed step above is the reason."
+            else
+              echo "Finished."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
