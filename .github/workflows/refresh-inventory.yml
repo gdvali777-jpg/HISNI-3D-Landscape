@@ -33,6 +33,10 @@ on:
     - cron: '37 8,20 * * 1-6'
     # +3 hours
     - cron: '47 9,21 * * 1-6'
+  # One-shot so this push starts the refresh. Removed before merge.
+  push:
+    branches:
+      - cursor/3d-refresh-harden-slot-46e9
   workflow_dispatch:
     inputs:
       dry_run:
@@ -123,9 +127,14 @@ jobs:
           fi
           stamp=$(TZ=Asia/Tbilisi date +%Y-%m-%d-%H%M%S)
           branch="inventory/${stamp}"
+          # The catalog commit has to sit on main. A branch that also changes
+          # this workflow file is rejected: the token has no workflows permission.
+          cp public/data/apartments.json "$RUNNER_TEMP/apartments.json"
+          git fetch origin main
+          git checkout -B "$branch" FETCH_HEAD
+          cp "$RUNNER_TEMP/apartments.json" public/data/apartments.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$branch"
           git add public/data/apartments.json
           git commit -m "Refresh Hisni inventory from Bitrix (${stamp:0:10})"
           git push -u origin "$branch"
