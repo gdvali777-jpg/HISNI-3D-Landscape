@@ -33,10 +33,6 @@ on:
     - cron: '37 8,20 * * 1-6'
     # +3 hours
     - cron: '47 9,21 * * 1-6'
-  # One-shot so this push starts the refresh. Removed before merge.
-  push:
-    branches:
-      - cursor/3d-refresh-harden-slot-46e9
   workflow_dispatch:
     inputs:
       dry_run:
