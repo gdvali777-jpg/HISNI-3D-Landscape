@@ -16,15 +16,27 @@ name: Refresh inventory from Bitrix
 # match the free list, status totals add up). They do not freeze free counts,
 # so a real availability change does not stop the job before Bitrix is read.
 #
-# GitHub often delivers schedule events late, or not at all. The 10:00 and 22:00
-# Asia/Tbilisi slots therefore also have backups at +1h, +2h and +3h. A backup
-# does nothing when a successful refresh already started for that slot.
+# GitHub often delivers schedule events late, or not at all, and it drops runs
+# queued at minute 0 because that is the busiest minute of every hour. The
+# 10:00 and 22:00 Asia/Tbilisi slots therefore also have backups at +1h, +2h
+# and +3h, each on its own minute past the hour. A backup does nothing when a
+# successful refresh already started for that slot.
 # Monday–Saturday only. Sunday stays off. Runs never overlap.
 
 on:
   schedule:
-    # 10:00 and 22:00 Asia/Tbilisi, plus one, two and three hours later. Monday–Saturday.
-    - cron: '0 6,7,8,9,18,19,20,21 * * 1-6'
+    # 10:17 and 22:17 Asia/Tbilisi. Monday–Saturday. Not minute 0.
+    - cron: '17 6,18 * * 1-6'
+    # +1 hour
+    - cron: '17 7,19 * * 1-6'
+    # +2 hours
+    - cron: '37 8,20 * * 1-6'
+    # +3 hours
+    - cron: '47 9,21 * * 1-6'
+  # One-shot, removed before merge. This token cannot call workflow_dispatch.
+  push:
+    branches:
+      - cursor/3d-refresh-harden-slot-46e9
   workflow_dispatch:
     inputs:
       dry_run:
