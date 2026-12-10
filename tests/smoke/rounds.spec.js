@@ -11,10 +11,27 @@ async function openRenderBlock(page, id) {
   await page.locator('#render-svg [data-floor="35"]').first().waitFor();
 }
 
+// Height of a floor at its centre (a curved floor's box also holds the curve).
+function floorThickness(el) {
+  const r = el.getBoundingClientRect();
+  if (el.points.length < 10) return r.height;
+  const ctm = el.getScreenCTM();
+  const pts = [...el.points].map((p) => new DOMPoint(p.x, p.y).matrixTransform(ctm));
+  const half = pts.length / 2;
+  return Math.abs(pts[pts.length - 1 - Math.floor(half / 2)].y - pts[Math.floor(half / 2)].y);
+}
+
 async function clickFloor(page, floor) {
   const point = await page.locator(`#render-svg .floor-paint[data-floor="${floor}"], #render-svg .floor-band[data-floor="${floor}"]`).first().evaluate((el) => {
     const ctm = el.getScreenCTM();
     const pts = [...el.points].map((p) => new DOMPoint(p.x, p.y).matrixTransform(ctm));
+    // A measured floor is a top curve then a bottom curve: take the middle of the floor at its centre.
+    if (pts.length >= 10) {
+      const half = pts.length / 2;
+      const a = pts[Math.floor(half / 2)];
+      const b = pts[pts.length - 1 - Math.floor(half / 2)];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    }
     return {
       x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
       y: pts.reduce((s, p) => s + p.y, 0) / pts.length,
@@ -245,7 +262,7 @@ test('phone render: first tap zooms a 10-floor range, second tap opens that floo
   test.skip(!phone(info), '768 and below');
   const block = info.project.name === '360' ? 'III' : 'II';
   await openRenderBlock(page, block);
-  const overview = await page.locator(`#render-svg .floor-paint[data-floor="35"]`).evaluate((el) => el.getBoundingClientRect().height);
+  const overview = await page.locator(`#render-svg .floor-paint[data-floor="35"]`).evaluate(floorThickness);
   expect(overview).toBeLessThan(20);
   await clickFloor(page, '35');
   const label = page.locator('#floor-range');
@@ -254,7 +271,7 @@ test('phone render: first tap zooms a 10-floor range, second tap opens that floo
   await expect(label).toHaveAttribute('data-hi', '36');
   await expect(label).toContainText('სართულები 27–36');
   await expect(page.locator('#explorer')).toBeHidden();
-  const zoomed = await page.locator('#render-svg [data-floor="35"]').first().evaluate((el) => el.getBoundingClientRect().height);
+  const zoomed = await page.locator('#render-svg .floor-paint[data-floor="35"], #render-svg .floor-band[data-floor="35"]').first().evaluate(floorThickness);
   expect(zoomed).toBeGreaterThanOrEqual(22);
   expect(zoomed).toBeLessThanOrEqual(34);
   await clickFloor(page, '35');
@@ -1258,19 +1275,26 @@ test('russian intro uses russian price wording', async ({ page }, info) => {
   await expect(page.locator('#apt-card')).not.toContainText('Информация обновлена');
 });
 
-test('render: floors have one neutral tone and the hover tip says how many are free', async ({ page }, info) => {
+test('render: floors are clear until hovered and the hover tip says how many are free', async ({ page }, info) => {
   test.skip(phone(info), 'desktop hover');
   const fs = await import('node:fs');
   const apts = JSON.parse(fs.readFileSync(new URL('../../public/data/apartments.json', import.meta.url), 'utf8')).apartments;
   const freeOn = (f) => apts.filter((a) => a.block === 'I' && Number(a.floor) === f && a.status === 'available').length;
   const empty = [...Array(31).keys()].map((i) => i + 6).find((f) => freeOn(f) === 0 && apts.some((a) => a.block === 'I' && Number(a.floor) === f));
   await openRenderBlock(page, 'I');
-  const fills = await page.$$eval('#render-svg .floor-paint', (els) => [...new Set(els.map((e) => e.getAttribute('fill')))]);
-  expect(fills).toEqual(['rgba(255, 255, 255, 0.16)']);
+  const fills = await page.$$eval('#render-svg .is-neutral', (els) => [...new Set(els.map((e) => e.getAttribute('fill')))]);
+  expect(fills).toEqual(['transparent']);
   await expect(page.locator('#floor-legend')).toBeHidden();
   for (const floor of [30, empty].filter(Boolean)) {
-    const box = await page.locator(`#render-svg .floor-paint[data-block="I"][data-floor="${floor}"]`).boundingBox();
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    const pt = await page.locator(`#render-svg .is-neutral[data-block="I"][data-floor="${floor}"]`).first().evaluate((el) => {
+      const ctm = el.getScreenCTM();
+      const pts = [...el.points].map((p) => new DOMPoint(p.x, p.y).matrixTransform(ctm));
+      const half = pts.length / 2;
+      const a = pts[Math.floor(half / 2)];
+      const b = pts[pts.length - 1 - Math.floor(half / 2)];
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    });
+    await page.mouse.move(pt.x, pt.y);
     await expect(page.locator('#render-tip')).toHaveText(`სართული ${floor} · ${freeOn(floor)} თავისუფალი`);
   }
 });
