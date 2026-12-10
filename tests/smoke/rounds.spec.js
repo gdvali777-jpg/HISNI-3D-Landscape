@@ -1257,3 +1257,20 @@ test('russian intro uses russian price wording', async ({ page }, info) => {
   await expect(page.locator('#apt-card h2')).toContainText('338');
   await expect(page.locator('#apt-card')).not.toContainText('Информация обновлена');
 });
+
+test('render: floors have one neutral tone and the hover tip says how many are free', async ({ page }, info) => {
+  test.skip(phone(info), 'desktop hover');
+  const fs = await import('node:fs');
+  const apts = JSON.parse(fs.readFileSync(new URL('../../public/data/apartments.json', import.meta.url), 'utf8')).apartments;
+  const freeOn = (f) => apts.filter((a) => a.block === 'I' && Number(a.floor) === f && a.status === 'available').length;
+  const empty = [...Array(31).keys()].map((i) => i + 6).find((f) => freeOn(f) === 0 && apts.some((a) => a.block === 'I' && Number(a.floor) === f));
+  await openRenderBlock(page, 'I');
+  const fills = await page.$$eval('#render-svg .floor-paint', (els) => [...new Set(els.map((e) => e.getAttribute('fill')))]);
+  expect(fills).toEqual(['rgba(255, 255, 255, 0.16)']);
+  await expect(page.locator('#floor-legend')).toBeHidden();
+  for (const floor of [30, empty].filter(Boolean)) {
+    const box = await page.locator(`#render-svg .floor-paint[data-block="I"][data-floor="${floor}"]`).boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(page.locator('#render-tip')).toHaveText(`სართული ${floor} · ${freeOn(floor)} თავისუფალი`);
+  }
+});
