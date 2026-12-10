@@ -3,8 +3,8 @@
 
 import { floorBandFill, floorFreeShare } from './floor-match.js';
 import { HISNI, SOFT_BLACK, WARM_WHITE } from './brand.js';
-// Render floor bands: one light tone for every floor, so the facade shows through.
-const FLOOR_BAND_NEUTRAL = 'rgba(255, 255, 255, 0.16)';
+// Render floor bands are clear until hovered (style.css paints the floor under the pointer).
+const FLOOR_BAND_NEUTRAL = 'transparent';
 
 const BASE = import.meta.env.BASE_URL;
 
@@ -57,6 +57,19 @@ function belowRoof(bands, roof) {
 // zoom and a tower that already fits does not start panning.
 function expandBand(poly, fit) {
   if (!(fit > 0)) return null;
+  // A measured floor (top curve, then bottom curve) grows column by column, so it keeps its curve.
+  if (poly.length >= 10 && poly.length % 2 === 0) {
+    const n = poly.length;
+    const want = 24 / fit / 2;
+    const pairs = poly.slice(0, n / 2).map((top, i) => [top, poly[n - 1 - i]]);
+    if (Math.min(...pairs.map(([a, b]) => b[1] - a[1])) * fit >= 24) return null;
+    const grown = pairs.map(([a, b]) => {
+      const mid = (a[1] + b[1]) / 2;
+      const half = Math.max((b[1] - a[1]) / 2, want);
+      return [[a[0], mid - half], [b[0], mid + half]];
+    });
+    return [...grown.map((g) => g[0]), ...grown.map((g) => g[1]).reverse()];
+  }
   const ys = poly.map((p) => p[1]);
   const y0 = Math.min(...ys);
   const y1 = Math.max(...ys);
@@ -125,6 +138,27 @@ function floorEdges(poly, floorMin, floorMax, k = 0.32) {
   return bands;
 }
 
+// A frame can carry measured floor outlines (frame.floors[block][floor]): each floor follows its
+// own slab lines in the picture, curve and all. Without them the block trace is sliced evenly.
+function measuredFloors(frame, id) {
+  const list = frame?.floors?.[id];
+  if (!list) return null;
+  return Object.entries(list)
+    .map(([floor, poly]) => ({ floor: Number(floor), poly }))
+    .sort((a, b) => b.floor - a.floor);
+}
+
+// With measured floors the roof target is the strip just above the top floor, along its curve.
+function roofAbove(poly, top, fit) {
+  const ys = poly.map((p) => p[1]);
+  const half = top.length / 2;
+  const edge = top.slice(0, half);
+  const yTop = Math.min(...edge.map((p) => p[1]));
+  const lift = Math.max(yTop - Math.min(...ys), fit > 0 ? 14 / fit : 10);
+  const roof = [...edge.map(([x, y]) => [x, y - lift]), ...edge.slice().reverse()];
+  return { poly: roof, y0: yTop - lift, y1: Math.max(...ys), yCut: yTop };
+}
+
 export async function createRenderView(opts) {
   const root = document.querySelector('#render-view');
   const stage = document.querySelector('#render-stage');
@@ -157,6 +191,7 @@ export async function createRenderView(opts) {
   const fade = document.querySelector('#render-fade');
   let index = 0;
   let selected = null;
+  let hot = null; // "block|floor" under the pointer or last tapped, kept across redraws
   let zoom = null;
   let viewZoom = 1;
   let panX = 0;
@@ -285,7 +320,7 @@ export async function createRenderView(opts) {
     const frame = frames[index];
     const poly = frame?.blocks?.[selected];
     if (!poly?.length) return null;
-    const slices = floorEdges(poly, cfg.floorMin ?? 6, cfg.floorMax ?? 36, frame.floorK ?? 0.32);
+    const slices = measuredFloors(frame, selected) || floorEdges(poly, cfg.floorMin ?? 6, cfg.floorMax ?? 36, frame.floorK ?? 0.32);
     const topSlice = slices.find((s) => s.floor === (cfg.floorMax ?? 36));
     const botSlice = slices.find((s) => s.floor === (cfg.floorMin ?? 6));
     if (!topSlice || !botSlice) return null;
@@ -566,12 +601,13 @@ export async function createRenderView(opts) {
       if (active && opts.block(id)?.has_data) {
         const box = root.getBoundingClientRect();
         const fit = box.width ? frameBase(frame, box) * viewZoom * (zoom?.scale || 1) : 0;
-        const roof = roofPoly(poly, fit);
-        const slices = roof ? belowRoof(floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32), roof) : floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32);
+        const measured = measuredFloors(frame, id);
+        const roof = measured ? roofAbove(poly, measured[0].poly, fit) : roofPoly(poly, fit);
+        const slices = measured || (roof ? belowRoof(floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32), roof) : floorEdges(poly, cfg.floorMin, cfg.floorMax, frame.floorK ?? 0.32));
         for (const band of slices) {
           // One neutral tone for every floor (no red / green). The hover tip and the label say how many are free.
           if (!bandFill(id, band.floor)) continue;
-          const tone = 'is-neutral';
+          const tone = hot === `${id}|${band.floor}` ? 'is-neutral is-hot' : 'is-neutral';
           const label = `${opts.towerName(id)} ${opts.t('floor')} ${band.floor}, ${floorFreeLabel(id, band.floor)}`;
           const fill = FLOOR_BAND_NEUTRAL;
           const grown = expandBand(band.poly, fit)?.map(([x, y]) => [x, Math.max(y, roof.yCut)]);
@@ -632,7 +668,16 @@ export async function createRenderView(opts) {
     if (soon && selected && !opts.block(selected)?.has_data) opts.onSoon(selected);
   }
 
+  // The floor under the pointer (or the last tap) is painted; touch has no lasting hover.
+  function markHot(el) {
+    svg.querySelectorAll('.is-hot').forEach((h) => h.classList.remove('is-hot'));
+    hot = el?.dataset?.floor ? `${el.dataset.block}|${el.dataset.floor}` : null;
+    if (!hot) return;
+    const paint = svg.querySelector(`.floor-paint[data-block="${el.dataset.block}"][data-floor="${el.dataset.floor}"]`) || el;
+    paint.classList.add('is-hot');
+  }
   function hoverTip(el, ev) {
+    markHot(el);
     if (!el) { tip.hidden = true; return; }
     const id = el.dataset.block;
     const floor = el.dataset.floor;
@@ -653,7 +698,7 @@ export async function createRenderView(opts) {
     const el = e.target.closest?.('.tower-roof') || floorAtPoint(e.clientX, e.clientY) || e.target.closest?.('[data-block]');
     hoverTip(el, e);
   });
-  svg.addEventListener('pointerleave', () => { tip.hidden = true; });
+  svg.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') { tip.hidden = true; markHot(null); } });
   function insidePoly(el, x, y) {
     if (!el.isPointInFill || !el.ownerSVGElement) return false;
     const p = el.ownerSVGElement.createSVGPoint();
@@ -664,14 +709,12 @@ export async function createRenderView(opts) {
     try { return el.isPointInFill(p.matrixTransform(ctm.inverse())); } catch { return false; }
   }
   function floorAtPoint(x, y) {
-    // On a phone the expanded hit of floor 36 covers the painted stripe of floor 35.
-    // A point inside the painted stripe wins. The desktop test is unchanged.
-    if (phoneBands()) {
-      const paint = [...svg.querySelectorAll('.floor-paint')].find((el) => insidePoly(el, x, y));
-      if (paint) return paint;
-      const band = [...svg.querySelectorAll('.floor-band')].find((el) => insidePoly(el, x, y));
-      if (band) return band;
-    }
+    // A point inside a floor's own outline wins: floors are curved, so their boxes overlap.
+    // On a phone the expanded hit of floor 36 covers the painted stripe of floor 35; the stripe wins.
+    const paintHit = [...svg.querySelectorAll('.floor-paint')].find((el) => insidePoly(el, x, y));
+    if (paintHit) return paintHit;
+    const bandHit = [...svg.querySelectorAll('.floor-band')].find((el) => insidePoly(el, x, y));
+    if (bandHit) return bandHit;
     const stack = document.elementsFromPoint(x, y);
     const paint = stack.find((el) => el.classList?.contains('floor-paint'));
     if (paint) {
