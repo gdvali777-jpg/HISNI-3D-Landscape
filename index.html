@@ -39,10 +39,20 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       } catch (e) {}
       var q = location.search;
       var en = /(?:^|[?&])lang=en(?:&|$)/.test(q);
-      if (!en && !/(?:^|[?&])lang=ka(?:&|$)/.test(q)) {
-        try { en = localStorage.getItem('hisni-lang') === 'en'; } catch (e) { en = false; }
+      var ru = /(?:^|[?&])lang=ru(?:&|$)/.test(q);
+      if (!en && !ru && !/(?:^|[?&])lang=ka(?:&|$)/.test(q)) {
+        try {
+          var saved = localStorage.getItem('hisni-lang');
+          en = saved === 'en';
+          ru = saved === 'ru';
+          if (saved !== 'ka' && saved !== 'en' && saved !== 'ru') {
+            var nl = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+            ru = /^ru\b/i.test(nl);
+          }
+        } catch (e) { en = false; ru = false; }
       }
       if (en) document.documentElement.lang = 'en';
+      else if (ru) document.documentElement.lang = 'ru';
       var explicitRender = /(?:^|[?&])(?:view=render|mode=render)(?:&|$)/.test(q);
       var deep3d = /(?:^|[?&])view=3d(?:&|$)/.test(q)
         || /(?:^|[?&])(?:apt|tower|floor)=[^&]/.test(q)
@@ -150,7 +160,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           var viewToggle = document.getElementById('view-toggle');
           var viewLabel = viewToggle && viewToggle.querySelector('.view-label');
           if (viewToggle) viewToggle.classList.remove('to-3d');
-          if (viewLabel) viewLabel.textContent = document.documentElement.lang === 'en' ? 'Render' : 'რენდერი';
+          if (viewLabel) viewLabel.textContent = document.documentElement.lang === 'en' ? 'Render' : document.documentElement.lang === 'ru' ? 'Рендер' : 'რენდერი';
         }
       </script>
       <button id="filter-open" class="chip" data-i18n="filters"></button>
@@ -211,6 +221,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       Object.keys(enText).forEach(function (key) {
         document.querySelectorAll('[data-i18n="' + key + '"]').forEach(function (el) {
           el.textContent = enText[key];
+        });
+      });
+    }
+  </script>
+  <script>
+    if (document.documentElement.lang === 'ru') {
+      var ruText = {
+        title: "Хисни",
+        titleSub: "15-минутный город",
+        explore: "Выбрать квартиру",
+        tour: "Вид 360°",
+        address: "пр. Царицы Кетеван, 69, Исани, Тбилиси",
+        statTowers: "блока",
+        statFloors: "этажей",
+        statMall: "кв.м торгового центра",
+        statGreen: "кв.м зоны отдыха",
+        aboutRenders: "О проекте и рендеры"
+      };
+      Object.keys(ruText).forEach(function (key) {
+        document.querySelectorAll('[data-i18n="' + key + '"]').forEach(function (el) {
+          el.textContent = ruText[key];
         });
       });
     }

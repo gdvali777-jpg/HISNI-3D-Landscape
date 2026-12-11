@@ -1003,6 +1003,7 @@ test('WhatsApp links carry the tour source in the current language', async ({ pa
   await page.locator('#lead [data-close]').click();
   await expect(page.locator('#render-filters .call-btn.wa')).toHaveAttribute('href', href(apt.ka));
   await page.locator('#lang').click();
+  await page.locator('#lang-menu [data-lang="en"]').click();
   await expect(page.locator('#call-fab-wa')).toHaveAttribute('href', href(intro.en));
   await expect(page.locator('#apt-card .call-btn.wa')).toHaveAttribute('href', href(apt.en));
   await page.goto('/?lang=ru&view=render&apt=B2-06-012');
