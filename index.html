@@ -38,21 +38,19 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           document.documentElement.classList.add('overview-shut');
       } catch (e) {}
       var q = location.search;
-      var en = /(?:^|[?&])lang=en(?:&|$)/.test(q);
-      var ru = /(?:^|[?&])lang=ru(?:&|$)/.test(q);
-      if (!en && !ru && !/(?:^|[?&])lang=ka(?:&|$)/.test(q)) {
+      var bl = (q.match(/(?:^|[?&])lang=(ka|en|ru|he|ar)(?:&|$)/) || [])[1];
+      if (!bl) {
         try {
           var saved = localStorage.getItem('hisni-lang');
-          en = saved === 'en';
-          ru = saved === 'ru';
-          if (saved !== 'ka' && saved !== 'en' && saved !== 'ru') {
+          if (saved === 'ka' || saved === 'en' || saved === 'ru' || saved === 'he' || saved === 'ar') bl = saved;
+          else {
             var nl = (navigator.languages && navigator.languages[0]) || navigator.language || '';
-            ru = /^ru\b/i.test(nl);
+            bl = /^ru\b/i.test(nl) ? 'ru' : /^(he|iw)\b/i.test(nl) ? 'he' : /^ar\b/i.test(nl) ? 'ar' : '';
           }
-        } catch (e) { en = false; ru = false; }
+        } catch (e) { bl = ''; }
       }
-      if (en) document.documentElement.lang = 'en';
-      else if (ru) document.documentElement.lang = 'ru';
+      if (bl && bl !== 'ka') document.documentElement.lang = bl;
+      if (bl === 'he' || bl === 'ar') document.documentElement.dir = 'rtl';
       var explicitRender = /(?:^|[?&])(?:view=render|mode=render)(?:&|$)/.test(q);
       var deep3d = /(?:^|[?&])view=3d(?:&|$)/.test(q)
         || /(?:^|[?&])(?:apt|tower|floor)=[^&]/.test(q)
@@ -160,7 +158,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           var viewToggle = document.getElementById('view-toggle');
           var viewLabel = viewToggle && viewToggle.querySelector('.view-label');
           if (viewToggle) viewToggle.classList.remove('to-3d');
-          if (viewLabel) viewLabel.textContent = document.documentElement.lang === 'en' ? 'Render' : document.documentElement.lang === 'ru' ? 'Рендер' : 'რენდერი';
+          if (viewLabel) viewLabel.textContent = document.documentElement.lang === 'en' ? 'Render' : document.documentElement.lang === 'ru' ? 'Рендер' : document.documentElement.lang === 'he' ? 'הדמיה' : document.documentElement.lang === 'ar' ? 'تصميم' : 'რენდერი';
         }
       </script>
       <button id="filter-open" class="chip" data-i18n="filters"></button>
@@ -242,6 +240,48 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       Object.keys(ruText).forEach(function (key) {
         document.querySelectorAll('[data-i18n="' + key + '"]').forEach(function (el) {
           el.textContent = ruText[key];
+        });
+      });
+    }
+  </script>
+  <script>
+    if (document.documentElement.lang === 'he') {
+      var heText = {
+        title: "Hisni",
+        titleSub: "עיר של 15 דקות",
+        explore: "מצאו דירה",
+        tour: "תצוגת 360°",
+        address: "69 Ketevan Dedofali Ave, Isani, Tbilisi",
+        statTowers: "בלוקים",
+        statFloors: "קומות",
+        statMall: "מ\"ר מרכז קניות",
+        statGreen: "מ\"ר שטח פנאי",
+        aboutRenders: "על הפרויקט והדמיות"
+      };
+      Object.keys(heText).forEach(function (key) {
+        document.querySelectorAll('[data-i18n="' + key + '"]').forEach(function (el) {
+          el.textContent = heText[key];
+        });
+      });
+    }
+  </script>
+  <script>
+    if (document.documentElement.lang === 'ar') {
+      var arText = {
+        title: "Hisni",
+        titleSub: "مدينة الـ15 دقيقة",
+        explore: "ابحث عن شقة",
+        tour: "عرض 360°",
+        address: "69 Ketevan Dedofali Ave, Isani, Tbilisi",
+        statTowers: "مبانٍ",
+        statFloors: "طوابق",
+        statMall: "م² مركز تسوق",
+        statGreen: "م² مساحة ترفيهية",
+        aboutRenders: "عن المشروع والتصاميم"
+      };
+      Object.keys(arText).forEach(function (key) {
+        document.querySelectorAll('[data-i18n="' + key + '"]').forEach(function (el) {
+          el.textContent = arText[key];
         });
       });
     }

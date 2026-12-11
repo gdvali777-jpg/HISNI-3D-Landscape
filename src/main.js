@@ -1,5 +1,6 @@
 import './style.css';
-import { t, getLang, setLang, STRINGS, LANGS, LANG_NAMES } from './i18n.js';
+import { t, getLang, setLang, STRINGS, LANGS, LANG_NAMES, RTL_LANGS } from './i18n.js';
+import { addLangs } from './i18n-rtl.js';
 import { loadApartments, CONTACT } from './data/adapter.js';
 import { track } from './analytics.js';
 import { mountBlockMenu } from './block-menu.js';
@@ -19,7 +20,7 @@ const app = $('#app');
 const DESKTOP_DOCK = window.matchMedia('(min-width: 820px) and (min-height: 521px)');
 const DOCK_INFRA = '#layers'; // the element that carries the infrastructure pill in the render view
 const fmtNum = (n) => n.toLocaleString('en-US');
-const m2 = () => (getLang() === 'en' ? 'm²' : getLang() === 'ru' ? 'м²' : 'მ²');
+const m2 = () => ({ en: 'm²', ru: 'м²', he: 'מ"ר', ar: 'م²' }[getLang()] || 'მ²');
 const typeCode = (ty) => ty.code;
 const srcBadge = (a) => (a.sample ? `<span class="sample-badge">${t('sample')}</span>` : '');
 const orientLabel = (o) => (STRINGS[getLang()].dirs || {})[o] || o;
@@ -83,6 +84,7 @@ const POIS = [
   { id: 'carrefour', cat: 'shop', icon: 'S', x: 249, z: 330, ka: 'კარფური მარკეტი', en: 'Carrefour Market', ru: 'Carrefour Market', short: { ka: 'კარფური', en: 'Carrefour', ru: 'Carrefour' }, m: 413 },
   { id: 'kinder', cat: 'kinder', icon: 'K', x: 323, z: 618, ka: 'ბაგა-ბაღი №30', en: 'Kindergarten No. 30', ru: 'Детский сад №30', short: { ka: 'ბაღი №30', en: 'Kinder. No. 30', ru: 'Сад №30' }, m: 698 },
 ];
+addLangs(POIS);
 POIS.forEach((p) => { if (p.min == null) p.min = Math.max(1, Math.round((p.m * 1.3) / 80)); });
 
 const state = { view: 'intro', tower: null, floor: null, apt: null, roof: false, roofKind: null, light: 'day', filters: null, scene: null, doc: null, planTab: '2d', place: null };
@@ -182,6 +184,7 @@ function applyI18n() {
   $('#explorer-close').title = t('close');
   $('#explorer-handle').setAttribute('aria-label', t(collapsed ? 'sheetExpand' : 'sheetCollapse'));
   document.documentElement.lang = getLang();
+  document.documentElement.dir = RTL_LANGS.includes(getLang()) ? 'rtl' : 'ltr';
   $('#explorer')?.setAttribute('aria-label', t('list'));
   $('#apt-card')?.setAttribute('aria-label', t('apartment'));
   $('#filters')?.setAttribute('aria-label', t('filters'));
@@ -228,13 +231,13 @@ $('#map-share-btn')?.addEventListener('click', () => { shareMap(); });
 function paintBackList() {
   const a = $('#back-list');
   if (!a) return;
-  const lang = getLang() === 'en' ? 'en' : getLang() === 'ru' ? 'ru' : 'ka';
+  const lang = getLang();
   a.textContent = t('backList');
   a.href = t('backListHref');
   a.dataset.lang = lang;
 }
 $('#back-list')?.addEventListener('click', () => {
-  const lang = $('#back-list').dataset.lang || (getLang() === 'en' ? 'en' : getLang() === 'ru' ? 'ru' : 'ka');
+  const lang = $('#back-list').dataset.lang || getLang();
   window.dataLayer = window.dataLayer || [];
   window.dataLayer.push({ event: 'back_to_list', lang });
 });
@@ -449,7 +452,7 @@ function urlForState() {
   if (state.view === 'floor' && state.floor != null) p.set('floor', String(state.floor));
   if (state.apt) p.set('apt', state.apt);
   if (state.filters?.block) p.set('block', state.filters.block);
-  if (getLang() === 'en' || getLang() === 'ru') p.set('lang', getLang());
+  if (getLang() !== 'ka') p.set('lang', getLang());
   if (bootQuery.get('webgl') === '0') p.set('webgl', '0');
   if (bootQuery.get('bg') === 'real') p.set('bg', 'real');
   const quality = validQuality(bootQuery.get('quality')); if (quality) p.set('quality', quality);
@@ -553,7 +556,7 @@ function renderShell() {
 function applyHistoryUrl() {
   const p = new URLSearchParams(location.search);
   const lang = p.get('lang');
-  if (lang === 'en' || lang === 'ka' || lang === 'ru') setLang(lang);
+  if (LANGS.includes(lang)) setLang(lang);
   const toRender = !wants3D(p);
   if (toRender) {
     applyDeepLink(p);
@@ -856,7 +859,7 @@ function paintIntro() {
   const lang = getLang();
   const from = min == null ? ''
     : lang === 'ka' ? ` · ${fmtUsd(min)}-დან`
-    : lang === 'ru' ? ` · от ${fmtUsd(min)}`
+    : lang === 'ru' ? ` · от ${fmtUsd(min)}` : lang === 'he' ? ` · החל מ-${fmtUsd(min)}` : lang === 'ar' ? ` · ابتداءً من ${fmtUsd(min)}`
     : ` · from ${fmtUsd(min)}`;
   el.textContent = `${free.length} ${t('freeApts')}${from}`;
 }
@@ -1507,7 +1510,7 @@ let leadSubmitSent = false;
 const BITRIX_FORMS = { ka: { id: 6, key: 'k7hgdm' }, en: { id: 7, key: 'u63o72' } };
 let bitrixFormAttr = '';
 // No Russian form exists in Bitrix yet, so Russian visitors get the English one rather than the Georgian.
-function bitrixFormFor(lang) { return BITRIX_FORMS[lang] || (lang === 'ru' ? BITRIX_FORMS.en : BITRIX_FORMS.ka); }
+function bitrixFormFor(lang) { return BITRIX_FORMS[lang] || (lang === 'ka' ? BITRIX_FORMS.ka : BITRIX_FORMS.en); }
 function apartmentComment(a) {
   return `${towerName(a.block)} · ${t('floor')} ${a.floor} · ${t('apartment')} ${a.number} · 3D Tour`;
 }
@@ -2420,7 +2423,7 @@ async function boot() {
   const params = new URLSearchParams(location.search);
   bootQuery = params;
   const lang = params.get('lang');
-  if (lang === 'en' || lang === 'ka' || lang === 'ru') setLang(lang);
+  if (LANGS.includes(lang)) setLang(lang);
   renderMode = !wants3D(params);
   app.classList.add('render-armed');
   if (renderMode) app.classList.add('is-render');
