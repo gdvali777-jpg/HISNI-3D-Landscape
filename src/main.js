@@ -412,6 +412,7 @@ function urlForState() {
   for (const [key, value] of bootQuery.entries()) {
     if (key.startsWith('utm_') || key === 'gclid' || key === 'fbclid') p.set(key, value);
   }
+  if (bootQuery.get('cutaway') === '1') p.set('cutaway', '1');
   const q = p.toString();
   return location.pathname + (q ? `?${q}` : '');
 }
@@ -860,6 +861,9 @@ function renderExplorer() {
     const listed = listedOnFloor(state.doc.apartments, state.tower, state.floor, statusFilterOn() ? state.filters.statuses : null);
     const totalLine = listed.length !== all.length ? `<p class="floor-total">${esc(t('floorAll'))} ${all.length} ${esc(t('apartments'))}</p>` : '';
     const freeHere = freeOnFloor(state.doc.apartments, state.tower, state.floor).length;
+    const platePreview = new URLSearchParams(location.search).get('cutaway') === '1' && (state.tower === 'I' || state.tower === 'II' || state.tower === 'III');
+    const soldHere = all.filter((a) => a.status === 'sold').length;
+    const plateNote = platePreview ? `<p class="note">${freeHere} ${t('avail')} · ${soldHere} ${t('sold')}</p>` : '';
     const showingFree = !statusFilterOn() || (state.filters.statuses.size === 1 && state.filters.statuses.has('available'));
     const soldOut = freeHere === 0 && showingFree;
     const list = listed.length
@@ -867,7 +871,7 @@ function renderExplorer() {
       : (soldOut
         ? `<p class="floor-sold" role="status">${esc(t('floorSold'))}</p>`
         : `<p class="floor-empty">${esc(t('floorNone'))}</p>`);
-    el.innerHTML = `<p class="eyebrow">${esc(towerName(state.tower))} · ${esc(t('floor'))} ${esc(state.floor)}</p><h2>${esc(floorHeading(listed.length))}</h2>${totalLine}<p>${renderMode ? t('selectAptList') : t('selectApt')}</p>${legend(state.tower)}
+    el.innerHTML = `<p class="eyebrow">${esc(towerName(state.tower))} · ${esc(t('floor'))} ${esc(state.floor)}</p><h2>${esc(floorHeading(listed.length))}</h2>${plateNote}${totalLine}<p>${renderMode ? t('selectAptList') : t('selectApt')}</p>${legend(state.tower)}
       ${list}
       <div class="floor-grid" style="margin-top:10px;grid-template-columns:repeat(2,1fr)">${state.floor < 36 ? `<button data-floor="${state.floor + 1}">↑ ${state.floor + 1}</button>` : '<span></span>'}${state.floor > 6 ? `<button data-floor="${state.floor - 1}">↓ ${state.floor - 1}</button>` : ''}</div>`;
   }
