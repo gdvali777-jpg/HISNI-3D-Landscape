@@ -39,6 +39,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <link rel="icon" href="./brand/favicon-48.png" type="image/png" sizes="48x48" />
   <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png" sizes="180x180" />
   <link rel="preload" href="./fonts/pingl-400.woff2" as="font" type="font/woff2" crossorigin />
+  <link rel="preload" as="image" href="./renders/ext-cam-04.webp" type="image/webp" fetchpriority="high" />
   <script>
     (function () {
       try {
@@ -172,7 +173,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div id="render-view" hidden>
       <img id="render-blur" class="render-blur" alt="" aria-hidden="true" width="1600" height="900" />
     <div id="render-stage">
-      <img id="render-img" alt="ჰისნი, ისანი — საჰაერო ხედი დღისით" width="1600" height="900" fetchpriority="high" />
+      <img id="render-img" src="./renders/ext-cam-04.webp" alt="ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი" width="1600" height="893" fetchpriority="high" />
       <img id="render-fade" alt="" aria-hidden="true" width="1600" height="900" />
       <svg id="render-svg" aria-hidden="false"></svg>
     </div>
@@ -206,7 +207,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       img.src = './renders/ext-cam-04.webp';
       img.width = 1600;
       img.height = 893;
-      img.alt = 'ჰისნი, ისანი — საჰაერო ხედი დღისით';
+      img.alt = 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი';
       view.style.background = 'url("' + img.src + '") center / contain no-repeat #9a887c';
       var blur = document.getElementById('render-blur');
       if (blur) blur.src = img.src;
