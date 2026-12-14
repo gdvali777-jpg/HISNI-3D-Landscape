@@ -497,15 +497,25 @@ test('tapping a floor-view photo opens the lightbox', async ({ page }, info) => 
   await row.evaluate((el) => { el.scrollLeft = 176; });
   expect(await row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(8);
   await row.evaluate((el) => { el.scrollLeft = 0; });
-  await shot.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0
-    ? true
-    : new Promise((resolve) => img.addEventListener('load', () => resolve(true), { once: true })));
-  await shot.scrollIntoViewIfNeeded();
+  const shotBox = () => row.evaluate((el) => {
+    el.scrollLeft = 0;
+    const photo = el.querySelector('.floor-shot');
+    const img = photo && photo.querySelector('img');
+    if (!photo || !img || !img.complete || img.naturalWidth < 1) return null;
+    const rect = photo.getBoundingClientRect();
+    if (rect.width < 8 || rect.height < 8) return null;
+    return { x: rect.x, y: rect.y, width: rect.width, height: rect.height };
+  }).catch(() => null);
   let start = null;
+  let previous = '';
   await expect.poll(async () => {
-    start = await shot.boundingBox();
-    return start && start.width > 0 && start.height > 0 ? start.width : 0;
-  }).toBeGreaterThan(0);
+    const box = await shotBox();
+    const key = box ? `${Math.round(box.x)}:${Math.round(box.y)}:${Math.round(box.width)}` : '';
+    const same = Boolean(key) && key === previous;
+    previous = key;
+    if (same) start = box;
+    return same ? 1 : 0;
+  }).toBe(1);
   await page.mouse.move(start.x + 40, start.y + 40);
   await page.mouse.down();
   await page.mouse.move(start.x - 120, start.y + 42, { steps: 10 });
