@@ -1,6 +1,49 @@
 import { defineConfig } from 'vite';
 import { STRINGS } from './src/i18n.js';
 
+const LANG_PAGES = {
+  en: { lang: 'en', dir: 'ltr', locale: 'en_US', path: 'https://hisni.biograpi.ge/en/' },
+  ru: { lang: 'ru', dir: 'ltr', locale: 'ru_RU', path: 'https://hisni.biograpi.ge/ru/' },
+  he: { lang: 'he', dir: 'rtl', locale: 'he_IL', path: 'https://hisni.biograpi.ge/he/' },
+  ar: { lang: 'ar', dir: 'rtl', locale: 'ar_AR', path: 'https://hisni.biograpi.ge/ar/' },
+};
+function escHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+}
+
+function languagePage(html, code) {
+  const page = LANG_PAGES[code];
+  const dict = STRINGS[code];
+  let out = html.replace('<html lang="ka">', `<html lang="${page.lang}" dir="${page.dir}">`);
+  out = out.replace('href="https://hisni.biograpi.ge/" />', `href="${page.path}" />`);
+  out = out.replace('content="https://hisni.biograpi.ge/" />', `content="${page.path}" />`);
+  out = out.replace('content="ka_GE"', `content="${page.locale}"`);
+  out = out.replaceAll(STRINGS.ka.docTitle, dict.docTitle);
+  out = out.replaceAll(STRINGS.ka.docDesc, dict.docDesc);
+  out = out.replace(/property="og:locale:alternate" content="[^"]+"/g, (tag) => {
+    const locale = tag.match(/content="([^"]+)"/)[1];
+    return locale === page.locale ? 'property="og:locale:alternate" content="ka_GE"' : tag;
+  });
+  out = out.replace(/data-i18n="([\w]+)"([^>]*)>([^<]*)</g, (m, key, rest, text) => {
+    if (dict[key] == null || text === '') return m;
+    return `data-i18n="${key}"${rest}>${escHtml(dict[key])}<`;
+  });
+  if (!out.includes('<base ')) out = out.replace('<head>', '<head>\n  <base href="/" />');
+  return out;
+}
+
+const emitLangPages = () => ({
+  name: 'emit-lang-pages',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const html = bundle['index.html'];
+    if (!html) return;
+    for (const code of Object.keys(LANG_PAGES)) {
+      this.emitFile({ type: 'asset', fileName: `${code}/index.html`, source: languagePage(String(html.source), code) });
+    }
+  },
+});
+
 // Pre-render the Georgian UI strings into index.html so text paints before JS runs.
 const prefillI18n = () => ({
   name: 'prefill-i18n',
@@ -33,7 +76,7 @@ const PAGES_BASE = '/';
 
 export default defineConfig({
   base: PAGES_BASE,
-  plugins: [prefillI18n(), inlineCss()],
+  plugins: [prefillI18n(), inlineCss(), emitLangPages()],
   build: { target: 'es2020', assetsInlineLimit: 0, chunkSizeWarningLimit: 900,
     rollupOptions: { output: { manualChunks: { three: ['three'] } } } },
 });

@@ -4,6 +4,7 @@
 export const RTL_LANGS = ['he', 'ar'];
 const TABLES = {
   he: {
+  "Hisni — Residential Complex in Isani, Tbilisi | Biograpi Living": "היסני — מתחם מגורים באיסאני, טביליסי | Biograpi Living",
   "1 bedroom": "חדר שינה 1",
   "11 one-bedroom": "11 בנות חדר שינה אחד",
   "122.5 m": "122.5 מ'",
@@ -306,6 +307,7 @@ const TABLES = {
   "← Types": "← סוגים"
 },
   ar: {
+  "Hisni — Residential Complex in Isani, Tbilisi | Biograpi Living": "هيسني — مجمع سكني في إيساني، تبليسي | Biograpi Living",
   "1 bedroom": "غرفة نوم واحدة",
   "11 one-bedroom": "11 بغرفة نوم واحدة",
   "122.5 m": "122.5 م",

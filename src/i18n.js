@@ -366,13 +366,20 @@ export function browserLang(nav = typeof navigator === 'undefined' ? null : navi
 function storedLang() {
   try { return localStorage.getItem('hisni-lang'); } catch { return null; }
 }
+function pathLang() {
+  if (typeof location === 'undefined') return '';
+  const match = location.pathname.match(/^\/(en|ru|he|ar)(?:\/|$)/);
+  return match ? match[1] : '';
+}
 function initialLang() {
   if (typeof window === 'undefined') return 'ka';
   const fromUrl = new URLSearchParams(location.search).get('lang');
+  if (LANGS.includes(fromUrl)) return fromUrl;
+  const fromPath = pathLang();
+  if (fromPath) return fromPath;
   const saved = storedLang();
   if (saved && !LANGS.includes(saved)) { try { localStorage.removeItem('hisni-lang'); } catch { /* private mode */ } }
-  const pick = LANGS.includes(fromUrl) ? fromUrl : (LANGS.includes(saved) ? saved : browserLang());
-  return pick;
+  return LANGS.includes(saved) ? saved : browserLang();
 }
 let lang = initialLang();
 export const getLang = () => lang;
