@@ -15,6 +15,8 @@ export async function createIsometryView(opts) {
   const svg = document.querySelector('#iso-svg');
   const tip = document.querySelector('#iso-tip');
   if (!root || !svg) return null;
+  const photo = root.querySelector('.iso-stage img');
+  if (photo && !photo.getAttribute('src')) photo.src = `${BASE}renders/hisni-isometry-white.webp`;
   const cfg = await (await fetch(`${BASE}data/isometry-floors.json`)).json();
   if (cfg.viewBox) svg.setAttribute('viewBox', cfg.viewBox.join(' '));
 

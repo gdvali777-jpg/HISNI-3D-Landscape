@@ -39,7 +39,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   <link rel="icon" href="./brand/favicon-48.png" type="image/png" sizes="48x48" />
   <link rel="apple-touch-icon" href="./brand/apple-touch-icon.png" sizes="180x180" />
   <link rel="preload" href="./fonts/pingl-400.woff2" as="font" type="font/woff2" crossorigin />
-  <link rel="preload" as="image" href="./renders/ext-cam-04.webp" type="image/webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="./renders/ext-cam-04.webp" type="image/webp" fetchpriority="high" imagesrcset="./renders/ext-cam-04-thumb.webp 480w, ./renders/ext-cam-04.webp 1600w" imagesizes="100vw" />
   <script>
     (function () {
       try {
@@ -74,12 +74,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         return;
       }
       document.documentElement.classList.add('boot-render');
-      var l = document.createElement('link');
-      l.rel = 'preload'; l.as = 'image'; l.fetchPriority = 'high';
-      l.href = './renders/ext-cam-04.webp';
-      document.head.appendChild(l);
     })();
   </script>
+  <style>html.boot-3d #render-view{display:none!important}</style>
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -163,17 +160,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div id="viewport" role="region" tabindex="0" aria-label="3D ხედი. გადაათრიე დასატრიალებლად, ორი თითით ან სქროლით — მასშტაბი."></div>
   <div id="isometry-view" hidden>
     <div class="iso-stage">
-      <img src="./renders/hisni-isometry-white.webp" alt="ჰისნი, ისანი — იზომეტრიული ხედი" width="3623" height="2640" />
+      <img alt="ჰისნი, ისანი — იზომეტრიული ხედი" width="3623" height="2640" />
       <svg id="iso-svg" viewBox="-30.268125 62.0623125 2037.9375 1485" aria-hidden="false"></svg>
     </div>
     <div id="iso-tip" class="iso-tip" hidden></div>
   </div>
   <div id="iso-pois" hidden></div>
   <p id="scene-legend" class="floor-legend"><span><i class="is-free" aria-hidden="true"></i><span data-i18n="floorLegendGreen">თავისუფალი</span></span><span><i class="is-sold" aria-hidden="true"></i><span data-i18n="floorLegendRed">გაყიდული</span></span></p>
-  <div id="render-view" hidden>
-      <img id="render-blur" class="render-blur" alt="" aria-hidden="true" width="1600" height="900" />
+  <div id="render-view">
+      <img id="render-blur" class="render-blur" alt="" aria-hidden="true" width="1600" height="900" src="./renders/ext-cam-04.webp" srcset="./renders/ext-cam-04-thumb.webp 480w, ./renders/ext-cam-04.webp 1600w" sizes="100vw" />
     <div id="render-stage">
-      <img id="render-img" src="./renders/ext-cam-04.webp" alt="ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი" width="1600" height="893" fetchpriority="high" />
+      <img id="render-img" src="./renders/ext-cam-04.webp" srcset="./renders/ext-cam-04-thumb.webp 480w, ./renders/ext-cam-04.webp 1600w" sizes="100vw" alt="ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი" width="1600" height="893" fetchpriority="high" />
       <img id="render-fade" alt="" aria-hidden="true" width="1600" height="900" />
       <svg id="render-svg" aria-hidden="false"></svg>
     </div>
@@ -204,13 +201,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       var view = document.getElementById('render-view');
       var img = document.getElementById('render-img');
       view.hidden = false;
-      img.src = './renders/ext-cam-04.webp';
       img.width = 1600;
       img.height = 893;
       img.alt = 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი';
-      view.style.background = 'url("' + img.src + '") center / contain no-repeat #9a887c';
-      var blur = document.getElementById('render-blur');
-      if (blur) blur.src = img.src;
+      var paint = function () {
+        var chosen = img.currentSrc || img.src;
+        if (!chosen) return;
+        view.style.background = 'url("' + chosen + '") center / contain no-repeat #9a887c';
+      };
+      if (img.currentSrc || img.complete) paint();
+      else img.addEventListener('load', paint, { once: true });
     }
     if (document.documentElement.classList.contains('boot-3d')) {
       document.getElementById('app').classList.add('render-armed');

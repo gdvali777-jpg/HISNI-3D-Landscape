@@ -97,6 +97,7 @@ test('a later visit with different params does not overwrite stored first-touch'
   await page.route(/\/upload\/crm\/form\/loader_\d+_.*\.js/, (route) => route.abort());
   await page.goto('/?view=render&apt=B2-06-012&gclid=SECOND');
   await page.locator('#apt-card [data-lead]').click();
+  await expect(page.locator('#lead')).toBeVisible();
   const passed = await page.evaluate(() => {
     let values = null;
     window.dispatchEvent(new CustomEvent('b24:form:init', {
@@ -202,6 +203,7 @@ test('form init receives click ids and ignores a form that cannot store them yet
   await page.route(/\/upload\/crm\/form\/loader_\d+_.*\.js/, (route) => route.abort());
   await page.goto('/?gclid=G1&gbraid=GB&wbraid=WB&fbclid=FB&view=render&apt=B2-06-012');
   await page.locator('#apt-card [data-lead]').click();
+  await expect(page.locator('#lead')).toBeVisible();
   const received = await page.evaluate(() => {
     let values = null;
     let throws = 0;
@@ -228,4 +230,33 @@ test('form init receives click ids and ignores a form that cannot store them yet
   expect(received.values.fbclid).toBe('FB');
   expect(received.throws).toBe(1);
   expect(errors).toEqual([]);
+});
+
+test('a send records lead_open and lead_submit and does not post the form', async ({ page }) => {
+  const posted = [];
+  page.on('request', (req) => {
+    const url = req.url();
+    if (req.method() !== 'GET' && /crm\.biograpi\.ge|bitrix|b24-/i.test(url)) posted.push(url);
+  });
+  await page.route(/\/upload\/crm\/form\/loader_\d+_.*\.js/, (route) => route.abort());
+  await page.goto('/?view=render&apt=B3-06-004');
+  await page.locator('#apt-card [data-lead]').click();
+  await expect(page.locator('#lead')).toBeVisible();
+  await expect(page.locator('#b24-form-slot script[data-b24-form]')).toHaveAttribute('data-b24-form', 'inline/6/k7hgdm');
+  await page.evaluate(() => {
+    const form = { setValues() {} };
+    window.__leadForm = form;
+    window.dispatchEvent(new CustomEvent('b24:form:init', { detail: { object: form } }));
+    window.dispatchEvent(new CustomEvent('b24:form:submit', { detail: { object: form } }));
+  });
+  await expect(page.locator('#lead-sending')).toBeVisible();
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('b24:form:send:success', { detail: { object: window.__leadForm } }));
+  });
+  await expect(page.locator('#lead-sending')).toBeHidden();
+  const submit = await page.evaluate(() => (window.dataLayer || []).find((e) => e.event === 'lead_submit'));
+  const opened = await page.evaluate(() => (window.dataLayer || []).find((e) => e.event === 'lead_open'));
+  expect(opened).toMatchObject({ event: 'lead_open', apartment_id: 'B3-06-004' });
+  expect(submit).toMatchObject({ event: 'lead_submit', result: 'ok', apartment_id: 'B3-06-004', form: 'bitrix6' });
+  expect(posted).toEqual([]);
 });

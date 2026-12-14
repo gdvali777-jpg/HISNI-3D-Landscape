@@ -226,10 +226,14 @@ export async function createRenderView(opts) {
   }
 
   const fileOf = (s) => (s || '').split('?')[0].split('/').pop();
+  const stemOf = (s) => fileOf(s).replace(/-thumb(?=\.[a-z0-9]+$)/i, '');
   function setImage(src) {
     // The boot image and the module URL are the same file with different prefixes.
     // Crossfading that pair painted a second copy late and became the LCP element.
     if (fileOf(img.getAttribute('src')) === fileOf(src)) return;
+    // A later frame must not stay pinned to the hero srcset.
+    img.removeAttribute('srcset');
+    img.removeAttribute('sizes');
     const prev = img.getAttribute('src');
     if (fade && prev) {
       fade.src = prev;
@@ -240,7 +244,11 @@ export async function createRenderView(opts) {
       fade.style.opacity = '0';
     }
     img.src = src;
-    if (blur) blur.src = src;
+    if (blur) {
+      blur.removeAttribute('srcset');
+      blur.removeAttribute('sizes');
+      blur.src = src;
+    }
   }
   function towerFocus(frame) {
     const polys = Object.values(frame.blocks || {}).filter((p) => p && p.length);
@@ -634,8 +642,8 @@ export async function createRenderView(opts) {
     const frame = frames[index];
     const thumb = `${BASE}${frame.thumb}`;
     const full = hiRes(frame);
-    const showing = img.currentSrc || img.src || '';
-    const already = showing.includes(frame.src) || (frame.small && showing.includes(frame.small));
+    const showing = img.currentSrc || img.getAttribute('src') || '';
+    const already = stemOf(showing) === stemOf(frame.src) || (frame.small && stemOf(showing) === stemOf(frame.small));
     if (!already && readySrc !== full) setImage(thumb);
     draw();
     warm(index);
@@ -881,6 +889,7 @@ export async function createRenderView(opts) {
     frames: frames.length,
     async show() {
       root.hidden = false;
+      document.documentElement.classList.remove('boot-3d');
       document.documentElement.classList.add('boot-render');
       await showFrame(index, { immediate: true });
       const dropBoot = () => { root.style.backgroundImage = 'none'; };
