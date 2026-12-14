@@ -497,7 +497,15 @@ test('tapping a floor-view photo opens the lightbox', async ({ page }, info) => 
   await row.evaluate((el) => { el.scrollLeft = 176; });
   expect(await row.evaluate((el) => el.scrollLeft)).toBeGreaterThan(8);
   await row.evaluate((el) => { el.scrollLeft = 0; });
-  const start = await shot.boundingBox();
+  await shot.locator('img').evaluate((img) => img.complete && img.naturalWidth > 0
+    ? true
+    : new Promise((resolve) => img.addEventListener('load', () => resolve(true), { once: true })));
+  await shot.scrollIntoViewIfNeeded();
+  let start = null;
+  await expect.poll(async () => {
+    start = await shot.boundingBox();
+    return start && start.width > 0 && start.height > 0 ? start.width : 0;
+  }).toBeGreaterThan(0);
   await page.mouse.move(start.x + 40, start.y + 40);
   await page.mouse.down();
   await page.mouse.move(start.x - 120, start.y + 42, { steps: 10 });
@@ -509,7 +517,11 @@ test('tapping a floor-view photo opens the lightbox', async ({ page }, info) => 
   await expect(box).toBeVisible();
   await expect(box.locator('.shot-lightbox-note')).toHaveText(caption);
   for (const button of [box.locator('.shot-lightbox-x'), box.locator('.shot-lightbox-next'), box.locator('.shot-lightbox-prev')]) {
-    const size = await button.boundingBox();
+    let size = null;
+    await expect.poll(async () => {
+      size = await button.boundingBox();
+      return size && size.width > 0 && size.height > 0 ? size.width : 0;
+    }).toBeGreaterThan(0);
     expect(size.width).toBeGreaterThanOrEqual(44);
     expect(size.height).toBeGreaterThanOrEqual(44);
   }
