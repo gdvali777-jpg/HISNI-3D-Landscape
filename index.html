@@ -79,6 +79,33 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
       document.head.appendChild(l);
     })();
   </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://biograpi.ge/#organization",
+        "name": "Biograpi Living",
+        "url": "https://biograpi.ge/",
+        "parentOrganization": {"@type": "Organization", "name": "Invia", "url": "https://www.invia.ge/"},
+        "sameAs": [
+          "https://www.facebook.com/BiograpiLiving/",
+          "https://www.instagram.com/biograpi_living/",
+          "https://www.linkedin.com/company/biograpi-living/",
+          "https://www.youtube.com/@BiograpiLiving"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://hisni.biograpi.ge/#website",
+        "url": "https://hisni.biograpi.ge/",
+        "name": "Hisni",
+        "publisher": {"@id": "https://biograpi.ge/#organization"}
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
   <!-- Google Tag Manager (noscript) -->
