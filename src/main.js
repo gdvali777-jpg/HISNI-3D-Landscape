@@ -1166,7 +1166,6 @@ function interiorSlides(a) {
     caption: t('interiorNote'),
   }));
 }
-let interiorViewer = null;
 let shotPress = null;
 let suppressShotClick = false;
 $('#apt-card').addEventListener('pointerdown', (e) => {
@@ -1188,111 +1187,18 @@ function shotWasDrag() {
   suppressShotClick = false;
   return dragged;
 }
-function ensureInteriorViewer() {
-  let box = $('#shot-lightbox');
-  if (box) return box;
-  box = document.createElement('dialog');
-  box.id = 'shot-lightbox';
-  box.hidden = true;
-  box.setAttribute('role', 'dialog');
-  box.innerHTML = `<div class="shot-lightbox-bar"><p class="shot-lightbox-note"></p><button type="button" class="shot-lightbox-x" aria-label="${esc(t('close'))}">×</button></div><div class="shot-lightbox-stage"><button type="button" class="shot-lightbox-prev" aria-label="${esc(t('interiorPrev'))}">‹</button><img alt=""><button type="button" class="shot-lightbox-next" aria-label="${esc(t('interiorNext'))}">›</button></div>`;
-  document.body.appendChild(box);
-  for (const [sel, act] of [
-    ['.shot-lightbox-x', () => closeInteriorViewer()],
-    ['.shot-lightbox-prev', () => stepInterior(-1)],
-    ['.shot-lightbox-next', () => stepInterior(1)],
-  ]) {
-    const btn = box.querySelector(sel);
-    let start = null;
-    let handled = false;
-    btn.addEventListener('pointerdown', (e) => { start = { x: e.clientX, y: e.clientY }; handled = false; });
-    btn.addEventListener('pointerup', (e) => {
-      if (!start) return;
-      const moved = Math.hypot(e.clientX - start.x, e.clientY - start.y) > 10;
-      start = null;
-      if (moved) return;
-      // Touch can drop the click that follows a drag. Act on the release itself.
-      handled = true;
-      act();
-    });
-    btn.addEventListener('click', (e) => {
-      if (!handled) { act(); return; }
-      handled = false;
-      e.preventDefault();
-      e.stopPropagation();
-    });
-  }
-  const stage = box.querySelector('.shot-lightbox-stage');
-  let swipe = null;
-  let swallowClick = false;
-  let swallowTimer = 0;
-  const clearSwallow = () => { swallowClick = false; clearTimeout(swallowTimer); };
-  const armSwallow = () => {
-    swallowClick = true;
-    clearTimeout(swallowTimer);
-    // Only the click that belongs to this drag. A later tap must not wait out a long guard.
-    swallowTimer = setTimeout(clearSwallow, 32);
-  };
-  document.addEventListener('pointerdown', clearSwallow, true);
-  document.addEventListener('click', (e) => {
-    if (!swallowClick) return;
-    clearSwallow();
-    if (e.target.closest?.('.shot-lightbox-x, .shot-lightbox-prev, .shot-lightbox-next')) return;
-    e.preventDefault();
-    e.stopPropagation();
-  }, true);
-  stage.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button')) return;
-    swipe = { x: e.clientX, y: e.clientY };
-  });
-  stage.addEventListener('pointerup', (e) => {
-    if (!swipe) return;
-    const dx = e.clientX - swipe.x;
-    const dy = e.clientY - swipe.y;
-    swipe = null;
-    if (dy > 72 && Math.abs(dy) > Math.abs(dx)) { armSwallow(); closeInteriorViewer(); return; }
-    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) { armSwallow(); stepInterior(dx < 0 ? 1 : -1); }
-  });
-  return box;
-}
-function paintInteriorViewer() {
-  if (!interiorViewer) return;
-  const box = ensureInteriorViewer();
-  const slide = interiorViewer.slides[interiorViewer.index];
-  const img = box.querySelector('img');
-  img.src = slide.src;
-  img.alt = slide.alt;
-  box.querySelector('.shot-lightbox-note').textContent = slide.caption;
-  box.querySelector('.shot-lightbox-x').setAttribute('aria-label', t('close'));
-  box.querySelector('.shot-lightbox-prev').setAttribute('aria-label', t('interiorPrev'));
-  box.querySelector('.shot-lightbox-next').setAttribute('aria-label', t('interiorNext'));
-  box.hidden = false;
-  if (!box.open) box.showModal();
+let lightboxReady = null;
+function lightbox() {
+  lightboxReady = lightboxReady || import('./lightbox.js').then((m) => m.createLightbox({ $, t, esc }));
+  return lightboxReady;
 }
 function openInteriorViewer(slides, index) {
-  if (!slides.length) return;
-  interiorViewer = { slides, index: Math.max(0, Math.min(index, slides.length - 1)) };
-  paintInteriorViewer();
+  return lightbox().then((lb) => lb.open(slides, index));
 }
 function closeInteriorViewer() {
-  interiorViewer = null;
-  const box = $('#shot-lightbox');
-  if (!box) return;
-  box.hidden = true;
-  if (box.open) box.close();
+  if (!lightboxReady) return;
+  return lightboxReady.then((lb) => lb.close());
 }
-function stepInterior(delta) {
-  if (!interiorViewer?.slides.length) return;
-  const n = interiorViewer.slides.length;
-  interiorViewer.index = (interiorViewer.index + delta + n) % n;
-  paintInteriorViewer();
-}
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Escape' || !interiorViewer) return;
-  e.preventDefault();
-  e.stopPropagation();
-  closeInteriorViewer();
-}, true);
 $('#apt-card').addEventListener('click', (e) => {
   if (e.target.closest('[data-close]')) { closeApt(); return; }
   if (e.target.closest('[data-copy]')) { copyLink(); return; }
@@ -1503,117 +1409,22 @@ $('#filter-open').addEventListener('click', () => {
   else showOnly(basePanel());
 });
 
-// ---------- lead form (Bitrix CRM form 6) ----------
+// ---------- lead form (Bitrix). The module, and its loader script, load when the dialog opens. ----------
 let leadApartmentId = '';
-let leadComment = '';
-let bitrixLeadForm = null;
-let leadSending = false;
-let leadSubmitSent = false;
-// One Bitrix CRM form per site language. A language without its own form uses the Georgian one.
-const BITRIX_FORMS = { ka: { id: 6, key: 'k7hgdm' }, en: { id: 7, key: 'u63o72' } };
-let bitrixFormAttr = '';
-// No Russian form exists in Bitrix yet, so Russian visitors get the English one rather than the Georgian.
-function bitrixFormFor(lang) { return BITRIX_FORMS[lang] || (lang === 'ka' ? BITRIX_FORMS.ka : BITRIX_FORMS.en); }
-function apartmentComment(a) {
-  return `${towerName(a.block)} · ${t('floor')} ${a.floor} · ${t('apartment')} ${a.number} · 3D Tour`;
+let leadReady = null;
+function leadForm() {
+  leadReady = leadReady || import('./lead-form.js').then((m) => m.createLeadForm({
+    $, t, getLang, track, aptById, towerName, app, clickIds, restoreAttribution, callLink,
+    setLeadApartmentId: (id) => { leadApartmentId = id; },
+  }));
+  return leadReady;
 }
-function applyBitrixComment(form) {
-  if (!form || !leadComment || typeof form.setValues !== 'function') return false;
-  try {
-    form.setValues({ DEAL_COMMENTS: leadComment });
-    return true;
-  } catch {
-    return false;
-  }
-}
-function ownBitrixForm(event) {
-  const form = event.detail?.object;
-  return !(bitrixLeadForm && form && form !== bitrixLeadForm);
+function openLead(id, opts) {
+  return leadForm().then((api) => api.openLead(id, opts));
 }
 function paintLeadSending() {
-  const note = document.querySelector('#lead-sending');
-  if (!note) return;
-  note.textContent = t('formSending');
-  note.hidden = !leadSending;
+  leadReady?.then((api) => api.paintLeadSending());
 }
-function showLeadToast() {
-  let el = $('#lead-toast');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'lead-toast';
-    el.setAttribute('role', 'status');
-    el.innerHTML = `<p></p><button type="button" class="x" aria-label="${t('close')}">×</button>`;
-    el.querySelector('button').onclick = () => { el.hidden = true; clearTimeout(showLeadToast._t); };
-    app.appendChild(el);
-  }
-  el.querySelector('p').textContent = t('formSentToast');
-  el.querySelector('button').setAttribute('aria-label', t('close'));
-  el.hidden = false;
-  clearTimeout(showLeadToast._t);
-  showLeadToast._t = setTimeout(() => { el.hidden = true; }, 6000);
-}
-window.addEventListener('b24:form:init', (event) => {
-  const form = event.detail?.object;
-  if (!form) return;
-  bitrixLeadForm = form;
-  applyBitrixComment(form);
-  // Hidden click-id fields are optional until Bitrix admin adds them to forms 6 and 7.
-  if (typeof form?.setValues !== 'function') return;
-  const values = clickIds();
-  if (!Object.keys(values).length) return;
-  try { form.setValues(values); } catch { /* hidden fields may not exist yet */ }
-});
-window.addEventListener('b24:form:submit', (event) => {
-  if (!ownBitrixForm(event)) return;
-  leadSubmitSent = false;
-  leadSending = true;
-  paintLeadSending();
-});
-window.addEventListener('b24:form:send:success', (event) => {
-  if (!ownBitrixForm(event)) return;
-  leadSending = false;
-  paintLeadSending();
-  if (!leadSubmitSent) {
-    leadSubmitSent = true;
-    track('lead_submit', { result: 'ok', apartment_id: leadApartmentId, form: 'bitrix' + bitrixFormFor(getLang()).id });
-  }
-  const d = $('#lead');
-  if (d && !d.open) showLeadToast();
-});
-window.addEventListener('b24:form:send:error', (event) => {
-  if (!ownBitrixForm(event)) return;
-  leadSending = false;
-  paintLeadSending();
-});
-function mountBitrixForm(slot) {
-  const f = bitrixFormFor(getLang());
-  const attr = `inline/${f.id}/${f.key}`;
-  if (bitrixFormAttr === attr && slot.querySelector('script[data-b24-form]')) return;
-  // The language changed since the form was mounted: swap in that language's form.
-  // Never while a send is running, so a submit in progress can finish.
-  if (leadSending) return;
-  [...slot.children].forEach((el) => { if (el.id !== 'lead-sending') el.remove(); });
-  bitrixLeadForm = null;
-  bitrixFormAttr = attr;
-  // The loader reads location as soon as it runs. Restore first-touch params first,
-  // and leave any attribution value already on this URL alone.
-  restoreAttribution();
-  const s = document.createElement('script');
-  s.async = true;
-  s.setAttribute('data-b24-form', attr);
-  s.setAttribute('data-skip-moving', 'true');
-  s.src = `https://crm.biograpi.ge/upload/crm/form/loader_${f.id}_${f.key}.js?${Date.now() / 180000 | 0}`;
-  slot.appendChild(s);
-}
-// The agreement window is appended to body. A modal <dialog> paints in the top layer,
-// above any z-index, so the window has to live inside #lead while that dialog is open.
-function liftBitrixWindow() {
-  const lead = document.querySelector('#lead');
-  if (!lead?.open) return;
-  const mount = document.querySelector('body > .b24-window-mounts');
-  if (mount) lead.appendChild(mount);
-}
-new MutationObserver(liftBitrixWindow).observe(document.body, { childList: true });
 // Call is always the office line. WhatsApp is a separate button beside it.
 function apartmentForCall(place) {
   if (place === 'card') return aptById(state.apt);
@@ -1652,29 +1463,6 @@ function paintCallLink(a) {
 }
 function callLink(place) {
   return `<span class="call-pair"><a class="call-btn" href="${CONTACT.tel}" data-call="${place}" data-via="tel" aria-label="${esc(callName())}">${esc(t('call'))}</a><a class="call-btn wa" href="${esc(whatsappHref(place))}" target="_blank" rel="noopener" data-call="${place}" data-via="whatsapp">${esc(t('whatsapp'))}</a></span>`;
-}
-function openLead(id, { notify = false } = {}) {
-  const a = aptById(id); const d = $('#lead');
-  track(notify ? 'notify_open' : 'lead_open', { apartment_id: a.id });
-  leadApartmentId = a.id;
-  leadComment = apartmentComment(a);
-  let slot = d.querySelector('#b24-form-slot');
-  if (!slot) {
-    d.innerHTML = `<div class="dlg lead"><div class="dlg-head"><h2>${notify ? t('notifyMe') : t('formTitle')}</h2><button class="x" data-close aria-label="${t('close')}">×</button></div>
-      <div id="b24-form-slot" class="b24-slot"><p id="lead-sending" class="lead-sending" hidden></p></div>
-      <div class="lead-fallback">${callLink('form', true)}</div></div>`;
-    slot = d.querySelector('#b24-form-slot');
-    mountBitrixForm(slot);
-  } else {
-    const title = d.querySelector('h2');
-    if (title) title.textContent = notify ? t('notifyMe') : t('formTitle');
-    mountBitrixForm(slot);
-    applyBitrixComment(bitrixLeadForm);
-  }
-  paintLeadSending();
-  d.showModal();
-  // Closing only hides the dialog. The Bitrix form stays mounted so a send can finish.
-  d.querySelector('[data-close]').onclick = () => d.close();
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('[data-call]');
