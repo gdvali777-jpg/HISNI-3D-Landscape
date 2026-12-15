@@ -517,7 +517,7 @@ dialog::backdrop { background: rgba(var(--ink-rgb), .5); }
 
 /* ---------- 7. Render view ---------- */
 /* Stop 1px short of the viewport. A full-bleed image is ignored as a background, so the header logo becomes the LCP element. */
-#render-view { position: absolute; inset: 0 0 1px 0; overflow: hidden; z-index: 1; touch-action: none; background: #9a887c url("./renders/ext-cam-04-thumb.webp") center 40% / cover no-repeat; }
+#render-view { position: absolute; inset: 0 0 1px 0; overflow: hidden; z-index: 1; touch-action: none; background: #9a887c url("./renders/ext-cam-04-800.webp") center 40% / cover no-repeat; }
 @media (min-width: 820px) {
   #render-view { background-image: url("./renders/ext-cam-04.webp"); }
 }
