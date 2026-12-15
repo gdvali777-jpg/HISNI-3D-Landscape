@@ -1,6 +1,8 @@
 // UI strings. Georgian is primary; English is the toggle.
 // Project description texts are the official copy supplied by Biograpi Living (Nov 2026).
 import { RTL_LANGS, fromEnglish } from './i18n-rtl.js';
+import { AR_ENABLED } from './lang-config.js';
+export { AR_ENABLED };
 export const STRINGS = {
   ka: {
     brandGroup: 'ბიოგრაფი ლივინგ',
@@ -352,7 +354,7 @@ export const STRINGS = {
     poiCat: { metro: 'Метро', school: 'Школа', bus: 'Остановка', health: 'Клиника', bank: 'Банк', shop: 'Супермаркет', pharmacy: 'Аптека', kinder: 'Детский сад' },
   },
 };
-export const LANGS = ['ka', 'en', 'ru', 'he', 'ar'];
+export const LANGS = AR_ENABLED ? ['ka', 'en', 'ru', 'he', 'ar'] : ['ka', 'en', 'ru', 'he'];
 export { RTL_LANGS };
 STRINGS.he = fromEnglish('he', STRINGS.en);
 STRINGS.ar = fromEnglish('ar', STRINGS.en);
@@ -369,7 +371,7 @@ export function browserLang(nav = typeof navigator === 'undefined' ? null : navi
   const first = (nav && ((nav.languages && nav.languages[0]) || nav.language)) || '';
   if (/^ru\b/i.test(first)) return 'ru';
   if (/^(he|iw)\b/i.test(first)) return 'he';
-  if (/^ar\b/i.test(first)) return 'ar';
+  if (AR_ENABLED && /^ar\b/i.test(first)) return 'ar';
   return 'ka';
 }
 function storedLang() {
@@ -378,7 +380,8 @@ function storedLang() {
 function pathLang() {
   if (typeof location === 'undefined') return '';
   const match = location.pathname.match(/^\/(en|ru|he|ar)(?:\/|$)/);
-  return match ? match[1] : '';
+  if (!match || (match[1] === 'ar' && !AR_ENABLED)) return '';
+  return match[1];
 }
 function initialLang() {
   if (typeof window === 'undefined') return 'ka';

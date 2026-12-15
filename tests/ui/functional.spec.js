@@ -1,5 +1,6 @@
 // Regression guard: the existing user flows keep working.
 import { test, expect } from '@playwright/test';
+import { LANGS, LANG_NAMES } from '../../src/i18n.js';
 import { open3d, openRender } from './helpers.js';
 
 test('no page errors while loading the 3D view', async ({ page }) => {
@@ -34,7 +35,7 @@ test('language switch', async ({ page }) => {
   await open3d(page);
   await expect(page.locator('#lang')).toHaveText('KA');
   await page.locator('#lang').click();
-  await expect(page.locator('#lang-menu button')).toHaveText(['ქართული', 'English', 'Русский', 'עברית', 'العربية']);
+  await expect(page.locator('#lang-menu button')).toHaveText(LANGS.map((code) => LANG_NAMES[code]));
   await page.locator('#lang-menu [data-lang="en"]').click();
   await expect(page.locator('#lang-menu')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');

@@ -1,4 +1,7 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { defineConfig } from 'vite';
+import { AR_ENABLED } from './src/lang-config.js';
 import { STRINGS } from './src/i18n.js';
 
 const LANG_PAGES = {
@@ -80,15 +83,47 @@ function languagePage(html, code) {
   return out;
 }
 
+// GitHub Pages has no redirect rules. With Arabic off, /ar/ is not emitted, so the host
+// serves the branded 404. Flip AR_ENABLED to publish the page again.
+function hideArabic(html) {
+  if (AR_ENABLED) return html;
+  return html
+    .replace(/\n\s*<meta property="og:locale:alternate" content="ar_AR" \/>/, '')
+    .replace(/\n\s*<link rel="alternate" hreflang="ar" href="https:\/\/hisni\.biograpi\.ge\/ar\/" \/>/, '')
+    .replace(/\n\s*<a href="\/ar\/" hreflang="ar" lang="ar">العربية<\/a>/, '')
+    .replaceAll('(en|ru|he|ar)', '(en|ru|he)')
+    .replaceAll('(ka|en|ru|he|ar)', '(ka|en|ru|he)')
+    .replace(" || saved === 'ar'", '')
+    .replace(" : /^ar\\b/i.test(nl) ? 'ar'", '')
+    .replace(" || bl === 'ar'", '')
+    .replace(" : document.documentElement.lang === 'ar' ? 'تصميم'", '')
+    .replace(/\n\s*<script>\s*if \(document\.documentElement\.lang === 'ar'\) \{[\s\S]*?\n\s*<\/script>/, '');
+}
+function hideArabicSitemap(xml) {
+  if (AR_ENABLED) return xml;
+  return xml
+    .replace(/\s*<xhtml:link rel="alternate" hreflang="ar" href="https:\/\/hisni\.biograpi\.ge\/ar\/"\/>/g, '')
+    .replace(/\s*<url>\s*<loc>https:\/\/hisni\.biograpi\.ge\/ar\/<\/loc>[\s\S]*?<\/url>/, '');
+}
 const emitLangPages = () => ({
   name: 'emit-lang-pages',
   enforce: 'post',
+  transformIndexHtml(html) {
+    return hideArabic(html);
+  },
   generateBundle(_, bundle) {
     const html = bundle['index.html'];
     if (!html) return;
     for (const code of Object.keys(LANG_PAGES)) {
+      if (code === 'ar' && !AR_ENABLED) continue;
       this.emitFile({ type: 'asset', fileName: `${code}/index.html`, source: languagePage(String(html.source), code) });
     }
+  },
+  writeBundle(options) {
+    if (AR_ENABLED) return;
+    const file = path.join(options.dir, 'sitemap.xml');
+    if (!fs.existsSync(file)) return;
+    fs.writeFileSync(file, hideArabicSitemap(fs.readFileSync(file, 'utf8')));
   },
 });
 
