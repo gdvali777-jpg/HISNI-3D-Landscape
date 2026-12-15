@@ -63,8 +63,10 @@ function languagePage(html, code) {
   });
   if (dict.aboutOffer) out = out.replaceAll(STRINGS.ka.aboutOffer, dict.aboutOffer);
   if (dict.aboutSchedule) out = out.replaceAll(STRINGS.ka.aboutSchedule, dict.aboutSchedule);
+  const factsHeading = { en: 'Apartments and timelines', ru: 'Квартиры и сроки' };
+  out = out.replaceAll('ბინები და ვადები', factsHeading[code] || factsHeading.en);
   if (dict.backListHref) out = out.replaceAll(STRINGS.ka.backListHref, dict.backListHref);
-  const rawKeys = ['viewportAria', 'langToEn', 'floorList', 'floorLegendGreen', 'floorLegendRed', 'places', 'navLabel', 'about', 'layers', 'share', 'call', 'close', 'blocks', 'night', 'day', 'backList'];
+  const rawKeys = ['viewportAria', 'langToEn', 'floorList', 'floorLegendGreen', 'floorLegendRed', 'places', 'navLabel', 'about', 'layers', 'share', 'call', 'close', 'blocks', 'night', 'day', 'backList', 'residentialFloors'];
   const raw = rawKeys
     .map((key) => [STRINGS.ka[key], dict[key]])
     .filter(([from, to]) => from && to && from !== to)
