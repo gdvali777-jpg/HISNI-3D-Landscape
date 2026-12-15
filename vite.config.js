@@ -30,6 +30,28 @@ function languagePage(html, code) {
     if (dict[key] == null || text === '') return m;
     return `data-i18n="${key}"${rest}>${escHtml(dict[key])}<`;
   });
+  const alts = {
+    en: {
+      long: 'Hisni — daytime aerial view, Isani, Tbilisi',
+      short: 'Hisni — daytime aerial view',
+      iso: 'Hisni, Isani — isometric view',
+    },
+    ru: {
+      long: 'Хисни — дневной вид с воздуха, Исани, Тбилиси',
+      short: 'Хисни — дневной вид с воздуха',
+      iso: 'Хисни, Исани — изометрический вид',
+    },
+  };
+  const alt = alts[code] || alts.en;
+  out = out.replaceAll('ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი', alt.long);
+  out = out.replaceAll('ჰისნი — საჰაერო ხედი დღისით', alt.short);
+  out = out.replaceAll('ჰისნი, ისანი — იზომეტრიული ხედი', alt.iso);
+  const rawKeys = ['viewportAria', 'langToEn', 'floorList', 'floorLegendGreen', 'floorLegendRed', 'places', 'navLabel', 'about', 'layers', 'share', 'call', 'close', 'blocks', 'night', 'day'];
+  const raw = rawKeys
+    .map((key) => [STRINGS.ka[key], dict[key]])
+    .filter(([from, to]) => from && to && from !== to)
+    .sort((a, b) => b[0].length - a[0].length);
+  for (const [from, to] of raw) out = out.replaceAll(from, escHtml(to));
   if (!out.includes('<base ')) out = out.replace('<head>', '<head>\n  <base href="/" />');
   out = out.replace(
     /("position":\s*2,\s*"name":\s*")ჰისნი(",\s*"item":\s*")https:\/\/hisni\.biograpi\.ge\/(")/,
