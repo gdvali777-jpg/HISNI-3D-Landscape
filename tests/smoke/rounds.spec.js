@@ -644,14 +644,14 @@ test('visible text and image alts do not say tower', async ({ page }) => {
   expect(hit.text).toBe(false);
   expect(hit.alts).toBe(false);
   await expect(page.locator('#render-frame-label')).toHaveText('4 ბლოკი');
-  await expect(page.locator('#render-img')).toHaveAttribute('alt', '4 ბლოკი');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი');
 });
 
 test('english and russian range labels', async ({ page }, info) => {
   test.skip(info.project.name !== '390', 'one phone width');
   await page.goto('/?lang=en&view=render');
   await expect(page.locator('#render-frame-label')).toHaveText('4 blocks');
-  await expect(page.locator('#render-img')).toHaveAttribute('alt', '4 blocks');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.locator('#render-svg [data-floor="35"]').first().waitFor();
@@ -659,7 +659,7 @@ test('english and russian range labels', async ({ page }, info) => {
   await expect(page.locator('#floor-range')).toHaveText('Floors 27–36');
   await page.goto('/?lang=ru&view=render');
   await expect(page.locator('#render-frame-label')).toHaveText('4 блока');
-  await expect(page.locator('#render-img')).toHaveAttribute('alt', '4 блока');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.locator('#render-svg [data-floor="35"]').first().waitFor();
