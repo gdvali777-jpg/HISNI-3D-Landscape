@@ -1,5 +1,6 @@
 // Language menu: KA / EN / RU from the header chip, and Russian browsers land on Russian.
 import { test, expect } from '@playwright/test';
+import { AR_ENABLED, LANGS, LANG_NAMES } from '../../src/i18n.js';
 
 async function open(page, query = 'view=3d') {
   await page.route(/googletagmanager|bitrix24|b24-/, (r) => r.abort());
@@ -13,7 +14,8 @@ test('the language chip opens a menu with Georgian, English and Russian', async 
   await page.locator('#lang').click();
   const menu = page.locator('#lang-menu');
   await expect(menu).toBeVisible();
-  await expect(menu.locator('button')).toHaveText(['ქართული', 'English', 'Русский', 'עברית', 'العربية']);
+  await expect(menu.locator('button')).toHaveText(LANGS.map((code) => LANG_NAMES[code]));
+  await expect(menu.locator('[data-lang="ar"]')).toHaveCount(AR_ENABLED ? 1 : 0);
   const box = await menu.boundingBox();
   const vp = page.viewportSize();
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -58,11 +60,13 @@ test('Hebrew and Arabic read right to left', async ({ page }) => {
   await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
   await expect(page.locator('#lang')).toHaveText('HE');
   await expect(page.locator('#start')).toHaveText('מצאו דירה');
-  await page.locator('#lang').click();
-  await page.locator('#lang-menu [data-lang="ar"]').click();
-  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
-  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
-  await expect(page.locator('#start')).toHaveText('ابحث عن شقة');
+  if (AR_ENABLED) {
+    await page.locator('#lang').click();
+    await page.locator('#lang-menu [data-lang="ar"]').click();
+    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+    await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+    await expect(page.locator('#start')).toHaveText('ابحث عن شقة');
+  }
   await page.locator('#lang').click();
   await page.locator('#lang-menu [data-lang="ka"]').click();
   await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
@@ -79,9 +83,10 @@ test.describe('a browser set to Hebrew', () => {
 
 test.describe('a browser set to Arabic', () => {
   test.use({ locale: 'ar' });
-  test('opens in Arabic', async ({ page }) => {
+  test('opens in Arabic only while that language is published', async ({ page }) => {
     await open(page);
-    await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
-    await expect(page.locator('#start')).toHaveText('ابحث عن شقة');
+    await expect(page.locator('html')).toHaveAttribute('lang', AR_ENABLED ? 'ar' : 'ka');
+    await expect(page.locator('html')).toHaveAttribute('dir', AR_ENABLED ? 'rtl' : 'ltr');
+    await expect(page.locator('#start')).toHaveText(AR_ENABLED ? 'ابحث عن شقة' : 'აირჩიე ბინა');
   });
 });
