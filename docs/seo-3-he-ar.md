@@ -1,6 +1,6 @@
 # Hebrew and Arabic text for the language pages
 
-Bot translation, awaiting GD before these pages are published. Brand names stay as Biograpi Living and Hisni. The street address stays in Latin, as it already does in the interface.
+Approved by GD on 2026-12-15. Brand names stay as Biograpi Living and Hisni. The street address stays in Latin, as it already does in the interface.
 
 ## Hebrew
 
