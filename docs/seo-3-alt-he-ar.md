@@ -1,6 +1,6 @@
 # New Hebrew and Arabic picture labels
 
-These three lines are not in `src/i18n.js`. They are waiting for GD. This pull request should not be merged until they are approved.
+Approved by GD on 2026-12-15. These three lines were not in `src/i18n.js` when they were written.
 
 | Georgian | Hebrew | Arabic |
 |---|---|---|
