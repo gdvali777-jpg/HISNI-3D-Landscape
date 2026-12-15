@@ -58,7 +58,13 @@ function languagePage(html, code) {
   out = out.replaceAll('ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი', alt.long);
   out = out.replaceAll('ჰისნი — საჰაერო ხედი დღისით', alt.short);
   out = out.replaceAll('ჰისნი, ისანი — იზომეტრიული ხედი', alt.iso);
-  const rawKeys = ['viewportAria', 'langToEn', 'floorList', 'floorLegendGreen', 'floorLegendRed', 'places', 'navLabel', 'about', 'layers', 'share', 'call', 'close', 'blocks', 'night', 'day'];
+  STRINGS.ka.aboutBody.forEach((paragraph, i) => {
+    if (dict.aboutBody?.[i]) out = out.replaceAll(paragraph, dict.aboutBody[i]);
+  });
+  if (dict.aboutOffer) out = out.replaceAll(STRINGS.ka.aboutOffer, dict.aboutOffer);
+  if (dict.aboutSchedule) out = out.replaceAll(STRINGS.ka.aboutSchedule, dict.aboutSchedule);
+  if (dict.backListHref) out = out.replaceAll(STRINGS.ka.backListHref, dict.backListHref);
+  const rawKeys = ['viewportAria', 'langToEn', 'floorList', 'floorLegendGreen', 'floorLegendRed', 'places', 'navLabel', 'about', 'layers', 'share', 'call', 'close', 'blocks', 'night', 'day', 'backList'];
   const raw = rawKeys
     .map((key) => [STRINGS.ka[key], dict[key]])
     .filter(([from, to]) => from && to && from !== to)
