@@ -213,13 +213,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       view.hidden = false;
       img.width = 1600;
       img.height = 893;
-      var paint = function () {
-        var chosen = img.currentSrc || img.src;
-        if (!chosen) return;
-        view.style.background = 'url("' + chosen + '") center / contain no-repeat #9a887c';
-      };
-      if (img.currentSrc || img.complete) paint();
-      else img.addEventListener('load', paint, { once: true });
     }
     if (document.documentElement.classList.contains('boot-3d')) {
       document.getElementById('app').classList.add('render-armed');

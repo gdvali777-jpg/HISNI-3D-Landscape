@@ -516,7 +516,10 @@ dialog::backdrop { background: rgba(var(--ink-rgb), .5); }
 .fallback-plan { width: 100%; border-radius: var(--radius-sm); background: #fff; margin: var(--space-2) 0; }
 
 /* ---------- 7. Render view ---------- */
-#render-view { position: absolute; inset: 0; overflow: hidden; background: #9a887c; z-index: 1; touch-action: none; }
+#render-view { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; background: #9a887c url("./renders/ext-cam-04-thumb.webp") center 40% / cover no-repeat; }
+@media (min-width: 820px) {
+  #render-view { background-image: url("./renders/ext-cam-04.webp"); }
+}
 #render-view[hidden] { display: none !important; }
 html.boot-3d #render-view { display: none !important; }
 .render-blur { position: absolute; inset: -14%; width: 128%; height: 128%; object-fit: cover; filter: blur(34px) brightness(0.94) saturate(1.08); pointer-events: none; z-index: 0; }

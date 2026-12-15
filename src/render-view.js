@@ -244,6 +244,8 @@ export async function createRenderView(opts) {
       fade.style.opacity = '0';
     }
     img.src = src;
+    const view = root;
+    if (view) view.style.backgroundImage = `url("${src}")`;
     if (blur) {
       blur.removeAttribute('srcset');
       blur.removeAttribute('sizes');
