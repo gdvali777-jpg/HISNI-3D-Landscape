@@ -75,7 +75,7 @@ export const STRINGS = {
     renderView: 'რენდერი', view3d: '3D',
     places: 'ინფრასტრუქტურა', placesAll: 'ყველა', placesList: 'სია', placesHide: 'სიის დახურვა',
     docTitle: 'ჰისნი — საცხოვრებელი კომპლექსი ისანში, მეტროსთან | Biograpi Living',
-    docDesc: 'ჰისნი — ბიოგრაფი ლივინგის მულტიფუნქციური საცხოვრებელი კომპლექსი ისანში, ისნის მეტროს მოპირდაპირედ. ოთხი 36-სართულიანი ბლოკი.',
+    docDesc: 'ჰისნი — ბიოგრაფი ლივინგის საცხოვრებელი კომპლექსი ისანში, ისნის მეტროს მოპირდაპირედ. 4 ბლოკი, 36 სართული. ბინები, ინფრასტრუქტურა და 360° ხედი.',
     viewportAria: '3D ხედი. გადაათრიე დასატრიალებლად, ორი თითით ან სქროლით — მასშტაბი.',
     langToEn: 'EN, ინგლისურზე გადართვა',
     langToKa: 'ქართულზე გადართვა',
@@ -190,7 +190,7 @@ export const STRINGS = {
     renderView: 'Render', view3d: '3D',
     places: 'Infrastructure', placesAll: 'All', placesList: 'List', placesHide: 'Hide list',
     docTitle: 'Hisni — Residential Complex in Isani, Tbilisi | Biograpi Living',
-    docDesc: 'Hisni is a multifunctional residential complex by Biograpi Living in Isani, directly opposite Isani metro. Four 36-storey blocks.',
+    docDesc: 'Hisni by Biograpi Living: a residential complex in Isani, opposite Isani metro. Four 36-storey blocks, apartments, amenities and a 360° view.',
     viewportAria: '3D view. Drag to orbit, pinch or scroll to zoom.',
     langToEn: 'Switch to English',
     langToKa: 'Switch to Georgian',
@@ -305,7 +305,7 @@ export const STRINGS = {
     renderView: 'Рендер', view3d: '3D',
     places: 'Инфраструктура', placesAll: 'Все', placesList: 'Список', placesHide: 'Скрыть список',
     docTitle: 'Хисни — жилой комплекс в Исани, Тбилиси | Biograpi Living',
-    docDesc: 'Хисни — многофункциональный жилой комплекс Biograpi Living в Исани, напротив метро «Исани». Четыре блока по 36 этажей.',
+    docDesc: 'Хисни от Biograpi Living: жилой комплекс в Исани, напротив метро «Исани». Четыре блока по 36 этажей, квартиры, инфраструктура и вид 360°.',
     viewportAria: '3D-вид. Тяните, чтобы повернуть, двумя пальцами или колесом — масштаб.',
     langToEn: 'Переключить на английский',
     langToKa: 'Переключить на грузинский',
@@ -353,6 +353,10 @@ export const LANGS = ['ka', 'en', 'ru', 'he', 'ar'];
 export { RTL_LANGS };
 STRINGS.he = fromEnglish('he', STRINGS.en);
 STRINGS.ar = fromEnglish('ar', STRINGS.en);
+// The published Hebrew and Arabic descriptions stay as they are. The new English
+// sentence is not a lookup key in those tables, so pin the previous wording.
+STRINGS.he.docDesc = 'Hisni הוא מתחם מגורים רב-תכליתי של Biograpi Living באיסאני, מול תחנת המטרו איסאני. ארבעה בלוקים בני 36 קומות.';
+STRINGS.ar.docDesc = 'Hisni مجمّع سكني متعدد الاستخدامات من Biograpi Living في إيساني، مقابل محطة مترو إيساني مباشرة. أربعة مبانٍ من 36 طابقًا.';
 // Each language is named in itself, so a visitor finds their own whatever the page shows.
 export const LANG_NAMES = { ka: 'ქართული', en: 'English', ru: 'Русский', he: 'עברית', ar: 'العربية' };
 // First visit with no ?lang and no saved choice: a browser set to Russian opens in Russian.

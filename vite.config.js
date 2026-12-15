@@ -19,7 +19,9 @@ function languagePage(html, code) {
   out = out.replace('content="https://hisni.biograpi.ge/" />', `content="${page.path}" />`);
   out = out.replace('content="ka_GE"', `content="${page.locale}"`);
   out = out.replaceAll(STRINGS.ka.docTitle, dict.docTitle);
+  out = out.replaceAll('ჰისნი — საცხოვრებელი კომპლექსი ისანში | Biograpi Living', dict.docTitle);
   out = out.replaceAll(STRINGS.ka.docDesc, dict.docDesc);
+  out = out.replaceAll('ისანი, ქეთევან დედოფლის გამზ. 69, მეტროს მოპირდაპირედ. ოთხი 36-სართულიანი ბლოკი, სავაჭრო და რეკრეაციული სივრცე.', dict.docDesc);
   out = out.replace(/property="og:locale:alternate" content="[^"]+"/g, (tag) => {
     const locale = tag.match(/content="([^"]+)"/)[1];
     return locale === page.locale ? 'property="og:locale:alternate" content="ka_GE"' : tag;
