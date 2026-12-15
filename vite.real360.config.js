@@ -6,6 +6,8 @@ import { defineConfig } from 'vite';
 // base stays `/` so the panoramas load from /panos/, the same files the 360 tour uses.
 export default defineConfig({
   base: '/',
+  // Do not copy public/ again. That copy was putting the unstripped sitemap back into dist.
+  publicDir: false,
   build: {
     outDir: 'dist',
     emptyOutDir: false,

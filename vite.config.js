@@ -105,6 +105,26 @@ function hideArabicSitemap(xml) {
     .replace(/\s*<xhtml:link rel="alternate" hreflang="ar" href="https:\/\/hisni\.biograpi\.ge\/ar\/"\/>/g, '')
     .replace(/\s*<url>\s*<loc>https:\/\/hisni\.biograpi\.ge\/ar\/<\/loc>[\s\S]*?<\/url>/, '');
 }
+function publishArabicSitemap(xml) {
+  if (!AR_ENABLED || xml.includes('hreflang="ar"')) return xml;
+  const link = '    <xhtml:link rel="alternate" hreflang="ar" href="https://hisni.biograpi.ge/ar/"/>';
+  const withLinks = xml.replace(
+    /<xhtml:link rel="alternate" hreflang="x-default"/g,
+    `${link}\n    <xhtml:link rel="alternate" hreflang="x-default"`,
+  );
+  const block = `  <url>
+    <loc>https://hisni.biograpi.ge/ar/</loc>
+    <lastmod>2026-12-14</lastmod>
+    <xhtml:link rel="alternate" hreflang="ka" href="https://hisni.biograpi.ge/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://hisni.biograpi.ge/en/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://hisni.biograpi.ge/ru/"/>
+    <xhtml:link rel="alternate" hreflang="he" href="https://hisni.biograpi.ge/he/"/>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://hisni.biograpi.ge/ar/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://hisni.biograpi.ge/"/>
+  </url>
+`;
+  return withLinks.replace('</urlset>', `${block}</urlset>`);
+}
 const emitLangPages = () => ({
   name: 'emit-lang-pages',
   enforce: 'post',
@@ -120,10 +140,10 @@ const emitLangPages = () => ({
     }
   },
   writeBundle(options) {
-    if (AR_ENABLED) return;
     const file = path.join(options.dir, 'sitemap.xml');
     if (!fs.existsSync(file)) return;
-    fs.writeFileSync(file, hideArabicSitemap(fs.readFileSync(file, 'utf8')));
+    const xml = fs.readFileSync(file, 'utf8');
+    fs.writeFileSync(file, AR_ENABLED ? publishArabicSitemap(xml) : hideArabicSitemap(xml));
   },
 });
 

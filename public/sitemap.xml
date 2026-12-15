@@ -7,7 +7,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://hisni.biograpi.ge/en/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://hisni.biograpi.ge/ru/"/>
     <xhtml:link rel="alternate" hreflang="he" href="https://hisni.biograpi.ge/he/"/>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://hisni.biograpi.ge/ar/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://hisni.biograpi.ge/"/>
   </url>
   <url>
@@ -17,7 +16,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://hisni.biograpi.ge/en/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://hisni.biograpi.ge/ru/"/>
     <xhtml:link rel="alternate" hreflang="he" href="https://hisni.biograpi.ge/he/"/>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://hisni.biograpi.ge/ar/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://hisni.biograpi.ge/"/>
   </url>
   <url>
@@ -27,7 +25,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://hisni.biograpi.ge/en/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://hisni.biograpi.ge/ru/"/>
     <xhtml:link rel="alternate" hreflang="he" href="https://hisni.biograpi.ge/he/"/>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://hisni.biograpi.ge/ar/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://hisni.biograpi.ge/"/>
   </url>
   <url>
@@ -37,17 +34,6 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://hisni.biograpi.ge/en/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://hisni.biograpi.ge/ru/"/>
     <xhtml:link rel="alternate" hreflang="he" href="https://hisni.biograpi.ge/he/"/>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://hisni.biograpi.ge/ar/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://hisni.biograpi.ge/"/>
-  </url>
-  <url>
-    <loc>https://hisni.biograpi.ge/ar/</loc>
-    <lastmod>2026-12-14</lastmod>
-    <xhtml:link rel="alternate" hreflang="ka" href="https://hisni.biograpi.ge/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://hisni.biograpi.ge/en/"/>
-    <xhtml:link rel="alternate" hreflang="ru" href="https://hisni.biograpi.ge/ru/"/>
-    <xhtml:link rel="alternate" hreflang="he" href="https://hisni.biograpi.ge/he/"/>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://hisni.biograpi.ge/ar/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://hisni.biograpi.ge/"/>
   </url>
 </urlset>
