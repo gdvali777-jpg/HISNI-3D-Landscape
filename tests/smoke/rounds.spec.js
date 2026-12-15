@@ -651,7 +651,7 @@ test('english and russian range labels', async ({ page }, info) => {
   test.skip(info.project.name !== '390', 'one phone width');
   await page.goto('/?lang=en&view=render');
   await expect(page.locator('#render-frame-label')).toHaveText('4 blocks');
-  await expect(page.locator('#render-img')).toHaveAttribute('alt', 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', 'Hisni — daytime aerial view, Isani, Tbilisi');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.locator('#render-svg [data-floor="35"]').first().waitFor();
@@ -659,7 +659,7 @@ test('english and russian range labels', async ({ page }, info) => {
   await expect(page.locator('#floor-range')).toHaveText('Floors 27–36');
   await page.goto('/?lang=ru&view=render');
   await expect(page.locator('#render-frame-label')).toHaveText('4 блока');
-  await expect(page.locator('#render-img')).toHaveAttribute('alt', 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი');
+  await expect(page.locator('#render-img')).toHaveAttribute('alt', 'Хисни — дневной вид с воздуха, Исани, Тбилиси');
   await page.locator('#block-btn').click();
   await page.locator('#block-menu button[data-block="II"]').click();
   await page.locator('#render-svg [data-floor="35"]').first().waitFor();

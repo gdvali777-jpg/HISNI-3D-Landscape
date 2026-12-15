@@ -172,6 +172,8 @@ function applyI18n() {
   document.title = t('docTitle');
   const desc = document.querySelector('meta[name="description"]');
   if (desc) desc.setAttribute('content', t('docDesc'));
+  const hero = document.querySelector('#render-img');
+  if (hero) hero.alt = t('heroAlt');
   const hintP = $('#hint p');
   if (hintP) hintP.textContent = t(matchMedia('(hover: hover) and (pointer: fine)').matches ? 'hintMouse' : 'hint');
   document.querySelectorAll('[data-call]').forEach(wireCall);

@@ -76,6 +76,7 @@ export const STRINGS = {
     places: 'ინფრასტრუქტურა', placesAll: 'ყველა', placesList: 'სია', placesHide: 'სიის დახურვა',
     docTitle: 'ჰისნი — საცხოვრებელი კომპლექსი ისანში, მეტროსთან | Biograpi Living',
     docDesc: 'ჰისნი — ბიოგრაფი ლივინგის საცხოვრებელი კომპლექსი ისანში, ისნის მეტროს მოპირდაპირედ. 4 ბლოკი, 36 სართული. ბინები, ინფრასტრუქტურა და 360° ხედი.',
+    heroAlt: 'ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი',
     viewportAria: '3D ხედი. გადაათრიე დასატრიალებლად, ორი თითით ან სქროლით — მასშტაბი.',
     langToEn: 'EN, ინგლისურზე გადართვა',
     langToKa: 'ქართულზე გადართვა',
@@ -191,6 +192,7 @@ export const STRINGS = {
     places: 'Infrastructure', placesAll: 'All', placesList: 'List', placesHide: 'Hide list',
     docTitle: 'Hisni — Residential Complex in Isani, Tbilisi | Biograpi Living',
     docDesc: 'Hisni by Biograpi Living: a residential complex in Isani, opposite Isani metro. Four 36-storey blocks, apartments, amenities and a 360° view.',
+    heroAlt: 'Hisni — daytime aerial view, Isani, Tbilisi',
     viewportAria: '3D view. Drag to orbit, pinch or scroll to zoom.',
     langToEn: 'Switch to English',
     langToKa: 'Switch to Georgian',
@@ -306,6 +308,7 @@ export const STRINGS = {
     places: 'Инфраструктура', placesAll: 'Все', placesList: 'Список', placesHide: 'Скрыть список',
     docTitle: 'Хисни — жилой комплекс в Исани, Тбилиси | Biograpi Living',
     docDesc: 'Хисни от Biograpi Living: жилой комплекс в Исани, напротив метро «Исани». Четыре блока по 36 этажей, квартиры, инфраструктура и вид 360°.',
+    heroAlt: 'Хисни — дневной вид с воздуха, Исани, Тбилиси',
     viewportAria: '3D-вид. Тяните, чтобы повернуть, двумя пальцами или колесом — масштаб.',
     langToEn: 'Переключить на английский',
     langToKa: 'Переключить на грузинский',
@@ -357,6 +360,8 @@ STRINGS.ar = fromEnglish('ar', STRINGS.en);
 // sentence is not a lookup key in those tables, so pin the previous wording.
 STRINGS.he.docDesc = 'Hisni הוא מתחם מגורים רב-תכליתי של Biograpi Living באיסאני, מול תחנת המטרו איסאני. ארבעה בלוקים בני 36 קומות.';
 STRINGS.ar.docDesc = 'Hisni مجمّع سكني متعدد الاستخدامات من Biograpi Living في إيساني، مقابل محطة مترو إيساني مباشرة. أربعة مبانٍ من 36 طابقًا.';
+STRINGS.he.heroAlt = 'היסני — מבט אווירי ביום, איסאני, טביליסי';
+STRINGS.ar.heroAlt = 'هيسني — منظر جوي نهاري، إيساني، تبليسي';
 // Each language is named in itself, so a visitor finds their own whatever the page shows.
 export const LANG_NAMES = { ka: 'ქართული', en: 'English', ru: 'Русский', he: 'עברית', ar: 'العربية' };
 // First visit with no ?lang and no saved choice: a browser set to Russian opens in Russian.
