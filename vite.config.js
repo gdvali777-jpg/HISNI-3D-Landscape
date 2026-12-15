@@ -125,6 +125,26 @@ function publishArabicSitemap(xml) {
 `;
   return withLinks.replace('</urlset>', `${block}</urlset>`);
 }
+// The render chunk is a dynamic import, so its hash is only known once the bundle exists.
+const preloadRender = () => ({
+  name: 'preload-render',
+  enforce: 'post',
+  generateBundle(_, bundle) {
+    const chunk = Object.values(bundle).find((file) => {
+      if (file.type !== 'chunk') return false;
+      const ids = [file.facadeModuleId, ...(file.moduleIds || [])].filter(Boolean);
+      return ids.some((id) => id.endsWith('/render-view.js') || id.endsWith('\\render-view.js'));
+    });
+    const html = bundle['index.html'];
+    if (!chunk || !html) return;
+    const href = `${PAGES_BASE}${chunk.fileName}`;
+    const tags = [
+      `<link rel="modulepreload" crossorigin href="${href}" />`,
+      `<link rel="preload" href="${PAGES_BASE}data/render-frames.json" as="fetch" crossorigin />`,
+    ].join('\n  ');
+    html.source = String(html.source).replace('</head>', `  ${tags}\n</head>`);
+  },
+});
 const emitLangPages = () => ({
   name: 'emit-lang-pages',
   enforce: 'post',
@@ -179,7 +199,7 @@ const PAGES_BASE = '/';
 
 export default defineConfig({
   base: PAGES_BASE,
-  plugins: [prefillI18n(), inlineCss(), emitLangPages()],
+  plugins: [prefillI18n(), inlineCss(), preloadRender(), emitLangPages()],
   build: { target: 'es2020', assetsInlineLimit: 0, chunkSizeWarningLimit: 900,
     rollupOptions: { output: { manualChunks: { three: ['three'] } } } },
 });
