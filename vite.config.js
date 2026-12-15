@@ -2,10 +2,10 @@ import { defineConfig } from 'vite';
 import { STRINGS } from './src/i18n.js';
 
 const LANG_PAGES = {
-  en: { lang: 'en', dir: 'ltr', locale: 'en_US', path: 'https://hisni.biograpi.ge/en/' },
-  ru: { lang: 'ru', dir: 'ltr', locale: 'ru_RU', path: 'https://hisni.biograpi.ge/ru/' },
-  he: { lang: 'he', dir: 'rtl', locale: 'he_IL', path: 'https://hisni.biograpi.ge/he/' },
-  ar: { lang: 'ar', dir: 'rtl', locale: 'ar_AR', path: 'https://hisni.biograpi.ge/ar/' },
+  en: { lang: 'en', dir: 'ltr', locale: 'en_US', path: 'https://hisni.biograpi.ge/en/', crumb: 'Hisni' },
+  ru: { lang: 'ru', dir: 'ltr', locale: 'ru_RU', path: 'https://hisni.biograpi.ge/ru/', crumb: 'Хисни' },
+  he: { lang: 'he', dir: 'rtl', locale: 'he_IL', path: 'https://hisni.biograpi.ge/he/', crumb: 'היסני' },
+  ar: { lang: 'ar', dir: 'rtl', locale: 'ar_AR', path: 'https://hisni.biograpi.ge/ar/', crumb: 'هيسني' },
 };
 function escHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -31,6 +31,10 @@ function languagePage(html, code) {
     return `data-i18n="${key}"${rest}>${escHtml(dict[key])}<`;
   });
   if (!out.includes('<base ')) out = out.replace('<head>', '<head>\n  <base href="/" />');
+  out = out.replace(
+    /("position":\s*2,\s*"name":\s*")ჰისნი(",\s*"item":\s*")https:\/\/hisni\.biograpi\.ge\/(")/,
+    `$1${page.crumb}$2${page.path}$3`,
+  );
   return out;
 }
 
