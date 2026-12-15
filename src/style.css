@@ -250,13 +250,13 @@ footer a { color: inherit; display: inline-flex; align-items: center; min-height
 .bg-switch button { min-height: var(--control-h); min-width: var(--control-h); border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--cream); padding: 0 var(--space-3); font-size: var(--font-sm); }
 .bg-switch button[aria-pressed="true"] { background: var(--cream); color: var(--navy); }
 
-/* 5.4 Loading, toasts */
-#loading { position: absolute; inset: 0; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); z-index: 20; transition: opacity .5s; }
-#loading.done { opacity: 0; pointer-events: none; } #loading p { color: var(--text-muted); margin: 0; }
-#loading .bar { width: 160px; height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; } #loading .bar i { display: block; height: 100%; width: 40%; background: var(--primary); animation: load 1.1s infinite ease-in-out; }
+/* 5.4 Loading, toasts. A small top chip, so the hero image stays visible from the first paint. */
+#loading { position: absolute; inset: auto; top: calc(var(--top-safe) + 8px); left: 50%; transform: translateX(-50%); z-index: 25; display: flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 24px); height: auto; margin: 0; padding: 8px 12px; background: var(--surface); border-radius: var(--radius-pill); box-shadow: var(--elev-1); pointer-events: none; transition: opacity .5s; }
+#loading.done { opacity: 0; } #loading img { display: none; } #loading p { color: var(--text-muted); margin: 0; font-size: var(--font-sm); line-height: 1.2; }
+#loading .bar { width: 72px; height: 3px; flex: none; background: var(--border); border-radius: 2px; overflow: hidden; } #loading .bar i { display: block; height: 100%; width: 40%; background: var(--primary); animation: load 1.1s infinite ease-in-out; }
 @keyframes load { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
-#loading.mini { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--surface); padding: 14px 18px; border-radius: var(--radius-md); box-shadow: var(--elev-2); z-index: 1; width: 220px; height: 72px; }
-#loading.mini img { display: none; } #loading.mini p { font-size: var(--font-sm); min-height: 1.3em; margin: 0; }
+#loading.mini { inset: auto; left: 50%; top: calc(var(--top-safe) + 8px); transform: translateX(-50%); width: max-content; height: auto; padding: 8px 12px; background: var(--surface); border-radius: var(--radius-pill); box-shadow: var(--elev-1); }
+#loading.mini p { min-height: 0; }
 #loading.mini .bar i { animation: none; width: 5%; transition: width .3s; }
 #toast { position: absolute; left: 50%; bottom: var(--bottom-stage); transform: translateX(-50%); z-index: var(--z-overlay); max-width: min(280px, 86vw); background: var(--navy); color: var(--cream); padding: 10px var(--space-4); border-radius: var(--radius-pill); font-size: 14px; text-align: center; pointer-events: none; box-shadow: var(--elev-2); }
 #chunk-error { position: fixed; z-index: 80; left: 8px; right: 8px; top: max(8px, env(safe-area-inset-top)); margin: 0; box-sizing: border-box; max-width: calc(100vw - 16px); padding: 12px 14px; border-radius: 12px; background: var(--navy); color: var(--cream); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
@@ -516,7 +516,8 @@ dialog::backdrop { background: rgba(var(--ink-rgb), .5); }
 .fallback-plan { width: 100%; border-radius: var(--radius-sm); background: #fff; margin: var(--space-2) 0; }
 
 /* ---------- 7. Render view ---------- */
-#render-view { position: absolute; inset: 0; overflow: hidden; z-index: 1; touch-action: none; background: #9a887c url("./renders/ext-cam-04-thumb.webp") center 40% / cover no-repeat; }
+/* Stop 1px short of the viewport. A full-bleed image is ignored as a background, so the header logo becomes the LCP element. */
+#render-view { position: absolute; inset: 0 0 1px 0; overflow: hidden; z-index: 1; touch-action: none; background: #9a887c url("./renders/ext-cam-04-thumb.webp") center 40% / cover no-repeat; }
 @media (min-width: 820px) {
   #render-view { background-image: url("./renders/ext-cam-04.webp"); }
 }
@@ -529,6 +530,7 @@ html.boot-3d #render-view { display: none !important; }
 #render-fade { opacity: 0; transition: opacity .45s ease; pointer-events: none; z-index: 1; }
 #render-stage.fitted img { object-fit: fill; }
 #render-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#render-svg:empty { visibility: hidden; }
 #render-svg .block-hit { fill: rgba(var(--hisni-rgb), 0.08); stroke: transparent; stroke-width: 3; cursor: pointer; }
 #render-svg .block-hit:hover, #render-svg .block-hit:focus-visible, #render-svg .block-hit.is-on { fill: rgba(var(--hisni-rgb), 0.38); stroke: var(--secondary); outline: none; }
 #render-svg .floor-band, #render-svg .floor-paint { stroke: rgba(255, 255, 255, 0.28); stroke-width: 1; cursor: pointer; }
@@ -610,6 +612,8 @@ html.boot-3d #render-view { display: none !important; }
 /* What each mode hides */
 html.boot-render #intro, html.boot-render #labels, html.boot-render .layers, html.boot-render .map-meta,
 html.boot-render footer, html.boot-render #hint { display: none !important; }
+/* Below the first screen, still in the HTML. The fixed app covers the viewport and the body does not scroll. */
+#seo-about { margin-top: 100vh; margin-top: 100dvh; padding: 24px 20px 48px; max-width: 40rem; }
 #app.is-render.show-floor-plan #render-view { visibility: hidden; pointer-events: none; }
 #app.is-render #loading:not(.done) { z-index: 25; }
 #app.is-render #intro, #app.is-render .layers, #app.is-render .map-meta, #app.is-render footer, #app.is-render #labels,
@@ -740,7 +744,6 @@ html.boot-render footer, html.boot-render #hint { display: none !important; }
   .bg-switch button { min-width: 36px; padding: 0 var(--space-2); font-size: var(--font-xs); }
   .label .full { display: none; } .label .short { display: inline; }
   .label[data-pri='low'] { display: none; } .label button { font-size: var(--font-xs); }
-  #loading.mini { top: 30%; }
   .tour-cards { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--space-1); }
   .tour-card { flex: 0 0 78%; scroll-snap-align: start; aspect-ratio: 16/9; }
 }
