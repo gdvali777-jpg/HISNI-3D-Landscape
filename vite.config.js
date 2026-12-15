@@ -42,7 +42,19 @@ function languagePage(html, code) {
       iso: 'Хисни, Исани — изометрический вид',
     },
   };
-  const alt = alts[code] || alts.en;
+  const heAr = {
+    he: {
+      long: 'היסני — מבט אווירי ביום, איסאני, טביליסי',
+      short: 'היסני — מבט אווירי ביום',
+      iso: 'היסני, איסאני — מבט איזומטרי',
+    },
+    ar: {
+      long: 'هيسني — منظر جوي نهاري، إيساني، تبليسي',
+      short: 'هيسني — منظر جوي نهاري',
+      iso: 'هيسني، إيساني — منظر متساوي القياس',
+    },
+  };
+  const alt = heAr[code] || alts[code] || alts.en;
   out = out.replaceAll('ჰისნი — საჰაერო ხედი დღისით, ისანი, თბილისი', alt.long);
   out = out.replaceAll('ჰისნი — საჰაერო ხედი დღისით', alt.short);
   out = out.replaceAll('ჰისნი, ისანი — იზომეტრიული ხედი', alt.iso);
