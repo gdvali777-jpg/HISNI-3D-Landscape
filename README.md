@@ -51,6 +51,7 @@ After a successful run the site is at [https://hisni.biograpi.ge/](https://hisni
 4. The current status and price for **Blocks I, II and III** (1,705 apartments) come from the **Bitrix24 catalog** (section HISNI), refreshed by `scripts/refresh-inventory.mjs`.
    - Statuses: თავისუფალი → available, დაჯავშნილი → reserved, ჯავშნის რიგი → queue, გაყიდული → sold, NFS → nfs.
    - A price is stored only for available apartments. Sold, reserved, NFS and queue prices are omitted.
+   - `price_per_m2_usd` is the Bitrix living-area per-m² rate (`PROPERTY_85` when present), not total price divided by area.
    - Only status and price change. Plans, positions, types and orientations are never touched.
    - The script writes nothing unless every site apartment is matched exactly once, every status is known and every available apartment has a price. It also refuses when more than 25% of statuses change at once.
    - CRM deal ids and catalog product ids are not shipped.

@@ -3,7 +3,8 @@
  * Refresh apartment status and price in public/data/apartments.json from the Bitrix24 catalog.
  *
  * Only `status`, `price_usd` and `price_per_m2_usd` (plus snapshot dates) change.
- * Geometry, plans, types and positions are never touched.
+ * `price_per_m2_usd` is the Bitrix living-area per-m² price (`PROPERTY_85` when present),
+ * not total price divided by total area. Geometry, plans, types and positions are never touched.
  *
  * Sources:
  *   --from-bitrix          read the HISNI catalog section over Bitrix REST (env BITRIX_WEBHOOK_URL, read calls only)
@@ -30,10 +31,61 @@ export const STATUS = {
 };
 // Bitrix property names (as shown in the catalog) → row field.
 export const PROPS = { status: 'სტატუსი', floor: 'სართული', number: 'ბინის ნომერი', block: 'ბლოკი' };
+// Living-area USD per m². Bitrix catalog snapshots use PROPERTY_85; summer/balcony
+// per-m² (PROPERTY_87) is a different field and must not be stored as price_per_m2_usd.
+export const PER_M2_PROPERTY_IDS = new Set([85]);
+export const PER_M2_NAME = /(?:საცხოვრებელ.{0,24})?(?:ფასი|price).{0,16}(?:მ\s*[²2]|კვ\.?\s*მ(?:-?ზე)?|m\s*[²2]|sqm)|(?:მ\s*[²2]|კვ\.?\s*მ).{0,16}(?:ფასი|price)|price[_\s-]*per[_\s-]*m/i;
+export const PER_M2_EXCLUDE = /საზაფხულ|აივან|აივნ|ტერას|summer|balcony|terrace|ზაფხულ/i;
 
 export const aptId = (block, floor, number) => `${BLOCK_PREFIX[block]}-${String(floor).padStart(2, '0')}-${String(number).padStart(3, '0')}`;
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tbilisi' }).format(new Date());
 export const tbilisiTime = () => new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tbilisi', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date());
+export const roundCents = (n) => Math.round(Number(n) * 100) / 100;
+const sameCents = (a, b) => {
+  if (a == null && b == null) return true;
+  if (a == null || b == null) return false;
+  return Math.round(Number(a) * 100) === Math.round(Number(b) * 100);
+};
+
+/** Parse a Bitrix / catalogue per-m² value such as 2200, "2200|" or "2200|1100". */
+export function parsePerM2(value) {
+  if (value == null || value === '') return null;
+  const raw = Array.isArray(value) ? value[0] : value;
+  const text = typeof raw === 'object' ? (raw.value ?? raw.VALUE ?? '') : raw;
+  const first = String(text).split('|')[0].replace(/\s/g, '').replace(',', '.');
+  if (!first) return null;
+  const n = Number(first);
+  return n > 0 && Number.isFinite(n) ? roundCents(n) : null;
+}
+
+const propLabel = (p) => `${p?.NAME || ''} ${p?.CODE || ''} ${p?.code || ''}`;
+
+/** Pick the living per-m² property by ID, then by name. Summer/balcony fields are ignored. */
+export function findPerM2Property(props) {
+  const list = Array.isArray(props) ? props : [];
+  const usable = (p) => p && !PER_M2_EXCLUDE.test(propLabel(p));
+  const byId = list.find((p) => PER_M2_PROPERTY_IDS.has(Number(p.ID ?? p.id)) && usable(p));
+  if (byId) return byId;
+  const hits = list.filter((p) => usable(p) && PER_M2_NAME.test(propLabel(p)));
+  hits.sort((a, b) => {
+    const living = (p) => (/საცხოვრებელ/i.test(propLabel(p)) ? 0 : 1);
+    return living(a) - living(b) || String(a.NAME || '').trim().length - String(b.NAME || '').trim().length;
+  });
+  return hits[0] || null;
+}
+
+function catalogPerM2(row) {
+  return parsePerM2(row.perM2 ?? row.price_per_m2_usd ?? row.price_per_m2);
+}
+
+function resolvePerM2(apt, price, row) {
+  if (price == null) return null;
+  const fromCatalog = catalogPerM2(row);
+  if (fromCatalog != null) return fromCatalog;
+  const samePrice = apt.price_usd != null && apt.price_usd === price;
+  if (samePrice && apt.price_per_m2_usd > 0) return roundCents(apt.price_per_m2_usd);
+  return roundCents(price / apt.area_m2);
+}
 
 /** Apply catalog rows to the data document. Returns { doc, changes, errors } and never mutates the input. */
 export function applyInventory(input, rows, { date, maxChange = 0.25 } = {}) {
@@ -55,7 +107,7 @@ export function applyInventory(input, rows, { date, maxChange = 0.25 } = {}) {
     if (!status) { errors.push(`unknown status "${r.status}" for ${id}`); continue; }
     const raw = r.price === '' || r.price == null ? null : Number(r.price);
     if (status === 'available' && !(raw > 0)) { errors.push(`available without price: ${id}`); continue; }
-    updates.push({ id, status, price: raw == null ? null : Math.round(raw), raw });
+    updates.push({ id, status, price: raw == null ? null : Math.round(raw), raw, row: r });
   }
   for (const id of site.keys()) if (!seen.has(id)) errors.push(`missing in Bitrix: ${id}`);
   if (errors.length) return { doc: input, changes: [], errors };
@@ -64,17 +116,18 @@ export function applyInventory(input, rows, { date, maxChange = 0.25 } = {}) {
   let statusChanges = 0;
   for (const u of updates) {
     const a = doc.apartments.find((x) => x.id === u.id);
-    const before = { status: a.status, price: a.price_usd ?? null };
+    const before = { status: a.status, price: a.price_usd ?? null, perM2: a.price_per_m2_usd ?? null };
     // Prices are published for available apartments only (sold, reserved, NFS and queue are omitted).
     let price = u.status === 'available' ? u.price : null;
     // Sub-dollar differences are rounding (e.g. 210432.50), not a price change.
     if (price != null && before.price != null && Math.abs(before.price - u.raw) <= 0.5) price = before.price;
-    if (before.status === u.status && before.price === price) continue; // untouched, byte for byte
+    const perM2 = resolvePerM2(a, price, u.row);
+    if (before.status === u.status && before.price === price && sameCents(before.perM2, perM2)) continue; // untouched, byte for byte
     a.status = u.status;
     if (price == null) { delete a.price_usd; delete a.price_per_m2_usd; }
-    else { a.price_usd = price; a.price_per_m2_usd = Math.round((price / a.area_m2) * 100) / 100; }
+    else { a.price_usd = price; a.price_per_m2_usd = perM2; }
     if (before.status !== a.status) statusChanges++;
-    if (before.status !== a.status || before.price !== price) changes.push({ id: u.id, from: before, to: { status: a.status, price } });
+    changes.push({ id: u.id, from: before, to: { status: a.status, price, perM2 } });
   }
   if (statusChanges > site.size * maxChange) {
     return { doc: input, changes, errors: [`${statusChanges} of ${site.size} statuses changed at once (limit ${Math.round(maxChange * 100)}%); refusing. Re-run with --max-change if this is expected.`] };
@@ -123,7 +176,9 @@ export async function fetchBitrixRows(webhook, { fetchImpl = fetch, sectionId = 
     if (p.PROPERTY_TYPE === 'L' && !values) values = (await call(webhook, 'crm.product.property.get', { id: p.ID }, fetchImpl)).result.VALUES;
     byName[field] = { key: `PROPERTY_${p.ID}`, values };
   }
-  const select = ['ID', 'PRICE', 'SECTION_ID', ...Object.values(byName).map((p) => p.key)];
+  const perM2Prop = findPerM2Property(props);
+  const perM2Key = perM2Prop ? `PROPERTY_${perM2Prop.ID}` : null;
+  const select = ['ID', 'PRICE', 'SECTION_ID', ...Object.values(byName).map((p) => p.key), ...(perM2Key ? [perM2Key] : [])];
   const rows = [];
   let start = 0;
   for (let guard = 0; guard < 200; guard++) {
@@ -135,6 +190,7 @@ export async function fetchBitrixRows(webhook, { fetchImpl = fetch, sectionId = 
         if (p.values && v !== '' && p.values[v]) v = p.values[v].VALUE ?? p.values[v];
         row[field] = v;
       }
+      if (perM2Key) row.perM2 = parsePerM2(propValue(item[perM2Key]));
       rows.push(row);
     }
     if (page.next == null) return rows;
